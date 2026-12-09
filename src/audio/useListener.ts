@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getCtx, openMic, type MicHandle } from './engine';
+import { getCapo, getCtx, openMic, type MicHandle } from './engine';
 import { computeChroma, detectPitch, scoreChords, type ChordScore } from './detect';
 
 export interface ListenState {
@@ -66,7 +66,10 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
           return;
         }
         an.getFloatFrequencyData(freq);
-        const c = computeChroma(freq, sr, an.fftSize);
+        const raw = computeChroma(freq, sr, an.fftSize);
+        // With a capo, a G shape sounds like A: shift what we hear back down so it matches the shape names
+        const k = getCapo();
+        const c = k ? raw.map((_, i) => raw[(i + k) % 12]) : raw;
         smooth.current = smooth.current.map((x, i) => x * 0.55 + c[i] * 0.45);
         setState({ level, chroma: smooth.current, scores: scoreChords(smooth.current, candRef.current), pitch: null });
       };

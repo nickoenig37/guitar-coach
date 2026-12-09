@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
-import { BeatClock, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
+import { BeatClock, getCapo, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
 import { useListener } from '../audio/useListener';
 import { matchesTarget, type ChordScore } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
@@ -73,7 +73,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
   const [hud, setHud] = useState({ pos: 0, cur: 0 as number, countIn: 0 });
   const [result, setResult] = useState<null | {
     accuracy: number; perfect: number; good: number; ok: number; miss: number; wrong: number; avgOffset: number;
-    total: number; passed: boolean; score: number; stars: number; best: number;
+    total: number; passed: boolean; score: number; stars: number; best: number; shift: number;
   }>(null);
 
   const notesRef = useRef<GNote[]>([]);
@@ -150,12 +150,13 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
       wrong: hits.filter(n => !n.ok).length,
       avgOffset: offs.length ? offs.reduce((a, b) => a + b, 0) / offs.length : 0,
       passed: judged && acc >= passMark, score: Math.round(S.current.score), stars: starsFor(acc), best: S.current.best,
+      shift: judged && !pluck ? chordShift(hits.filter(n => !n.ok)) : 0,
     };
     setResult(r);
     setPhase('done');
     // Practising one part doesn't count towards passing the step
     if (judged && !practicingRef.current) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
-  }, [stopAll, passMark, onFinish]);
+  }, [stopAll, passMark, onFinish, pluck]);
 
   // ---------------- the main loop: judge + draw ----------------
   const draw = useCallback(function frame() {
@@ -576,6 +577,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
                 <span>Best streak</span><b>{result.best}</b>
               </div>
               <p className="tip">⏱ {timingAdvice(result.avgOffset, result.perfect + result.good + result.ok)}</p>
+              {result.shift !== 0 && <CapoHint shift={result.shift} />}
             </>
           ) : <h2>Run-through finished</h2>}
           <div className="btn-row center-row">
@@ -608,6 +610,40 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
       )}
       {!useMic && phase === 'ready' && <p className="muted small">Without the microphone, the app plays the part so you can watch and listen first.</p>}
     </div>
+  );
+}
+
+const ROOTS: Record<string, number> = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+function rootOf(name: string) { const m = name.match(/^([A-G][#b]?)(m(?!aj))?/); return m ? { root: ROOTS[m[1]], minor: !!m[2] } : null; }
+
+/**
+ * When lots of chords come out "wrong" by the same number of frets (you played G, we heard A, every time),
+ * the guitar probably has a capo on, or is tuned differently. Returns that shift in semitones (0 = no pattern).
+ */
+function chordShift(wrong: GNote[]): number {
+  const counts: Record<number, number> = {};
+  let n = 0;
+  for (const w of wrong) {
+    const a = w.chord && rootOf(w.chord), b = w.heard && rootOf(w.heard);
+    if (!a || !b || a.minor !== b.minor) continue;
+    const k = (b.root - a.root + 12) % 12;
+    if (k) { counts[k] = (counts[k] ?? 0) + 1; n++; }
+  }
+  const best = Object.entries(counts).sort((x, y) => y[1] - x[1])[0];
+  return best && n >= 5 && best[1] >= Math.max(5, wrong.length * 0.6) ? +best[0] : 0;
+}
+
+function CapoHint({ shift }: { shift: number }) {
+  const fret = (getCapo() + shift) % 12;
+  if (shift === 11 || shift === 10) {
+    return <p className="tip">🎛 Your chords sounded {shift === 11 ? 'a half step' : 'a whole step'} <b>lower</b> than expected every time. Is your guitar tuned down? Tune up with the 🎚 Tuner tab, or if it's on purpose (like Whiskey Glasses), that's fine!</p>;
+  }
+  if (fret < 1 || fret > 9) return null;
+  return (
+    <p className="tip">
+      🎚 Your chord shapes looked right but sounded <b>{shift} fret{shift > 1 ? 's' : ''} higher</b> every time. Do you have a capo on fret {fret}?{' '}
+      <button className="chip-btn" onClick={() => window.dispatchEvent(new CustomEvent('gc-set-capo', { detail: fret }))}>Yes, set capo {fret}</button>
+    </p>
   );
 }
 
@@ -670,7 +706,7 @@ function TrackBar({ chart, pos }: { chart: Chart; pos: number }) {
   return (
     <div className="trackbar">
       <div className="trackbar-info">
-        <b>{chart.sections[curIdx]?.name ?? ''}</b>
+        <b>{chart.sections[curIdx]?.name ?? ''}{getCapo() > 0 && <span className="capo-tag">Capo {getCapo()}</span>}</b>
         <span>Bar {bar}/{Math.ceil(total / chart.beatsPerBar)} · {fmtTime(pos * beat)} / {fmtTime(total * beat)}</span>
       </div>
       <div className="trackbar-track">

@@ -63,11 +63,17 @@ export function playNote(midi: number, when = 0, volume = 0.5) {
   src.start(when || ac.currentTime);
 }
 
+// ---- Capo: shapes stay the same, everything sounds N frets (semitones) higher ----
+let capoFrets = 0;
+export const getCapo = () => capoFrets;
+export function setCapo(frets: number) { capoFrets = Math.max(0, Math.min(9, Math.round(frets))); }
+const sounding = (chord: Chord) => chordMidiNotes(chord).map(m => m + capoFrets);
+
 /** Strum a chord. direction 'down' goes thick string → thin string. */
 export function strumChord(chord: Chord, direction: 'down' | 'up' = 'down', when = 0, volume = 0.35, spread = 0.025) {
   const ac = getCtx();
   const start = when || ac.currentTime;
-  let notes = chordMidiNotes(chord);
+  let notes = sounding(chord);
   if (direction === 'up') notes = notes.slice().reverse().slice(0, 4); // up-strums usually hit the thin strings
   notes.forEach((m, i) => playNote(m, start + i * spread, direction === 'up' ? volume * 0.7 : volume));
 }
@@ -77,7 +83,7 @@ export function playSlot(chord: Chord, c: string, slotIndex: number, when: numbe
   if (c === 'D') strumChord(chord, 'down', when, volume);
   else if (c === 'U') strumChord(chord, 'up', when, volume * 0.8);
   else if (c === 'B') {
-    const notes = chordMidiNotes(chord);
+    const notes = sounding(chord);
     const alt = Math.floor(slotIndex / 4) % 2 === 1 && notes.length > 1;
     playNote(alt ? notes[1] : notes[0], when, volume * 1.6);
   }

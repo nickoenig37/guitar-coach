@@ -3,7 +3,7 @@ import { BUILTIN_SONGS, deleteUserSong, loadUserSongs, parseChordPro, saveUserSo
 import { getChord } from '../music/chords';
 import { STRUM_MAP } from '../music/strums';
 import { ChordDiagram } from '../components/ChordDiagram';
-import { BeatClock, click, getCtx, playSlot } from '../audio/engine';
+import { BeatClock, click, getCtx, playSlot, setCapo } from '../audio/engine';
 import { RhythmGame, DENSITY_LABEL, type Density } from './RhythmGame';
 import { SongBuildUp } from './SongBuildUp';
 import { RecordingPlayer } from '../components/RecordingPlayer';
@@ -190,6 +190,16 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser }: { song: Song;
   const sheetRef = useRef<HTMLDivElement>(null);
   const bpm = Math.round(song.bpm * speed);
   const pattern = STRUM_MAP[song.strum];
+  // Capo: the recording's capo is mentioned in the song note ("Capo on fret 2 …")
+  const recCapo = parseInt(song.note.match(/capo on (?:the )?(?:fret )?(\d)/i)?.[1] ?? '0', 10);
+  const [capo, setCapoState] = useState(() => parseInt(localStorage.getItem('gc.capo.' + song.id) ?? '0', 10) || 0);
+  useEffect(() => { setCapo(capo); return () => setCapo(0); }, [capo]);
+  const changeCapo = (k: number) => { setCapoState(k); localStorage.setItem('gc.capo.' + song.id, String(k)); };
+  useEffect(() => { // "Yes, set capo N" from the game's results card
+    const on = (e: Event) => { const k = (e as CustomEvent<number>).detail; setCapoState(k); localStorage.setItem('gc.capo.' + song.id, String(k)); };
+    window.addEventListener('gc-set-capo', on);
+    return () => window.removeEventListener('gc-set-capo', on);
+  }, [song.id]);
 
   // ---- Play-along mode: a beat clock walks through the song ----
   const timeline = useMemo(() => {
@@ -287,6 +297,15 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser }: { song: Song;
       <h1>{song.title}</h1>
       <p className="muted small">{song.artist} · {song.beatsPerBar}/4 time · {song.bpm} BPM · strum: {pattern?.name ?? 'any'}</p>
       {song.note && <p className="tip small">{song.note}</p>}
+      <div className="capo-bar">
+        <span>🎚 My capo</span>
+        <select value={capo} onChange={e => changeCapo(+e.target.value)}>
+          <option value={0}>No capo</option>
+          {[1, 2, 3, 4, 5, 6, 7].map(k => <option key={k} value={k}>Fret {k}</option>)}
+        </select>
+        {recCapo > 0 && capo !== recCapo && <button className="chip-btn" onClick={() => changeCapo(recCapo)}>Match the recording (fret {recCapo})</button>}
+        <span className="muted small">{capo ? `Same chord shapes; the app listens and plays ${capo} fret${capo > 1 ? 's' : ''} higher.` : 'Set this if you put a capo on, so the app still hears your chords right.'}</span>
+      </div>
       <RecordingPlayer song={song} />
 
       <div className="tabs tabs4">

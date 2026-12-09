@@ -335,3 +335,10 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .part-loops { margin-top: 8px; color: var(--muted); font-weight: 600; }
 .chip-btn { font: inherit; font-weight: 700; font-size: 0.85rem; padding: 6px 11px; border-radius: 999px; border: 2px solid var(--ink); background: #4a3590; color: #fff; cursor: pointer; }
 .chip-btn.on { background: var(--accent); color: var(--ink); }
+
+/* ---- Capo ---- */
+.capo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel); border: 3px solid var(--ink); border-radius: 16px; padding: 8px 12px; margin: 8px 0; box-shadow: 0 4px 0 var(--ink); }
+.capo-bar > span:first-child { font-weight: 700; }
+.capo-bar select { font: inherit; font-weight: 700; padding: 5px 8px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); }
+.capo-bar .muted { flex-basis: 100%; }
+.capo-tag { margin-left: 8px; font-size: 0.7em; background: var(--pink); color: #fff; padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
