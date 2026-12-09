@@ -85,7 +85,7 @@ export function NotesTab() {
     const streak = ok ? score.streak + 1 : 0;
     setScore(v => ({ right: v.right + (ok ? 1 : 0), total: v.total + 1, streak }));
     if (streak > best) { setBest(streak); localStorage.setItem(BEST, String(streak)); }
-    if (ok && streak % 5 === 0) updateProgress(p => p); // counts as a practice day
+    if (ok && (streak % 5 === 0 || streak === 10)) updateProgress(p => ({ ...p, notesBest: Math.max(p.notesBest ?? 0, streak) })); // also counts as a practice day
   };
   const answer = (n: number) => {
     if (picked !== null) return;

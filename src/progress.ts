@@ -13,6 +13,8 @@ export interface Progress {
   history?: Record<string, { d: string; a: number }[]>; // game runs per song: date + accuracy %
   earBest?: number; // longest streak in the ear trainer
   jams?: number; // jam-along sessions of 2+ minutes
+  notesBest?: number; // longest streak in the fretboard notes trainer
+  takes?: number; // recordings made
 }
 
 const KEY = 'gc.progress';

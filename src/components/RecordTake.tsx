@@ -1,6 +1,7 @@
 // Record yourself playing, then listen back. Takes stay in memory only (download one to keep it).
 import { useEffect, useRef, useState } from 'react';
 import { micSessionClose, micSessionOpen } from '../audio/engine';
+import { updateProgress } from '../progress';
 
 interface Take { url: string; secs: number; ext: string; n: number }
 
@@ -50,6 +51,7 @@ export function RecordTake({ name }: { name: string }) {
       urls.current.push(url);
       const secsTaken = Math.round((performance.now() - started.current) / 1000);
       count.current++;
+      if (secsTaken >= 5) updateProgress(p => ({ ...p, takes: (p.takes ?? 0) + 1 }));
       setTakes(t => [{ url, secs: secsTaken, ext: blob.type.includes('mp4') ? 'm4a' : 'webm', n: count.current }, ...t].slice(0, 5));
       setRec(null);
     };
