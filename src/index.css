@@ -374,3 +374,10 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .run-bar { width: 22px; background: #5b4a96; border: 2px solid var(--ink); border-radius: 6px 6px 2px 2px; position: relative; }
 .run-bar.latest { background: var(--good); }
 .run-bar span { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--muted); }
+/* Jam along */
+.jam-stage { display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; }
+.jam-now, .jam-next { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.jam-next { opacity: 0.75; }
+.jam-loop { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; }
+.jam-loop .chip.on { background: var(--accent); color: var(--ink); transform: scale(1.12); }
+.jam-edit { margin-top: 10px; }

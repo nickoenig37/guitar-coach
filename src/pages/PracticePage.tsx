@@ -5,20 +5,22 @@ import { useHeld, useListener } from '../audio/useListener';
 import { matchesTarget } from '../audio/detect';
 import { LevelMeter, MicButton, NoteBars } from '../components/Listening';
 import { useProgress } from '../progress';
+import { JamTab } from './JamTab';
 
 export const PAIRS = [['Em', 'Am'], ['G', 'C'], ['C', 'D'], ['G', 'D'], ['Am', 'C'], ['D', 'A'], ['E', 'A'], ['Em', 'C'], ['C', 'Fmaj7'], ['G', 'Em'], ['G', 'Cadd9'], ['Cmaj7', 'G'], ['D', 'D7'], ['A', 'E']];
 const DRILL_SECONDS = 60;
 
 export function PracticePage({ initialPair }: { initialPair?: string[] }) {
-  const [tab, setTab] = useState<'drill' | 'free'>('drill');
+  const [tab, setTab] = useState<'drill' | 'free' | 'jam'>('drill');
   return (
     <div className="page">
       <h1>Practice</h1>
       <div className="tabs">
         <button className={tab === 'drill' ? 'on' : ''} onClick={() => setTab('drill')}>⏱ Chord-change drill</button>
         <button className={tab === 'free' ? 'on' : ''} onClick={() => setTab('free')}>👂 What am I playing?</button>
+        <button className={tab === 'jam' ? 'on' : ''} onClick={() => setTab('jam')}>🥁 Jam along</button>
       </div>
-      {tab === 'drill' ? <SwitchDrill initial={initialPair} /> : <FreeListen />}
+      {tab === 'drill' ? <SwitchDrill initial={initialPair} /> : tab === 'free' ? <FreeListen /> : <JamTab />}
     </div>
   );
 }

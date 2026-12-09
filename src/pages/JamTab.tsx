@@ -1,0 +1,176 @@
+// Jam along: a metronome / backing band. Pick a tempo, a beat and a chord loop; the app plays drums
+// (and optionally bass and chords) while showing which chord is coming next.
+import { useEffect, useRef, useState } from 'react';
+import { BeatClock, drum, drumStep, getCapo, getCtx, playNote, strumChord, tick } from '../audio/engine';
+import { CHORDS, chordMidiNotes, getChord } from '../music/chords';
+import { ChordDiagram } from '../components/ChordDiagram';
+
+type Beat = 'rock' | 'country' | 'waltz' | 'click';
+const BEATS: { id: Beat; label: string; perBar: number }[] = [
+  { id: 'rock', label: '🥁 Rock 4/4', perBar: 4 },
+  { id: 'country', label: '🤠 Train beat', perBar: 4 },
+  { id: 'waltz', label: '💃 Waltz 3/4', perBar: 3 },
+  { id: 'click', label: '⏱ Click only', perBar: 4 },
+];
+const LOOPS = [
+  ['G', 'C', 'D', 'G'], ['G', 'D', 'Em', 'C'], ['Em', 'C', 'G', 'D'], ['C', 'G', 'Am', 'F'],
+  ['D', 'G', 'A', 'D'], ['Am', 'C', 'G', 'Am'], ['E', 'A', 'B7', 'E'], ['A', 'D', 'E', 'A'],
+];
+const PICKABLE = CHORDS.filter(c => c.level <= 2).map(c => c.name);
+const SAVE = 'gc.jam';
+
+interface Saved { bpm: number; beat: Beat; loop: string[]; bars: number; bass: boolean; strum: boolean }
+function load(): Saved {
+  try { return { bpm: 80, beat: 'rock', loop: LOOPS[0], bars: 1, bass: true, strum: false, ...JSON.parse(localStorage.getItem(SAVE) ?? '{}') }; }
+  catch { return { bpm: 80, beat: 'rock', loop: LOOPS[0], bars: 1, bass: true, strum: false }; }
+}
+
+/** "Train beat": the snare on every eighth note with accents on 2 and 4, kick on 1 and 3. */
+function trainStep(sixteenth: number, when: number, vol: number) {
+  const pos = sixteenth % 16;
+  if (pos % 2) return;
+  if (pos === 0 || pos === 8) drum('kick', when, vol);
+  drum('snare', when, vol * (pos === 4 || pos === 12 ? 0.75 : 0.3));
+}
+
+export function JamTab() {
+  const [s, setS] = useState<Saved>(load);
+  const [playing, setPlaying] = useState(false);
+  const [pos, setPos] = useState({ beat: 0, chord: 0 });
+  const [editing, setEditing] = useState(false);
+  const clock = useRef<BeatClock | null>(null);
+  const live = useRef(s);
+  live.current = s;
+  const taps = useRef<number[]>([]);
+  const perBar = BEATS.find(b => b.id === s.beat)!.perBar;
+
+  useEffect(() => { localStorage.setItem(SAVE, JSON.stringify(s)); }, [s]);
+  useEffect(() => { if (clock.current) clock.current.opts.bpm = s.bpm; }, [s.bpm]);
+  useEffect(() => () => clock.current?.stop(), []);
+  const set = (p: Partial<Saved>) => setS(v => ({ ...v, ...p }));
+
+  const start = () => {
+    getCtx();
+    clock.current?.stop();
+    const c = new BeatClock({
+      bpm: s.bpm, subdivisions: 4,
+      onTick: (t, when) => {
+        const cur = live.current;
+        const pb = BEATS.find(b => b.id === cur.beat)!.perBar;
+        const countIn = pb * 4; // one bar of clicks first
+        if (t < countIn) { if (t % 4 === 0) tick(when, t === 0, 0.4); return; }
+        const k = t - countIn;
+        const beatNo = Math.floor(k / 4);
+        const barNo = Math.floor(beatNo / pb);
+        const chord = getChord(cur.loop[Math.floor(barNo / cur.bars) % cur.loop.length]);
+        if (cur.beat === 'click') { if (k % 4 === 0) tick(when, beatNo % pb === 0, 0.35); }
+        else if (cur.beat === 'country') trainStep(k, when, 0.45);
+        else drumStep(k, pb, when, 0.45);
+        if (!chord) return;
+        const onBeat = k % 4 === 0, beatInBar = beatNo % pb;
+        if (cur.bass && onBeat && (beatInBar === 0 || (pb === 4 && beatInBar === 2))) {
+          const notes = chordMidiNotes(chord).map(m => m + getCapo());
+          // root on 1, the next string's note on 3: a simple boom-chick bass line
+          playNote(beatInBar === 0 ? notes[0] : (notes[1] ?? notes[0]), when, 0.55);
+        }
+        if (cur.strum && onBeat && beatInBar === 0) strumChord(chord, 'down', when, 0.18);
+      },
+      onVisual: t => {
+        const cur = live.current;
+        const pb = BEATS.find(b => b.id === cur.beat)!.perBar;
+        const countIn = pb * 4;
+        if (t % 4) return;
+        if (t < countIn) { setPos({ beat: -(pb - t / 4), chord: 0 }); return; }
+        const beatNo = (t - countIn) / 4;
+        setPos({ beat: beatNo % pb, chord: Math.floor(Math.floor(beatNo / pb) / cur.bars) % cur.loop.length });
+      },
+    });
+    clock.current = c;
+    c.start(0.15);
+    setPlaying(true);
+  };
+  const stop = () => { clock.current?.stop(); clock.current = null; setPlaying(false); setPos({ beat: 0, chord: 0 }); };
+
+  const tap = () => {
+    const now = performance.now();
+    taps.current = [...taps.current.filter(x => now - x < 3000), now].slice(-6);
+    if (taps.current.length >= 3) {
+      const d = taps.current.slice(1).map((x, i) => x - taps.current[i]);
+      const bpm = Math.round(60000 / (d.reduce((a, b) => a + b, 0) / d.length));
+      set({ bpm: Math.max(40, Math.min(200, bpm)) });
+    }
+  };
+
+  const counting = playing && pos.beat < 0;
+  const cur = getChord(s.loop[pos.chord]);
+  const next = getChord(s.loop[(pos.chord + 1) % s.loop.length]);
+
+  return (
+    <div className="jam">
+      <div className="card jam-stage">
+        <div className="jam-now">
+          <span className="label">{counting ? `Get ready… ${-pos.beat}` : playing ? 'Play now' : 'First chord'}</span>
+          {cur && <ChordDiagram chord={cur} width={150} />}
+        </div>
+        <div className="jam-next">
+          <span className="label">Next</span>
+          {next && <ChordDiagram chord={next} width={95} showStringNames={false} />}
+        </div>
+      </div>
+      <div className="beats center-row">
+        {Array.from({ length: perBar }, (_, i) => <span key={i} className={playing && !counting && pos.beat === i ? 'on' : ''}>{i + 1}</span>)}
+      </div>
+      <div className="jam-loop">
+        {s.loop.map((c, i) => <span key={i} className={'chip' + (playing && !counting && pos.chord === i ? ' on' : '')}>{c}</span>)}
+      </div>
+
+      <div className="controls">
+        {playing
+          ? <button className="btn btn-danger btn-big" onClick={stop}>■ Stop</button>
+          : <button className="btn btn-primary btn-big" onClick={start}>▶ Jam! ({s.bpm} BPM)</button>}
+      </div>
+
+      <div className="card">
+        <label className="slider">Tempo: <b>{s.bpm} BPM</b>
+          <input type="range" min={40} max={200} step={1} value={s.bpm} onChange={e => set({ bpm: +e.target.value })} />
+        </label>
+        <div className="btn-row">
+          <button className="btn" onClick={() => set({ bpm: Math.max(40, s.bpm - 5) })}>−5</button>
+          <button className="btn" onClick={() => set({ bpm: Math.min(200, s.bpm + 5) })}>+5</button>
+          <button className="btn" onClick={tap}>👆 Tap tempo</button>
+        </div>
+        <div className="part-chips">
+          {BEATS.map(b => <button key={b.id} className={'chip-btn' + (s.beat === b.id ? ' on' : '')} onClick={() => { set({ beat: b.id }); if (playing) stop(); }}>{b.label}</button>)}
+        </div>
+        <label className="check"><input type="checkbox" checked={s.bass} onChange={e => set({ bass: e.target.checked })} /> 🎸 Bass notes</label>
+        <label className="check"><input type="checkbox" checked={s.strum} onChange={e => set({ strum: e.target.checked })} /> App strums the chord on beat 1</label>
+        <div className="part-loops">
+          Each chord lasts
+          {[1, 2, 4].map(n => <button key={n} className={'chip-btn' + (s.bars === n ? ' on' : '')} onClick={() => set({ bars: n })}>{n} bar{n > 1 ? 's' : ''}</button>)}
+        </div>
+      </div>
+
+      <div className="card">
+        <h3>Chord loop</h3>
+        <div className="part-chips">
+          {LOOPS.map(l => (
+            <button key={l.join()} className={'chip-btn' + (l.join() === s.loop.join() ? ' on' : '')} onClick={() => set({ loop: l })}>{l.join(' → ')}</button>
+          ))}
+          <button className={'chip-btn' + (editing ? ' on' : '')} onClick={() => setEditing(v => !v)}>✏️ Make my own</button>
+        </div>
+        {editing && (
+          <div className="jam-edit">
+            <p className="muted small">Tap chords to add them to the loop (up to 8). Tap one in the loop to remove it.</p>
+            <div className="jam-loop">
+              {s.loop.map((c, i) => <button key={i} className="chip-btn on" onClick={() => s.loop.length > 1 && set({ loop: s.loop.filter((_, j) => j !== i) })}>{c} ✕</button>)}
+            </div>
+            <div className="part-chips">
+              {PICKABLE.map(n => <button key={n} className="chip-btn" disabled={s.loop.length >= 8} onClick={() => set({ loop: [...s.loop, n] })}>+ {n}</button>)}
+            </div>
+          </div>
+        )}
+      </div>
+      <p className="muted small">Tip: start slow enough that you never stop strumming, even if a chord isn't perfect. Speed up 5 BPM at a time.</p>
+    </div>
+  );
+}
