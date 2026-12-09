@@ -249,6 +249,17 @@ export const COUNTRY_PICKING: Riff[] = [
       ['G, C, D, G', '[G] G2@6:.5 B3@2:.5 D3@4:.5 G3@3:.5 G2@6:.5 B3@2:.5 D3@4:.5 G3@3:.5 [C] C3@5:.5 C4@2:.5 E3@4:.5 G3@3:.5 C3@5:.5 C4@2:.5 E3@4:.5 G3@3:.5 [D] D3@4:.5 D4@2:.5 A2@5:.5 A3@3:.5 D3@4:.5 D4@2:.5 A2@5:.5 A3@3:.5 [G] G2@6:2 B3@2:2'],
     ],
   }),
+  parseRiff({
+    id: 'hammer-runs', group: 'country', title: 'Hammer-ons & Scale Runs', artist: 'Country picking lesson 5', bpm: 80, beatsPerBar: 4, level: 2, youtube: '',
+    note: 'Two tricks that make simple chords sound like a pro. Hammer-on: pick the open D string, then slam a finger down on fret 2 so it sounds without picking again (pick both notes at first if the app misses the hammer). Scale run: walk up the G major scale from the low G to the open G string, the classic bluegrass way to finish a song. ' + HOLD,
+    parts: [
+      ['Hammer-on in Em', '[Em] E2@6:1 D3@4:.5 E3@4:.5 B2@5:1 D3@4:.5 E3@4:.5 [Em] E2@6:1 D3@4:.5 E3@4:.5 B2@5:1 D3@4:.5 E3@4:.5'],
+      ['Hammer-on in C', '[C] C3@5:1 D3@4:.5 E3@4:.5 G2@6:1 D3@4:.5 E3@4:.5 [C] C3@5:1 D3@4:.5 E3@4:.5 G2@6:1 D3@4:.5 E3@4:.5'],
+      ['G run up', '[G] G2@6:.5 A2@5:.5 B2@5:.5 C3@5:.5 D3@4:.5 E3@4:.5 F#3@4:.5 G3@3:2.5'],
+      ['G run down', '[G] G3@3:.5 F#3@4:.5 E3@4:.5 D3@4:.5 C3@5:.5 B2@5:.5 A2@5:.5 G2@6:2.5'],
+      ['Put it together', '[C] C3@5:1 D3@4:.5 E3@4:.5 G2@6:1 D3@4:.5 E3@4:.5 [G] G2@6:.5 A2@5:.5 B2@5:.5 C3@5:.5 D3@4:.5 E3@4:.5 F#3@4:.5 G3@3:.5 [G] G3@3:4'],
+    ],
+  }),
 ];
 
 export const STRING_LABEL = ['', 'e', 'B', 'G', 'D', 'A', 'E'];
