@@ -49,6 +49,20 @@ const fmtTime = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math
 
 interface Props { chart: Chart; passMark?: number; onFinish?: (r: GameResult) => void; historyId?: string }
 
+/** The section the player did worst in (if it's noticeably worse than perfect), for a "practise this" button. */
+function weakestSection(sections: Chart['sections'], notes: { beat: number; state: string; ok?: boolean }[]) {
+  if (sections.length < 2) return null;
+  let worst: null | { idx: number; acc: number } = null;
+  sections.forEach((sec, i) => {
+    const end = sections[i + 1]?.beat ?? Infinity;
+    const ns = notes.filter(n => n.beat >= sec.beat && n.beat < end);
+    if (ns.length < 3) return;
+    const acc = Math.round(100 * ns.filter(n => n.state === 'hit' && n.ok).length / ns.length);
+    if (!worst || acc < worst.acc) worst = { idx: i, acc };
+  });
+  return worst && (worst as { acc: number }).acc < 90 ? worst : null;
+}
+
 /** Just one section of a chart, repeated `loops` times: for practising the tricky part. */
 function practiceChart(c: Chart, idx: number, loops: number): Chart {
   const from = c.sections[idx].beat, to = c.sections[idx + 1]?.beat ?? c.totalBeats, len = to - from;
@@ -90,7 +104,10 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
   const [result, setResult] = useState<null | {
     accuracy: number; perfect: number; good: number; ok: number; miss: number; wrong: number; avgOffset: number;
     total: number; passed: boolean; score: number; stars: number; best: number; shift: number;
+    weak: null | { idx: number; acc: number }; // the section with the lowest accuracy
   }>(null);
+  const sectionsRef = useRef(chart.sections);
+  sectionsRef.current = chart.sections;
 
   const notesRef = useRef<GNote[]>([]);
   const t0Ref = useRef(0);
@@ -174,6 +191,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
       avgOffset: offs.length ? offs.reduce((a, b) => a + b, 0) / offs.length : 0,
       passed: judged && acc >= passMark, score: Math.round(S.current.score), stars: starsFor(acc), best: S.current.best,
       shift: judged && !pluck ? chordShift(hits.filter(n => !n.ok)) : 0,
+      weak: judged && !practicingRef.current ? weakestSection(sectionsRef.current, notes) : null,
     };
     setResult(r);
     setPhase('done');
@@ -649,6 +667,12 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
               </div>
               <p className="tip">⏱ {timingAdvice(result.avgOffset, result.perfect + result.good + result.ok)}</p>
               {result.shift !== 0 && <CapoHint shift={result.shift} />}
+              {result.weak && (
+                <div className="weak-part">
+                  🎯 Trickiest part: <b>{partLabel(fullChart, result.weak.idx)}</b> ({result.weak.acc}%)
+                  <button className="btn btn-small" onClick={() => { setPart(result.weak!.idx); setLoops(3); setTempo(0.8); setAutoUp(true); setPhase('ready'); }}>Practise it slowly ×3</button>
+                </div>
+              )}
             </>
           ) : <h2>Run-through finished</h2>}
           <div className="btn-row center-row">

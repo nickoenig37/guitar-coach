@@ -407,3 +407,5 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .capo-shapes { display: flex; flex-wrap: wrap; gap: 8px; }
 .capo-shape { display: flex; flex-direction: column; align-items: center; }
 .capo-none { font-size: 2rem; font-weight: 800; color: var(--muted); padding: 20px; }
+.weak-part { margin: 10px auto; padding: 10px 12px; border-radius: 14px; background: var(--panel2); border: 3px solid var(--ink); display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.btn.btn-small { padding: 6px 12px; font-size: 0.9rem; }
