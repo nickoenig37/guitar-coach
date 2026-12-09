@@ -6,6 +6,7 @@ import { useHeld, useListener } from '../audio/useListener';
 import { matchesTarget } from '../audio/detect';
 import { LevelMeter, MicButton, NoteBars } from '../components/Listening';
 import { LEARNED_AFTER, useProgress } from '../progress';
+import { StringCheck } from '../components/StringCheck';
 
 const LEVEL_NAMES = { 1: 'Start here', 2: 'Next steps', 3: 'Challenge' } as const;
 
@@ -45,6 +46,7 @@ function ChordDetail({ chord, onBack }: { chord: Chord; onBack: () => void }) {
   const correct = listener.listening && matchesTarget(listener.scores, chord.name);
   const held = useHeld(correct, 600);
   const [successes, setSuccesses] = useState(0);
+  const [checkMode, setCheckMode] = useState<'chord' | 'strings'>('chord');
   const counted = useRef(false);
 
   useEffect(() => {
@@ -91,6 +93,11 @@ function ChordDetail({ chord, onBack }: { chord: Chord; onBack: () => void }) {
 
           <div className="card checker">
             <h3>Check me</h3>
+            <div className="tabs">
+              <button className={checkMode === 'chord' ? 'on' : ''} onClick={() => { listener.stop(); setCheckMode('chord'); }}>Whole chord</button>
+              <button className={checkMode === 'strings' ? 'on' : ''} onClick={() => { listener.stop(); setCheckMode('strings'); }}>String by string</button>
+            </div>
+            {checkMode === 'strings' ? <StringCheck chord={chord} /> : <>
             <p className="muted small">Make the shape, then strum. Each string should ring clearly.</p>
             <MicButton {...listener} />
             {listener.listening && (
@@ -104,6 +111,7 @@ function ChordDetail({ chord, onBack }: { chord: Chord; onBack: () => void }) {
                 {successes > 0 && <p className="small">Played correctly {successes}× this session</p>}
               </>
             )}
+            </>}
           </div>
         </div>
       </div>

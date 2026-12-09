@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STRUMS, countLabels } from '../music/strums';
 import { CHORDS, getChord } from '../music/chords';
-import { BeatClock, click, strumChord } from '../audio/engine';
+import { BeatClock, click, playSlot } from '../audio/engine';
 
 export function StrumPage() {
   const [patternId, setPatternId] = useState('down4');
@@ -26,7 +26,7 @@ export function StrumPage() {
         if (s % 2 === 0) click(time, s === 0);
         const c = p.slots[s];
         const chord = getChord(cn);
-        if (g && chord && (c === 'D' || c === 'U')) strumChord(chord, c === 'D' ? 'down' : 'up', time, s === 0 ? 0.3 : 0.22);
+        if (g && chord) playSlot(chord, c, s, time, s === 0 ? 0.3 : 0.22);
       },
       onVisual: (tick) => setSlot(tick % live.current.pattern.slots.length),
     });
@@ -57,7 +57,7 @@ export function StrumPage() {
       <div className="strum-display">
         {pattern.slots.split('').map((c, i) => (
           <div key={i} className={'strum-slot' + (i === slot ? ' on' : '') + (c === '-' ? ' miss' : '')}>
-            <div className="arrow">{c === 'D' ? '↓' : c === 'U' ? '↑' : '·'}</div>
+            <div className={'arrow' + (c === 'B' ? ' bass' : '')}>{c === 'D' ? '↓' : c === 'U' ? '↑' : c === 'B' ? '●' : '·'}</div>
             <div className="count">{labels[i]}</div>
           </div>
         ))}
@@ -85,6 +85,7 @@ export function StrumPage() {
           <li>First, strum with no chord (mute the strings with your other hand) to learn the rhythm.</li>
           <li>Then add one chord. Then switch chords at the start of each bar.</li>
           <li>Down strums hit all the strings; up strums only need the thinner 3–4 strings.</li>
+          <li><b>●</b> means pick just the bass note: the thickest string the chord uses (for G that's the low E string at fret 3). In country, alternate it with the next string over every other time.</li>
         </ol>
       </div>
     </div>

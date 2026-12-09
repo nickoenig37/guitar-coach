@@ -4,7 +4,10 @@ import { chordMidiNotes, midiToFreq, type Chord } from '../music/chords';
 let ctx: AudioContext | null = null;
 
 export function getCtx(): AudioContext {
-  if (!ctx) ctx = new AudioContext();
+  if (!ctx) {
+    ctx = new AudioContext();
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__gcCtx = ctx; // for automated tests
+  }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
 }
@@ -67,6 +70,31 @@ export function strumChord(chord: Chord, direction: 'down' | 'up' = 'down', when
   let notes = chordMidiNotes(chord);
   if (direction === 'up') notes = notes.slice().reverse().slice(0, 4); // up-strums usually hit the thin strings
   notes.forEach((m, i) => playNote(m, start + i * spread, direction === 'up' ? volume * 0.7 : volume));
+}
+
+/** Play one slot of a strum pattern (D, U or B). Bass notes alternate between the two lowest strings. */
+export function playSlot(chord: Chord, c: string, slotIndex: number, when: number, volume = 0.3) {
+  if (c === 'D') strumChord(chord, 'down', when, volume);
+  else if (c === 'U') strumChord(chord, 'up', when, volume * 0.8);
+  else if (c === 'B') {
+    const notes = chordMidiNotes(chord);
+    const alt = Math.floor(slotIndex / 4) % 2 === 1 && notes.length > 1;
+    playNote(alt ? notes[1] : notes[0], when, volume * 1.6);
+  }
+}
+
+/** A very short, high tick. The onset detector filters out high frequencies, so it won't mistake this for a strum. */
+export function tick(when: number, accent: boolean, volume = 0.25) {
+  const ac = getCtx();
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.frequency.value = accent ? 4200 : 3400;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(volume, when + 0.001);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.025);
+  osc.connect(g).connect(getMaster());
+  osc.start(when);
+  osc.stop(when + 0.03);
 }
 
 export function click(when: number, accent: boolean) {
@@ -135,7 +163,11 @@ export interface MicHandle {
   stop: () => void;
 }
 
-export async function openMic(fftSize = 8192): Promise<MicHandle> {
+/**
+ * Opens the microphone. If onOnset is given, a strum detector runs alongside and reports the
+ * exact audio-clock time of every strum or pluck it hears.
+ */
+export async function openMic(fftSize = 8192, onOnset?: (time: number, energy: number) => void): Promise<MicHandle> {
   const ac = getCtx();
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -145,11 +177,92 @@ export async function openMic(fftSize = 8192): Promise<MicHandle> {
   analyser.fftSize = fftSize;
   analyser.smoothingTimeConstant = 0;
   src.connect(analyser);
+  let detach = () => {};
+  if (onOnset) detach = await attachOnsetDetector(src, onOnset);
   return {
     analyser,
     stop: () => {
+      detach();
       src.disconnect();
       stream.getTracks().forEach(t => t.stop());
     },
   };
 }
+
+// ---- Strum (onset) detector: runs on the audio thread for precise timing ----
+const ONSET_WORKLET = `
+class OnsetDetector extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.hist = []; this.acc = 0; this.n = 0; this.last = -1; this.sens = 1;
+    this.port.onmessage = (e) => { if (e.data && e.data.sens) this.sens = e.data.sens; };
+  }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (!ch) return true;
+    for (let i = 0; i < ch.length; i++) {
+      this.acc += ch[i] * ch[i];
+      if (++this.n === 128) {
+        this.block(this.acc / 128, (currentFrame + i) / sampleRate);
+        this.acc = 0; this.n = 0;
+      }
+    }
+    return true;
+  }
+  block(e, t) {
+    // e = energy of a 128-sample block. Blocks are shorter than one vibration of a low string,
+    // so we smooth over ~8 blocks (~21 ms) before comparing.
+    const h = this.hist;
+    h.push({ e, t }); if (h.length > 48) h.shift();
+    const n = h.length;
+    if (n < 40) return;
+    let short = 0;
+    for (let k = n - 8; k < n; k++) short += h[k].e;
+    short /= 8;
+    let ref = 0;
+    for (let k = n - 40; k < n - 12; k++) ref += h[k].e;
+    ref /= 28;
+    const minEnergy = 1.5e-5 / this.sens;
+    if (short > minEnergy && short > ref * 1.7 && t - this.last > 0.12) {
+      // date the strum from the first block in the window that jumped up
+      let start = h[n - 1].t;
+      for (let k = n - 8; k < n; k++) { if (h[k].e > ref * 1.7 && h[k].e > minEnergy) { start = h[k].t; break; } }
+      this.last = t;
+      this.port.postMessage({ t: start - 128 / sampleRate, e: short });
+    }
+  }
+}
+registerProcessor('onset-detector', OnsetDetector);
+`;
+
+let workletReady: Promise<void> | null = null;
+
+async function attachOnsetDetector(src: AudioNode, onOnset: (time: number, energy: number) => void): Promise<() => void> {
+  const ac = getCtx();
+  if (!workletReady) {
+    const url = URL.createObjectURL(new Blob([ONSET_WORKLET], { type: 'application/javascript' }));
+    workletReady = ac.audioWorklet.addModule(url);
+  }
+  await workletReady;
+  // Keep only the guitar's main range, so metronome ticks and hiss don't count as strums
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 1500;
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 70;
+  const node = new AudioWorkletNode(ac, 'onset-detector');
+  const sink = ac.createGain();
+  sink.gain.value = 0;
+  src.connect(hp).connect(lp).connect(node).connect(sink).connect(ac.destination);
+  node.port.onmessage = (e: MessageEvent<{ t: number; e: number }>) => onOnset(e.data.t, e.data.e);
+  return () => { node.port.onmessage = null; src.disconnect(hp); node.disconnect(); };
+}
+
+// ---- Timing calibration (how late the speaker → ear → hand → mic chain is) ----
+const LATENCY_KEY = 'gc.latency';
+export function getLatency(): number {
+  const v = parseFloat(localStorage.getItem(LATENCY_KEY) ?? '');
+  return Number.isFinite(v) ? v : 0.06;
+}
+export function setLatency(v: number) { localStorage.setItem(LATENCY_KEY, String(v)); }

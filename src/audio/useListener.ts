@@ -15,7 +15,7 @@ const EMPTY: ListenState = { level: 0, chroma: new Array(12).fill(0), scores: []
  * Opens the microphone and analyses what it hears ~30 times a second.
  * mode 'chord' runs chord recognition, 'pitch' runs the tuner.
  */
-export function useListener(mode: 'chord' | 'pitch', candidates?: string[]) {
+export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOnset?: (time: number) => void) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<ListenState>(EMPTY);
@@ -24,6 +24,9 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[]) {
   const smooth = useRef<number[]>(new Array(12).fill(0));
   const candRef = useRef(candidates);
   candRef.current = candidates;
+  const onsetRef = useRef(onOnset);
+  onsetRef.current = onOnset;
+  const wantsOnsets = !!onOnset;
 
   const stop = useCallback(() => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
@@ -37,7 +40,7 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[]) {
   const start = useCallback(async () => {
     setError(null);
     try {
-      const mic = await openMic(8192);
+      const mic = await openMic(8192, wantsOnsets ? (t) => onsetRef.current?.(t) : undefined);
       micRef.current = mic;
       setListening(true);
       const an = mic.analyser;
@@ -76,7 +79,7 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[]) {
       );
       setListening(false);
     }
-  }, [mode]);
+  }, [mode, wantsOnsets]);
 
   useEffect(() => stop, [stop]);
 

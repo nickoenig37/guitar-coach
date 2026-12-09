@@ -13,6 +13,9 @@ const PATH: { title: string; body: string; tab: Tab; done?: (p: ReturnType<typeo
     done: p => ['G', 'C', 'D'].every(c => (p.learned[c] ?? 0) >= LEARNED_AFTER) },
   { title: 'Chord-change drill: G ↔ C', body: 'Aim for 30 clean changes in a minute.', tab: 'practice', done: p => (p.drillBest['G-C'] ?? 0) >= 30 },
   { title: 'The Four-Chord Progression', body: 'G, D, Em, C: the backbone of pop music.', tab: 'songs', done: p => (p.songsPlayed['four-chord'] ?? 0) > 0 },
+  { title: 'Your first country song', body: 'Red River Valley, step by step: learn the chords, then beat the rhythm game.', tab: 'songs',
+    done: p => (p.songStages['red-river'] ?? 0) >= 3 },
+  { title: 'Country boom-chick strum', body: 'Bass note, strum, bass note, strum: the sound of Johnny Cash.', tab: 'strum' },
   { title: 'Amazing Grace', body: 'A real song in 3/4 time with the waltz strum.', tab: 'songs', done: p => (p.songsPlayed['amazing-grace'] ?? 0) > 0 },
 ];
 

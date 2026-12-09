@@ -175,3 +175,36 @@ details.card summary { font-weight: 600; cursor: pointer; }
 .path li.done .dot { background: var(--good); color: #052e14; }
 .path li.current { background: var(--panel); border: 1px solid var(--accent); }
 .path li.current .dot { background: var(--accent); color: #1b1208; }
+
+/* rhythm game */
+.tabs4 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+@media (min-width: 700px) { .tabs4 { grid-template-columns: repeat(4, 1fr); } }
+.game-top { display: flex; gap: 10px; align-items: stretch; margin-bottom: 8px; }
+.game-chords { display: flex; gap: 8px; flex: 1; }
+.game-chords .now, .game-chords .next { padding: 4px; }
+.game-stats { display: flex; flex-direction: column; gap: 4px; min-width: 92px; }
+.game-stats div { background: var(--panel); border-radius: 10px; padding: 4px 8px; text-align: center; display: flex; flex-direction: column; }
+.game-stats b { color: var(--accent2); font-size: 1.15rem; }
+.game-stats span { font-size: 0.68rem; color: var(--muted); }
+.highway { width: 100%; height: min(440px, calc(100vh - 360px)); min-height: 300px; display: block; background: linear-gradient(#120f0c, #221a12); border-radius: 16px; border: 1px solid var(--line); touch-action: manipulation; }
+.game-hearing { margin-top: 6px; }
+.results { text-align: center; }
+.stars-big { font-size: 2.6rem; color: var(--accent2); letter-spacing: 6px; }
+.result-grid { display: grid; grid-template-columns: auto auto; gap: 4px 18px; justify-content: center; margin: 10px 0; text-align: left; }
+.result-grid b { color: var(--accent2); }
+.path li.locked { opacity: 0.6; }
+.path .chip { margin-left: 8px; }
+.song-row .chip { white-space: nowrap; }
+
+/* string check */
+.string-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0; }
+.string-cell { background: var(--panel2); border: 2px solid var(--line); border-radius: 12px; padding: 8px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.string-cell small { color: var(--muted); font-size: 0.68rem; }
+.string-cell span { font-weight: 800; }
+.string-cell.cur { border-color: var(--accent); background: #3a2c14; }
+.string-cell.ok { border-color: var(--good); }
+.string-cell.ok span { color: var(--good); }
+.string-cell.bad { border-color: var(--bad); }
+.string-cell.bad span { color: var(--bad); }
+.string-cell.skip { opacity: 0.4; }
+.strum-slot .arrow.bass { color: #a855f7; }

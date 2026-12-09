@@ -5,11 +5,13 @@ export interface Progress {
   learned: Record<string, number>; // chord name → times played correctly (detected by the mic)
   drillBest: Record<string, number>; // "G-C" → best number of changes in 60s
   songsPlayed: Record<string, number>;
+  songStages: Record<string, number>; // song id → number of build-up stages completed
+  gameBest: Record<string, number>; // `${songId}:${density}` → best accuracy %
   practiceDays: string[]; // YYYY-MM-DD
 }
 
 const KEY = 'gc.progress';
-const empty: Progress = { learned: {}, drillBest: {}, songsPlayed: {}, practiceDays: [] };
+const empty: Progress = { learned: {}, drillBest: {}, songsPlayed: {}, songStages: {}, gameBest: {}, practiceDays: [] };
 
 function load(): Progress {
   try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return empty; }

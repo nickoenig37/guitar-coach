@@ -3,7 +3,9 @@ import { BUILTIN_SONGS, deleteUserSong, loadUserSongs, parseChordPro, saveUserSo
 import { getChord } from '../music/chords';
 import { STRUM_MAP } from '../music/strums';
 import { ChordDiagram } from '../components/ChordDiagram';
-import { BeatClock, click, getCtx, strumChord } from '../audio/engine';
+import { BeatClock, click, getCtx, playSlot } from '../audio/engine';
+import { RhythmGame, DENSITY_LABEL, type Density } from './RhythmGame';
+import { SongBuildUp } from './SongBuildUp';
 import { useHeld, useListener } from '../audio/useListener';
 import { matchesTarget } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
@@ -32,24 +34,44 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
     <div className="page">
       <h1>Songs</h1>
       <p className="muted">Pick a song. The app shows each chord at the right time, or waits for you to play it.</p>
+      {(['country', 'folk', 'practice', 'mine'] as const).map(g => {
+        const list = all.filter(s => s.genre === g);
+        if (!list.length) return null;
+        return (
+      <section key={g}>
+      <h2>{GENRE_LABEL[g]}</h2>
       <div className="song-list">
-        {all.map(s => (
+        {list.map(s => (
           <button key={s.id} className="song-row" onClick={() => setOpenId(s.id)}>
             <div>
               <b>{s.title}</b>
               <span className="muted small">{s.artist}</span>
             </div>
             <div className="song-chords">{s.chords.map(c => <span key={c} className="chip">{c}</span>)}</div>
-            <span className="stars">{'●'.repeat(s.level)}{'○'.repeat(3 - s.level)}</span>
+            <span className="stars" title="Difficulty">{'●'.repeat(s.level)}{'○'.repeat(3 - s.level)}</span>
+            <StageBadge id={s.id} />
           </button>
         ))}
       </div>
+      </section>
+        );
+      })}
       <button className="btn" onClick={() => setEditing({ id: 'user-' + Date.now(), src: TEMPLATE })}>＋ Add your own song</button>
     </div>
   );
 }
 
-const TEMPLATE = `{title: My Song}
+const GENRE_LABEL = { country: '🤠 Country', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
+
+function StageBadge({ id }: { id: string }) {
+  const [p] = useProgress();
+  const n = p.songStages[id] ?? 0;
+  if (!n) return null;
+  return <span className="chip">{n >= 6 ? '🏆 Mastered' : `Step ${n}/6`}</span>;
+}
+
+const TEMPLATE = `{genre: mine}
+{title: My Song}
 {artist: }
 {tempo: 80}
 {time: 4/4}
@@ -80,10 +102,12 @@ function SongEditor({ initial, onDone }: { initial: { id: string; src: string };
   );
 }
 
-type Mode = 'along' | 'wait';
+type Mode = 'build' | 'game' | 'along' | 'wait';
 
 function SongPlayer({ song, onBack, onOpenChord, onEdit }: { song: Song; onBack: () => void; onOpenChord: (n: string) => void; onEdit?: () => void }) {
-  const [mode, setMode] = useState<Mode>('along');
+  const [mode, setMode] = useState<Mode>('build');
+  const [density, setDensity] = useState<Density>('beat');
+  const [gameSpeed, setGameSpeed] = useState(0.75);
   const [speed, setSpeed] = useState(0.75);
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(0);
@@ -127,7 +151,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit }: { song: Song; onBack:
           const slots = pattern.slots;
           for (let h = 0; h < 2; h++) {
             const c = slots[(beatInBar * 2 + h) % slots.length];
-            if (c === 'D' || c === 'U') strumChord(chord, c === 'D' ? 'down' : 'up', time + h * (30 / bpm), 0.16);
+            playSlot(chord, c, beatInBar * 2 + h, time + h * (30 / bpm), 0.16);
           }
         }
       },
@@ -163,7 +187,11 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit }: { song: Song; onBack:
     let next = step + 1;
     while (next < song.steps.length && song.steps[next].chord === song.steps[step].chord) next++;
     if (next >= song.steps.length) {
-      update(p => ({ ...p, songsPlayed: { ...p.songsPlayed, [song.id]: (p.songsPlayed[song.id] ?? 0) + 1 } }));
+      update(p => ({
+        ...p,
+        songsPlayed: { ...p.songsPlayed, [song.id]: (p.songsPlayed[song.id] ?? 0) + 1 },
+        songStages: { ...p.songStages, [song.id]: Math.max(p.songStages[song.id] ?? 0, 2) },
+      }));
       listener.stop();
       setStep(0);
       setDone(true);
@@ -189,12 +217,33 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit }: { song: Song; onBack:
         {onEdit && <button className="back" onClick={onEdit}>✎ Edit</button>}
       </div>
       <h1>{song.title}</h1>
-      <p className="muted small">{song.artist} · {song.beatsPerBar}/4 time · suggested strum: {pattern?.name ?? 'any'}</p>
+      <p className="muted small">{song.artist} · {song.beatsPerBar}/4 time · {song.bpm} BPM · strum: {pattern?.name ?? 'any'}</p>
+      {song.note && <p className="tip small">{song.note}</p>}
 
-      <div className="tabs">
+      <div className="tabs tabs4">
+        <button className={mode === 'build' ? 'on' : ''} onClick={() => switchMode('build')}>🪜 Step by step</button>
+        <button className={mode === 'game' ? 'on' : ''} onClick={() => switchMode('game')}>🎮 Rhythm game</button>
         <button className={mode === 'along' ? 'on' : ''} onClick={() => switchMode('along')}>▶ Play along</button>
         <button className={mode === 'wait' ? 'on' : ''} onClick={() => switchMode('wait')}>🎤 Wait for me</button>
       </div>
+
+      {mode === 'build' && <SongBuildUp song={song} onWaitMode={() => switchMode('wait')} />}
+
+      {mode === 'game' && (
+        <>
+          <div className="pattern-picker">
+            {(Object.keys(DENSITY_LABEL) as Density[]).map(d => (
+              <button key={d} className={'chip-btn' + (d === density ? ' on' : '')} onClick={() => setDensity(d)}>{DENSITY_LABEL[d]}</button>
+            ))}
+          </div>
+          <label className="slider">Speed {Math.round(gameSpeed * 100)}% ({Math.round(song.bpm * gameSpeed)} BPM)
+            <input type="range" min={0.4} max={1.2} step={0.05} value={gameSpeed} onChange={e => setGameSpeed(+e.target.value)} />
+          </label>
+          <RhythmGame key={density + gameSpeed} song={song} density={density} speed={gameSpeed} />
+        </>
+      )}
+
+      {(mode === 'along' || mode === 'wait') && <>
 
       <div className="stage">
         <div className={'now' + (held ? ' good' : '')}>
@@ -261,6 +310,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit }: { song: Song; onBack:
         ))}
       </div>
       <p className="muted small">Tap any chord in the sheet to jump there. Double-tap to open its diagram.</p>
+      </>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 // Strum patterns. Each slot is an eighth note: "1 & 2 & 3 & 4 &".
-// D = down strum, U = up strum, - = miss (keep your hand moving, but don't hit the strings).
+// D = down strum, U = up strum, B = pick the bass note (the chord's lowest string),
+// - = miss (keep your hand moving, but don't hit the strings).
 
 export interface StrumPattern {
   id: string;
@@ -21,6 +22,12 @@ export const STRUMS: StrumPattern[] = [
     tip: 'Counted "1 2 3". Strong down strum on 1. For songs like Amazing Grace.' },
   { id: 'shuffle', name: 'Blues shuffle', slots: 'D-DUD-DU', beatsPerBar: 4, level: 2,
     tip: 'A loose, swinging feel. Hit beats 1 and 3 a little harder.' },
+  { id: 'country', name: 'Country boom-chick', slots: 'B-D-B-D-', beatsPerBar: 4, level: 1,
+    tip: 'The classic country sound. Pick the bass note on 1 ("boom"), strum on 2 ("chick"), pick the next bass string on 3, strum on 4. Johnny Cash built a career on this.' },
+  { id: 'country2', name: 'Country boom-chick-a', slots: 'B-DUB-DU', beatsPerBar: 4, level: 2,
+    tip: 'Boom-chick with a quick up strum after each "chick". Bouncy, train-like feel.' },
+  { id: 'countrywaltz', name: 'Country waltz (3/4)', slots: 'B-D-D-', beatsPerBar: 3, level: 1,
+    tip: 'Boom-chick-chick: bass note on 1, strums on 2 and 3. For 3/4 songs like Home on the Range.' },
   { id: 'rock', name: 'Driving rock', slots: 'DDDDDDDD', beatsPerBar: 4, level: 2,
     tip: 'All down strums, eighth notes. Keep your wrist loose. Great with power chords later.' },
 ];
