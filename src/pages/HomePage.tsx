@@ -124,6 +124,34 @@ export function HomePage({ go, openSong, openDrill, openStrum }: { go: (t: Tab) 
           <li>Pick each string one at a time to find which one is buzzing or muted.</li>
         </ul>
       </details>
+      <h2>🤠 Country guitar tricks</h2>
+      <details className="card"><summary>What's a capo (and why so many songs use one)?</summary>
+        <p>A capo is a clamp that presses all six strings down at one fret, like a movable nut. You keep playing the same easy chord shapes
+          (G, C, D, Em…), but everything sounds higher, so it matches the singer's key. "Capo 2" means clamp it just behind the 2nd fret.</p>
+        <p>In each song, set <b>🎚 My capo</b> to the fret you used, so the app still hears your chords correctly.</p>
+      </details>
+      <details className="card"><summary>Boom-chick: the country strum</summary>
+        <p>Pick a bass note (the <b>boom</b>), then brush the thinner strings (the <b>chick</b>). Boom on beats 1 and 3, chick on 2 and 4.
+          Swap between two bass notes for extra bounce: for G, the 6th string then the 4th. Try the <b>Boom-Chick</b> picking lesson in Songs.</p>
+      </details>
+      <details className="card"><summary>Bass walks</summary>
+        <p>Connect two chords by walking through the bass notes in between: G → A → B → C on your way from G to C.
+          It's the Johnny Cash / Hank Williams sound, and it makes even simple songs sound pro. See the <b>Bass Walks</b> lesson.</p>
+      </details>
+      <details className="card"><summary>Palm muting (Zach Bryan's choruses)</summary>
+        <p>Rest the fleshy edge of your strumming hand lightly on the strings right where they meet the bridge, then strum.
+          You get a tight, chunky "chug" instead of a big ring. Press lighter for more ring, harder for more thump.</p>
+      </details>
+      <details className="card"><summary>Hammer-ons for country sparkle</summary>
+        <p>Play a string open, then slam a finger down on a fret without picking again: the note changes by itself.
+          Classic move: hold C, lift your middle finger off the D string, strum, then hammer it back down onto fret 2.</p>
+      </details>
+      <details className="card"><summary>Travis picking (fingerstyle)</summary>
+        <p>Your thumb plays a steady "boom, boom" between two bass strings on every beat, while your index and middle fingers
+          pick the G and B strings in between. Start painfully slow; it suddenly clicks after a few days. The <b>Travis Picking</b> lesson walks you through it.</p>
+      </details>
+
+      <h2>Practice habits</h2>
       <details className="card"><summary>How much to practise</summary>
         <p>15–20 minutes every day beats 2 hours once a week. A good routine: tune (1 min), chord drill (5 min), strumming (5 min), a song (5–10 min).</p>
       </details>
