@@ -47,7 +47,7 @@ function darken(hex: string, amt: number) {
 }
 const fmtTime = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
-interface Props { chart: Chart; passMark?: number; onFinish?: (r: GameResult) => void }
+interface Props { chart: Chart; passMark?: number; onFinish?: (r: GameResult) => void; historyId?: string }
 
 /** Just one section of a chart, repeated `loops` times: for practising the tricky part. */
 function practiceChart(c: Chart, idx: number, loops: number): Chart {
@@ -62,7 +62,7 @@ function practiceChart(c: Chart, idx: number, loops: number): Chart {
   return { ...c, notes, sections, totalBeats: len * loops };
 }
 
-export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
+export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId }: Props) {
   const [part, setPart] = useState<number | null>(null);
   const [loops, setLoops] = useState(3);
   const chart = useMemo(() => part === null ? fullChart : practiceChart(fullChart, part, loops), [fullChart, part, loops]);
@@ -75,6 +75,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
   const [drums, setDrums] = useState<boolean | null>(null); // null = automatic: on when the mic is off
   const drumsOn = drums ?? !useMic;
   const [showCal, setShowCal] = useState(false);
+  const [prevRuns, setPrevRuns] = useState<{ d: string; a: number }[] | null>(null); // runs before this one
   const [hud, setHud] = useState({ pos: 0, cur: 0 as number, countIn: 0 });
   const [result, setResult] = useState<null | {
     accuracy: number; perfect: number; good: number; ok: number; miss: number; wrong: number; avgOffset: number;
@@ -167,10 +168,16 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
     setResult(r);
     setPhase('done');
     if (r.passed && r.stars >= 3) cheer(0.35);
-    if (judged) updateProgress(p => ({ ...p, bestStreak: Math.max(p.bestStreak ?? 0, r.best), fiveStars: (p.fiveStars ?? 0) + (r.stars === 5 ? 1 : 0) }));
+    if (judged) updateProgress(p => {
+      const next = { ...p, bestStreak: Math.max(p.bestStreak ?? 0, r.best), fiveStars: (p.fiveStars ?? 0) + (r.stars === 5 ? 1 : 0) };
+      if (!historyId || practicingRef.current) return next;
+      const runs = p.history?.[historyId] ?? [];
+      setPrevRuns(runs);
+      return { ...next, history: { ...p.history, [historyId]: [...runs, { d: new Date().toISOString().slice(0, 10), a: r.accuracy }].slice(-30) } };
+    });
     // Practising one part doesn't count towards passing the step
     if (judged && !practicingRef.current) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
-  }, [stopAll, passMark, onFinish, pluck]);
+  }, [stopAll, passMark, onFinish, pluck, historyId]);
 
   // ---------------- the main loop: judge + draw ----------------
   const draw = useCallback(function frame() {
@@ -603,6 +610,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
               <div className="stars-big">{'★'.repeat(result.stars)}<span className="dim">{'★'.repeat(5 - result.stars)}</span></div>
               <h2 className="results-title">{result.passed ? (result.stars >= 4 ? 'YOU ROCK!' : 'NAILED IT!') : 'ENCORE?'}</h2>
               <p className="big-score">{result.score.toLocaleString()} pts · {result.accuracy}%</p>
+              {prevRuns && !practicing && <RunHistory prev={prevRuns} now={result.accuracy} />}
               {practicing ? <p className="muted">Practice run: {partLabel(fullChart, part!)} × {loops}. Pick <b>Whole song</b> to go for the step.</p>
                 : !result.passed && <p className="muted">You need {passMark}% to pass this step. Try a slower speed, or practise the hard part on its own!</p>}
               <div className="result-grid">
@@ -647,6 +655,23 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
         </p>
       )}
       {!useMic && phase === 'ready' && <p className="muted small">Without the microphone, the app plays the part so you can watch and listen first.</p>}
+    </div>
+  );
+}
+
+/** Personal best banner + a little bar chart of your recent runs on this song. */
+function RunHistory({ prev, now }: { prev: { d: string; a: number }[]; now: number }) {
+  const best = prev.reduce((m, r) => Math.max(m, r.a), 0);
+  const runs = [...prev.slice(-9).map(r => r.a), now];
+  return (
+    <div className="run-history">
+      {prev.length > 0 && now > best && <div className="pb-banner">🏅 NEW PERSONAL BEST! <small>(was {best}%)</small></div>}
+      {prev.length > 0 && now <= best && <div className="muted small">Your best: {best}%</div>}
+      {runs.length > 1 && (
+        <div className="run-bars" title="Your last runs on this song">
+          {runs.map((a, i) => <div key={i} className={'run-bar' + (i === runs.length - 1 ? ' latest' : '')} style={{ height: `${Math.max(6, a)}%` }}><span>{a}</span></div>)}
+        </div>
+      )}
     </div>
   );
 }

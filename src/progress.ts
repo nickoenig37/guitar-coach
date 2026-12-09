@@ -10,6 +10,7 @@ export interface Progress {
   practiceDays: string[]; // YYYY-MM-DD
   bestStreak?: number; // longest note streak in the game
   fiveStars?: number; // how many 5-star game runs
+  history?: Record<string, { d: string; a: number }[]>; // game runs per song: date + accuracy %
 }
 
 const KEY = 'gc.progress';

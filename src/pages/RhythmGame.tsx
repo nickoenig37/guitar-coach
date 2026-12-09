@@ -12,12 +12,12 @@ interface SongProps { song: Song; density: Density; speed: number; passMark?: nu
 export function RhythmGame({ song, density, speed, passMark, onFinish }: SongProps) {
   const bpm = Math.round(song.bpm * speed);
   const chart = useMemo(() => chartFromSong(song, density, bpm), [song, density, bpm]);
-  return <RockGame chart={chart} passMark={passMark} onFinish={onFinish} />;
+  return <RockGame chart={chart} passMark={passMark} onFinish={onFinish} historyId={song.id} />;
 }
 
 interface RiffProps { riff: Riff; speed: number; passMark?: number; onFinish?: (r: GameResult) => void }
 export function RiffGame({ riff, speed, passMark, onFinish }: RiffProps) {
   const bpm = Math.round(riff.bpm * speed);
   const chart = useMemo(() => chartFromRiff(riff, bpm), [riff, bpm]);
-  return <RockGame chart={chart} passMark={passMark} onFinish={onFinish} />;
+  return <RockGame chart={chart} passMark={passMark} onFinish={onFinish} historyId={riff.id} />;
 }
