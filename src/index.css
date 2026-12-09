@@ -390,3 +390,12 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .cal-day.on { background: var(--good); }
 .cal-day.today { outline: 3px solid var(--accent); outline-offset: 1px; }
 .cal-day.future { opacity: 0.3; }
+/* Ear trainer */
+.ear-card { text-align: center; }
+.ear-score { display: flex; justify-content: center; gap: 14px; font-weight: 700; margin: 8px 0 14px; flex-wrap: wrap; }
+.ear-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 14px 0; }
+.ear-opt { font: inherit; font-size: 1.3rem; font-weight: 800; padding: 16px 8px; border-radius: 16px; border: 3px solid var(--ink); background: var(--panel2); color: var(--text, #fff); cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
+.ear-opt.right { background: var(--good); color: var(--ink); }
+.ear-opt.wrong { background: var(--pink); color: #fff; }
+.ear-result .big { font-size: 1.3rem; font-weight: 800; margin: 6px 0; }
+.ear-result .btn { margin: 4px; }
