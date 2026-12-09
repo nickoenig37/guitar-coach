@@ -65,8 +65,18 @@ function practiceChart(c: Chart, idx: number, loops: number): Chart {
 export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId }: Props) {
   const [part, setPart] = useState<number | null>(null);
   const [loops, setLoops] = useState(3);
-  const chart = useMemo(() => part === null ? fullChart : practiceChart(fullChart, part, loops), [fullChart, part, loops]);
+  // Speed trainer (practice only): play the part slower, and step the speed up each time you nail it
+  const [tempo, setTempo] = useState(1);
+  const [autoUp, setAutoUp] = useState(true);
+  const chart = useMemo(() => {
+    if (part === null) return fullChart;
+    const c = practiceChart(fullChart, part, loops);
+    return tempo === 1 ? c : { ...c, bpm: Math.round(c.bpm * tempo) };
+  }, [fullChart, part, loops, tempo]);
   const practicing = part !== null;
+  const speedRef = useRef({ tempo, autoUp });
+  speedRef.current = { tempo, autoUp };
+  const [speedUp, setSpeedUp] = useState<null | { from: number; to: number }>(null);
   const beat = 60 / chart.bpm;
   const pluck = chart.mode === 'pluck';
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready');
@@ -167,6 +177,13 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
     };
     setResult(r);
     setPhase('done');
+    // Speed trainer: nailed it (90%+) below full speed, so the next practice run is 10% faster
+    const sp = speedRef.current;
+    if (judged && practicingRef.current && sp.autoUp && acc >= 90 && sp.tempo < 1) {
+      const to = Math.min(1, Math.round((sp.tempo + 0.1) * 10) / 10);
+      setSpeedUp({ from: sp.tempo, to });
+      setTempo(to);
+    } else setSpeedUp(null);
     if (r.passed && r.stars >= 3) cheer(0.35);
     if (judged) updateProgress(p => {
       const next = { ...p, bestStreak: Math.max(p.bestStreak ?? 0, r.best), fiveStars: (p.fiveStars ?? 0) + (r.stars === 5 ? 1 : 0) };
@@ -562,6 +579,13 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
               {[1, 2, 3, 5, 10].map(n => <button key={n} className={'chip-btn' + (loops === n ? ' on' : '')} onClick={() => setLoops(n)}>{n}×</button>)}
             </div>
           )}
+          {practicing && (
+            <div className="part-loops">
+              Speed
+              {[0.5, 0.6, 0.7, 0.8, 0.9, 1].map(t => <button key={t} className={'chip-btn' + (tempo === t ? ' on' : '')} onClick={() => { setTempo(t); setPhase('ready'); }}>{Math.round(t * 100)}%</button>)}
+              <label className="check small"><input type="checkbox" checked={autoUp} onChange={e => setAutoUp(e.target.checked)} /> ⏩ Speed up when I nail it</label>
+            </div>
+          )}
         </div>
       )}
       {phase !== 'done' && (
@@ -611,6 +635,8 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
               <h2 className="results-title">{result.passed ? (result.stars >= 4 ? 'YOU ROCK!' : 'NAILED IT!') : 'ENCORE?'}</h2>
               <p className="big-score">{result.score.toLocaleString()} pts · {result.accuracy}%</p>
               {prevRuns && !practicing && <RunHistory prev={prevRuns} now={result.accuracy} />}
+              {practicing && speedUp && <p className="speed-up">⏩ Nailed it! Speeding up: {Math.round(speedUp.from * 100)}% → {Math.round(speedUp.to * 100)}%{speedUp.to === 1 ? ' (full speed!)' : ''}</p>}
+              {practicing && !speedUp && tempo === 1 && result.accuracy >= 90 && <p className="speed-up">🏁 You nailed this part at full speed. Try the whole song!</p>}
               {practicing ? <p className="muted">Practice run: {partLabel(fullChart, part!)} × {loops}. Pick <b>Whole song</b> to go for the step.</p>
                 : !result.passed && <p className="muted">You need {passMark}% to pass this step. Try a slower speed, or practise the hard part on its own!</p>}
               <div className="result-grid">
