@@ -10,22 +10,23 @@ import { Mascot, SpeechBubble } from '../components/Mascot';
 
 export type Tab = 'home' | 'chords' | 'songs' | 'strum' | 'tuner' | 'practice';
 
-const PATH: { title: string; body: string; tab: Tab; done?: (p: ReturnType<typeof useProgress>[0]) => boolean }[] = [
+// Each step can jump straight to a song, a chord-change drill or a strum pattern.
+const PATH: { title: string; body: string; tab: Tab; song?: string; pair?: string[]; strum?: string; done?: (p: ReturnType<typeof useProgress>[0]) => boolean }[] = [
   { title: 'Tune your guitar', body: 'Use the tuner so everything you play sounds right.', tab: 'tuner' },
   { title: 'Learn E minor and A minor', body: 'The two easiest chords. Let the app check you play them right.', tab: 'chords',
     done: p => (p.learned.Em ?? 0) >= LEARNED_AFTER && (p.learned.Am ?? 0) >= LEARNED_AFTER },
-  { title: 'Strum on the beat', body: 'Four down strums per bar with the metronome.', tab: 'strum' },
-  { title: 'Play your first song', body: '"Your First Song: Em and Am" in Wait-for-me mode.', tab: 'songs', done: p => (p.songsPlayed['two-chord'] ?? 0) > 0 },
+  { title: 'Strum on the beat', body: 'Four down strums per bar with the metronome.', tab: 'strum', strum: 'down4' },
+  { title: 'Play your first song', body: '"Your First Song: Em and Am" in Wait-for-me mode.', tab: 'songs', song: 'two-chord', done: p => (p.songsPlayed['two-chord'] ?? 0) > 0 },
   { title: 'Learn G, C and D', body: 'With Em, these unlock thousands of songs.', tab: 'chords',
     done: p => ['G', 'C', 'D'].every(c => (p.learned[c] ?? 0) >= LEARNED_AFTER) },
-  { title: 'Chord-change drill: G ↔ C', body: 'Aim for 30 clean changes in a minute.', tab: 'practice', done: p => (p.drillBest['G-C'] ?? 0) >= 30 },
-  { title: 'The Four-Chord Progression', body: 'G, D, Em, C: the backbone of pop music.', tab: 'songs', done: p => (p.songsPlayed['four-chord'] ?? 0) > 0 },
-  { title: 'Your first country song', body: 'Red River Valley, step by step: learn the chords, then beat the rhythm game.', tab: 'songs',
+  { title: 'Chord-change drill: G ↔ C', body: 'Aim for 30 clean changes in a minute.', tab: 'practice', pair: ['G', 'C'], done: p => (p.drillBest['G-C'] ?? 0) >= 30 },
+  { title: 'The Four-Chord Progression', body: 'G, D, Em, C: the backbone of pop music.', tab: 'songs', song: 'four-chord', done: p => (p.songsPlayed['four-chord'] ?? 0) > 0 },
+  { title: 'Your first country song', body: 'Red River Valley, step by step: learn the chords, then beat the rhythm game.', tab: 'songs', song: 'red-river',
     done: p => (p.songStages['red-river'] ?? 0) >= 3 },
-  { title: 'Your first riff: Seven Nation Army', body: 'One string, seven notes, a stadium-sized sound. Play it in the Rock Band-style game!', tab: 'songs',
+  { title: 'Your first riff: Seven Nation Army', body: 'One string, seven notes, a stadium-sized sound. Play it in the Rock Band-style game!', tab: 'songs', song: 'seven-nation',
     done: p => (p.songStages['seven-nation'] ?? 0) >= 2 },
-  { title: 'Country boom-chick strum', body: 'Bass note, strum, bass note, strum: the sound of Johnny Cash.', tab: 'strum' },
-  { title: 'Amazing Grace', body: 'A real song in 3/4 time with the waltz strum.', tab: 'songs', done: p => (p.songsPlayed['amazing-grace'] ?? 0) > 0 },
+  { title: 'Country boom-chick strum', body: 'Bass note, strum, bass note, strum: the sound of Johnny Cash.', tab: 'strum', strum: 'country' },
+  { title: 'Amazing Grace', body: 'A real song in 3/4 time with the waltz strum.', tab: 'songs', song: 'amazing-grace', done: p => (p.songsPlayed['amazing-grace'] ?? 0) > 0 },
 ];
 
 type P = ReturnType<typeof useProgress>[0];
@@ -94,7 +95,7 @@ export function HomePage({ go, openSong, openDrill, openStrum, openPractice }: {
         {PATH.map((s, i) => {
           const done = s.done?.(p);
           return (
-            <li key={i} className={done ? 'done' : i === firstOpen ? 'current' : ''} onClick={() => go(s.tab)}>
+            <li key={i} className={done ? 'done' : i === firstOpen ? 'current' : ''} onClick={() => s.song ? openSong(s.song) : s.pair ? openDrill(s.pair) : s.strum ? openStrum(s.strum) : go(s.tab)}>
               <span className="dot">{done ? '✓' : i + 1}</span>
               <div><b>{s.title}</b><p>{s.body}</p></div>
             </li>
