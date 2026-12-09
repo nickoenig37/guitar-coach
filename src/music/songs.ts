@@ -571,6 +571,120 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
 [Fmaj7]  [C]  [G]  [C]
 [Fmaj7]  [C]  [G]  [C]`,
 
+  'heading-south': `{genre: hits}
+{title: Heading South (chord chart)}
+{artist: Zach Bryan}
+{tempo: 110}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 4 to match the recording. The whole song is one loop: C, G, Am, F (play Fmaj7 until you can barre). Zach palm-mutes the choruses: rest the edge of your strumming hand lightly on the strings by the bridge. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Intro}
+[C]  [G]  [Am]  [Fmaj7]
+{comment: Verse}
+[C]  [G]  [Am]  [Fmaj7]
+[C]  [G]  [Am]  [Fmaj7]
+{comment: Chorus}
+[C]  [G]  [Am]  [Fmaj7]
+[C]  [G]  [Am]  [Fmaj7]`,
+
+  'oklahoma-smokeshow': `{genre: hits}
+{title: Oklahoma Smokeshow (chord chart)}
+{artist: Zach Bryan}
+{tempo: 90}
+{level: 1}
+{strum: popular}
+{note: Capo on fret 1 to match the recording. Easy open shapes: G, C, D and Em. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [C]  [G]  [D]
+[G]  [C]  [G]  [D]
+{comment: Chorus}
+[Em]  [C]  [G]  [D]
+[Em]  [C]  [G]  [D]`,
+
+  'hurricane': `{genre: hits}
+{title: Hurricane (chord chart)}
+{artist: Luke Combs}
+{tempo: 82}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 3 to match the recording. The acoustic way: Em7, Cadd9, G and Dsus4, with your ring and pinky fingers parked on fret 3 of the B and high E strings the WHOLE song. Only your other fingers move! Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Em7]  [Cadd9]  [G]  [Dsus4]
+[Em7]  [Cadd9]  [G]  [Dsus4]
+{comment: Chorus}
+[Cadd9]  [G]  [Dsus4]  [Em7]
+[Cadd9]  [G]  [Dsus4*2]`,
+
+  'tennessee-orange': `{genre: hits}
+{title: Tennessee Orange (chord chart)}
+{artist: Megan Moroney}
+{tempo: 76}
+{level: 1}
+{strum: down8}
+{note: Capo on fret 2 to match the recording. A beginner-friendly ballad with simple open chords. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [C]  [G]  [D]
+[G]  [C]  [G]  [D]
+{comment: Chorus}
+[C]  [G]  [D]  [Em]
+[C]  [G]  [D*2]`,
+
+  'cover-me-up': `{genre: hits}
+{title: Cover Me Up (chord chart)}
+{artist: Morgan Wallen (written by Jason Isbell)}
+{tempo: 70}
+{level: 3}
+{strum: down8}
+{note: No capo, key of D. Uses B minor (a barre chord), so it's a goal song: D, G, Bm and Em. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[D*2]  [G*2]  [D*2]  [G*2]
+[Bm*2]  [G*2]  [D*2]  [D*2]
+{comment: Chorus}
+[G*2]  [D*2]  [Em*2]  [G*2]
+[G*2]  [D*2]  [Em]  [G]  [D*2]`,
+
+  'neon-moon': `{genre: country}
+{title: Neon Moon (chord chart)}
+{artist: Brooks & Dunn}
+{tempo: 100}
+{level: 2}
+{strum: popular}
+{note: The original is in A with no capo. A, D and E, plus Asus2 (just lift a finger off A) for that shimmery 90s sound. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[A]  [Asus2]  [A]  [E]
+[D]  [A]  [E*2]
+{comment: Chorus}
+[D]  [A]  [E]  [A]
+[D]  [A]  [E]  [A]`,
+
+  'your-man': `{genre: country}
+{title: Your Man (chord chart)}
+{artist: Josh Turner}
+{tempo: 70}
+{level: 2}
+{strum: country2}
+{note: Capo on fret 2 to match how Josh plays it. A slow, deep-voiced country love song in E: E, A and B7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[E*2]  [A*2]  [E*2]  [B7*2]
+[E*2]  [A*2]  [B7*2]  [E*2]
+{comment: Chorus}
+[A*2]  [E*2]  [B7*2]  [E*2]
+[A*2]  [E*2]  [B7*2]  [E*2]`,
+
+  'chattahoochee': `{genre: country}
+{title: Chattahoochee (chord chart)}
+{artist: Alan Jackson}
+{tempo: 135}
+{level: 1}
+{strum: country2}
+{note: A fast, happy 90s country hit. Written here in G with G, C and D; put a capo on fret 5 to sound like the record (in C). Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G*2]  [C*2]  [G*2]  [D*2]
+[G*2]  [C*2]  [D*2]  [G*2]
+{comment: Chorus}
+[C*2]  [G*2]  [D*2]  [G*2]
+[C*2]  [G*2]  [D*2]  [G*2]`,
+
   // ---------------- Modern folk-country: Noah Kahan & Sam Barber ----------------
   'stick-season': `{genre: modern}
 {title: Stick Season (chord chart)}
