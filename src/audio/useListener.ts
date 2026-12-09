@@ -22,6 +22,8 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
   const micRef = useRef<MicHandle | null>(null);
   const rafRef = useRef<number | null>(null);
   const smooth = useRef<number[]>(new Array(12).fill(0));
+  // Latest spectrum (dB per FFT bin), for checking whether a particular note just got louder
+  const spectrum = useRef<{ db: Float32Array; sampleRate: number; fftSize: number } | null>(null);
   const candRef = useRef(candidates);
   candRef.current = candidates;
   const onsetRef = useRef(onOnset);
@@ -57,6 +59,7 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
         rms = Math.sqrt(rms / 2048);
         const level = Math.min(1, rms * 12);
         if (mode === 'pitch') {
+          if (wantsOnsets) { an.getFloatFrequencyData(freq); spectrum.current = { db: freq, sampleRate: sr, fftSize: an.fftSize }; }
           setState({ level, chroma: EMPTY.chroma, scores: [], pitch: detectPitch(time, sr) });
           return;
         }
@@ -86,7 +89,27 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
 
   useEffect(() => stop, [stop]);
 
-  return { listening, start, stop, error, ...state };
+  return { listening, start, stop, error, spectrum, ...state };
+}
+
+/**
+ * How strongly a note is sounding right now: power at its fundamental and first few overtones.
+ * Comparing this just before and just after a pick tells us whether *that* note was played,
+ * even while other strings keep ringing.
+ */
+export function notePower(spec: { db: Float32Array; sampleRate: number; fftSize: number } | null, midi: number): number {
+  if (!spec) return 0;
+  const f0 = 440 * Math.pow(2, (midi - 69) / 12);
+  const binHz = spec.sampleRate / spec.fftSize;
+  let sum = 0;
+  for (let k = 1; k <= 4; k++) {
+    const f = f0 * k;
+    const lo = Math.max(1, Math.floor((f * 0.985) / binHz)), hi = Math.min(spec.db.length - 1, Math.ceil((f * 1.015) / binHz));
+    let best = -Infinity;
+    for (let b = lo; b <= hi; b++) if (spec.db[b] > best) best = spec.db[b];
+    sum += Math.pow(10, best / 10) / k;
+  }
+  return sum;
 }
 
 /** Becomes true once `cond` has held continuously for `ms` milliseconds. */

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { BeatClock, cheer, drumStep, getCapo, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
-import { useListener } from '../audio/useListener';
+import { notePower, useListener } from '../audio/useListener';
 import { updateProgress } from '../progress';
 import { matchesTarget, type ChordScore } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
@@ -18,6 +18,8 @@ interface GNote extends ChartNote {
   offset?: number;
   ok?: boolean;
   votes?: { yes: number; no: number; heard: Record<string, number> };
+  pre?: [number, number, number]; // how loud this note (and the notes a half step either side) were just before the pick
+  jump?: number;
   heard?: string;
   final?: boolean;
 }
@@ -97,6 +99,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
   const latencyRef = useRef(getLatency());
   const micOnRef = useRef(useMic);
   const previewRef = useRef(false);
+  const listenerRef = useRef<ReturnType<typeof useListener> | null>(null);
   const practicingRef = useRef(practicing);
   practicingRef.current = practicing;
   const geomRef = useRef<{ laneX: (i: number, d: number) => number; yS: number } | null>(null);
@@ -113,6 +116,10 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
       if (d < HIT_WINDOW && (!best || d < Math.abs(best.abs - adj))) best = n;
     }
     if (!best) return;
+    if (best.check.kind === 'pitch') {
+      const sp = listenerRef.current?.spectrum.current ?? null, m = best.check.midi;
+      best.pre = [notePower(sp, m), notePower(sp, m - 1), notePower(sp, m + 1)];
+    }
     best.state = 'hit';
     best.offset = adj - best.abs;
     const a = Math.abs(best.offset);
@@ -124,6 +131,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
   }, []);
 
   const listener = useListener(pluck ? 'pitch' : 'chord', undefined, onOnset);
+  listenerRef.current = listener;
   scoresRef.current = listener.scores;
   pitchRef.current = listener.pitch;
 
@@ -195,13 +203,26 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
               else { v.no++; if (sc[0]) v.heard[sc[0].name] = (v.heard[sc[0].name] ?? 0) + 1; }
             } else {
               const hz = pitchRef.current;
+              // The target's own frequencies jumped up after the pick: it was played, even if a
+              // louder ringing string hides it from the pitch detector.
+              // (Compared with the notes a half step either side, so the pick's scratchy attack, which
+              // raises everything a bit, doesn't count.)
+              const sp = listenerRef.current?.spectrum.current ?? null, m0 = n.check.midi;
+              let jumped = false;
+              if (n.pre) {
+                const now = notePower(sp, m0);
+                const jT = now / Math.max(n.pre[0], 1e-12);
+                const jN = Math.max(notePower(sp, m0 - 1) / Math.max(n.pre[1], 1e-12), notePower(sp, m0 + 1) / Math.max(n.pre[2], 1e-12));
+                jumped = now > 1e-7 && jT > 2 && jT > 2.5 * jN && !(import.meta.env.DEV && (window as unknown as { __noJump?: boolean }).__noJump);
+                if (import.meta.env.DEV) n.jump = Math.max(n.jump ?? 0, Math.round(jT * 10) / 10 + Math.round(jN * 10) / 10000);
+              }
               if (hz) {
                 const m = 69 + 12 * Math.log2(hz / 440);
                 const d = m - n.check.midi;
                 const d12 = ((d % 12) + 18) % 12 - 6;
-                if (Math.abs(d12) < 0.5) v.yes++;
+                if (Math.abs(d12) < 0.5 || jumped) v.yes++;
                 else { v.no++; const name = noteName(m); v.heard[name] = (v.heard[name] ?? 0) + 1; }
-              }
+              } else if (jumped) v.yes++;
             }
           }
         }
