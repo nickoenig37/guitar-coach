@@ -84,7 +84,8 @@ export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string
         blurb="No chords: you pick one string at a time. The game has one lane per string, with the fret number on each gem."
         riffs={RIFFS.filter(r => show(r.title, r.artist, r.level, []))} open={setOpenId} favs={favs} />}
       {(['hits', 'country', 'modern', 'folk', 'practice', 'mine'] as const).map(g => {
-        const list = all.filter(s => s.genre === g && show(s.title, s.artist, s.level, s.chords));
+        // easiest first (the sort is stable, so songs of the same level keep their order)
+        const list = all.filter(s => s.genre === g && show(s.title, s.artist, s.level, s.chords)).sort((a, b) => a.level - b.level);
         const picks = g === 'country' && filter !== 'mine' ? COUNTRY_PICKING.filter(r => show(r.title, r.artist, r.level, [])) : [];
         if (!list.length && !picks.length) return null;
         return (
