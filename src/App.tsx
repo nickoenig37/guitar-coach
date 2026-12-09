@@ -23,7 +23,8 @@ export default function App() {
   const [chordToOpen, setChordToOpen] = useState<string | undefined>();
   const [songToOpen, setSongToOpen] = useState<string | undefined>();
   const [drillPair, setDrillPair] = useState<string[] | undefined>();
-  const go = (t: Tab) => { setTab(t); setChordToOpen(undefined); setSongToOpen(undefined); setDrillPair(undefined); window.scrollTo(0, 0); };
+  const [strumToOpen, setStrumToOpen] = useState<string | undefined>();
+  const go = (t: Tab) => { setTab(t); setChordToOpen(undefined); setSongToOpen(undefined); setDrillPair(undefined); setStrumToOpen(undefined); window.scrollTo(0, 0); };
 
   // New sticker pop-up
   const [p] = useProgress();
@@ -47,10 +48,11 @@ export default function App() {
       <main>
         {tab === 'home' && <HomePage go={go}
           openSong={id => { go('songs'); setSongToOpen(id); }}
-          openDrill={pair => { go('practice'); setDrillPair(pair); }} />}
+          openDrill={pair => { go('practice'); setDrillPair(pair); }}
+          openStrum={id => { go('strum'); setStrumToOpen(id); }} />}
         {tab === 'chords' && <ChordsPage key={chordToOpen ?? 'list'} initial={chordToOpen} />}
         {tab === 'songs' && <SongsPage key={songToOpen ?? 'list'} initial={songToOpen} onOpenChord={n => { setChordToOpen(n); setTab('chords'); }} />}
-        {tab === 'strum' && <StrumPage />}
+        {tab === 'strum' && <StrumPage key={strumToOpen ?? 's'} initial={strumToOpen} />}
         {tab === 'practice' && <PracticePage key={drillPair?.join('-') ?? 'p'} initialPair={drillPair} />}
         {tab === 'tuner' && <TunerPage />}
       </main>

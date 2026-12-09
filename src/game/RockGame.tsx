@@ -323,10 +323,10 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
       const y = yAt(d), sc = 0.45 + persp(d) * 0.55;
       bubbleText(g, sec.name.toUpperCase(), cx, y - 4 * sc, 15 * sc, '#ff4f9a');
     }
-    if (!pluck) {
+    {
       let prev = '';
       for (const note of notes) {
-        if (note.chord !== prev) {
+        if (note.chord && note.chord !== prev) {
           const d = (note.abs - now) / LEAD;
           if (d >= -0.05 && d <= 1) {
             const sc = 0.45 + persp(d) * 0.65;
@@ -510,6 +510,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
   const curNote = chart.notes[hud.cur];
   const nextNote = chart.notes[hud.cur + 1];
   const curChord = !pluck ? getChord(curNote?.chord ?? '') : undefined;
+  const heldChord = pluck ? getChord((phase === 'playing' ? curNote : chart.notes[0])?.chord ?? '') : undefined;
   const nextChordName = !pluck ? chart.notes.slice(hud.cur).find(x => x.chord !== curNote?.chord)?.chord : undefined;
   const nextChord = nextChordName ? getChord(nextChordName) : undefined;
 
@@ -539,6 +540,12 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
             <>
               <NoteNeck string={(phase === 'playing' ? curNote : chart.notes[0])?.string ?? 1} fret={(phase === 'playing' ? curNote : chart.notes[0])?.fret ?? 0}
                 next={phase === 'playing' && nextNote ? { string: nextNote.string!, fret: nextNote.fret! } : undefined} />
+              {heldChord && (
+                <div className="hint-chord hold">
+                  <span className="label">Hold</span>
+                  <ChordDiagram chord={heldChord} width={70} showStringNames={false} />
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -644,7 +651,10 @@ function chordShift(wrong: GNote[]): number {
 function CapoHint({ shift }: { shift: number }) {
   const fret = (getCapo() + shift) % 12;
   if (shift === 11 || shift === 10) {
-    return <p className="tip">🎛 Your chords sounded {shift === 11 ? 'a half step' : 'a whole step'} <b>lower</b> than expected every time. Is your guitar tuned down? Tune up with the 🎚 Tuner tab, or if it's on purpose (like Whiskey Glasses), that's fine!</p>;
+    return (
+      <p className="tip">🎛 Your chords sounded {shift === 11 ? 'a half step' : 'a whole step'} <b>lower</b> than expected every time. Is your guitar tuned down? Tune up with the 🎚 Tuner tab
+        {shift === 11 && getCapo() === 0 && <>, or if it's on purpose: <button className="chip-btn" onClick={() => window.dispatchEvent(new CustomEvent('gc-set-capo', { detail: -1 }))}>I'm tuned ½ step down</button></>}.</p>
+    );
   }
   if (fret < 1 || fret > 9) return null;
   return (
@@ -714,7 +724,7 @@ function TrackBar({ chart, pos }: { chart: Chart; pos: number }) {
   return (
     <div className="trackbar">
       <div className="trackbar-info">
-        <b>{chart.sections[curIdx]?.name ?? ''}{getCapo() > 0 && <span className="capo-tag">Capo {getCapo()}</span>}</b>
+        <b>{chart.sections[curIdx]?.name ?? ''}{getCapo() !== 0 && <span className="capo-tag">{getCapo() > 0 ? `Capo ${getCapo()}` : '½ step down'}</span>}</b>
         <span>Bar {bar}/{Math.ceil(total / chart.beatsPerBar)} · {fmtTime(pos * beat)} / {fmtTime(total * beat)}</span>
       </div>
       <div className="trackbar-track">

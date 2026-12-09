@@ -66,7 +66,7 @@ export function playNote(midi: number, when = 0, volume = 0.5) {
 // ---- Capo: shapes stay the same, everything sounds N frets (semitones) higher ----
 let capoFrets = 0;
 export const getCapo = () => capoFrets;
-export function setCapo(frets: number) { capoFrets = Math.max(0, Math.min(9, Math.round(frets))); }
+export function setCapo(frets: number) { capoFrets = Math.max(-2, Math.min(9, Math.round(frets))); } // negative = tuned down
 const sounding = (chord: Chord) => chordMidiNotes(chord).map(m => m + capoFrets);
 
 /** Strum a chord. direction 'down' goes thick string → thin string. */

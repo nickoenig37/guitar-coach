@@ -3,8 +3,8 @@ import { STRUMS, countLabels } from '../music/strums';
 import { CHORDS, getChord } from '../music/chords';
 import { BeatClock, click, playSlot } from '../audio/engine';
 
-export function StrumPage() {
-  const [patternId, setPatternId] = useState('down4');
+export function StrumPage({ initial }: { initial?: string }) {
+  const [patternId, setPatternId] = useState(initial ?? 'down4');
   const [chordName, setChordName] = useState('G');
   const [bpm, setBpm] = useState(60);
   const [playing, setPlaying] = useState(false);

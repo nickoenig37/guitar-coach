@@ -507,7 +507,7 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
 {tempo: 75}
 {level: 1}
 {strum: popular}
-{note: The record is tuned a half step down; in normal tuning it's a little higher but works fine. The chorus loops G, D, Em7 and Cadd9. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{note: The record is tuned a half step down (Tuner tab → Half step down, then pick "tuned ½ step down" below). In normal tuning it's a little higher but works fine. The chorus loops G, D, Em7 and Cadd9. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
 {comment: Verse}
 [G]  [D]  [Em7]  [Cadd9]
 [G]  [D]  [Em7]  [Cadd9]

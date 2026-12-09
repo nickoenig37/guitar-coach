@@ -18,7 +18,7 @@ export interface ChartNote {
   lane: number;
   label: string; // printed on the gem
   check: Check;
-  chord?: string; // for strum charts: the chord being played
+  chord?: string; // the chord being played (strum charts) or held (picking lessons)
   string?: number; // for pluck charts
   fret?: number;
   play: { kind: 'strum'; c: string; slot: number; chord: string } | { kind: 'note'; midi: number };
@@ -84,7 +84,7 @@ export function chartFromRiff(riff: Riff, bpm: number): Chart {
     sections,
     notes: riff.notes.map(n => ({
       beat: n.beat, beats: n.beats, lane: 6 - n.string, label: String(n.fret),
-      check: { kind: 'pitch', midi: n.midi }, string: n.string, fret: n.fret,
+      check: { kind: 'pitch', midi: n.midi }, string: n.string, fret: n.fret, chord: n.chord,
       play: { kind: 'note', midi: n.midi },
     })),
   };

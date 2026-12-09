@@ -50,7 +50,7 @@ function todaysPlan(p: P, learned: number) {
   return { pair, song, strum };
 }
 
-export function HomePage({ go, openSong, openDrill }: { go: (t: Tab) => void; openSong: (id: string) => void; openDrill: (pair: string[]) => void }) {
+export function HomePage({ go, openSong, openDrill, openStrum }: { go: (t: Tab) => void; openSong: (id: string) => void; openDrill: (pair: string[]) => void; openStrum: (id: string) => void }) {
   const [p] = useProgress();
   const learned = CHORDS.filter(c => (p.learned[c.name] ?? 0) >= LEARNED_AFTER).length;
   const plan = todaysPlan(p, learned);
@@ -75,7 +75,7 @@ export function HomePage({ go, openSong, openDrill }: { go: (t: Tab) => void; op
       <div className="card workout">
         <button onClick={() => go('tuner')}><span className="w-icon">🎚️</span><div><b>Tune up</b><small>1 min</small></div></button>
         <button onClick={() => openDrill(plan.pair)}><span className="w-icon">🔁</span><div><b>Chord changes: {plan.pair.join(' ↔ ')}</b><small>2 min · as many clean changes as you can</small></div></button>
-        <button onClick={() => go('strum')}><span className="w-icon">↕️</span><div><b>Strum: {plan.strum?.name}</b><small>2 min · with the metronome</small></div></button>
+        <button onClick={() => plan.strum && openStrum(plan.strum.id)}><span className="w-icon">↕️</span><div><b>Strum: {plan.strum?.name}</b><small>2 min · with the metronome</small></div></button>
         {plan.song && <button onClick={() => openSong(plan.song!.id)}><span className="w-icon">🎸</span><div><b>{plan.song.title}</b><small>5 min · today's {plan.song.what}</small></div></button>}
       </div>
 

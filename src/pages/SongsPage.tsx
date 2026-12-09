@@ -191,7 +191,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser }: { song: Song;
   const bpm = Math.round(song.bpm * speed);
   const pattern = STRUM_MAP[song.strum];
   // Capo: the recording's capo is mentioned in the song note ("Capo on fret 2 …")
-  const recCapo = parseInt(song.note.match(/capo on (?:the )?(?:fret )?(\d)/i)?.[1] ?? '0', 10);
+  const recCapo = /half step down/i.test(song.note) ? -1 : parseInt(song.note.match(/capo on (?:the )?(?:fret )?(\d)/i)?.[1] ?? '0', 10);
   const [capo, setCapoState] = useState(() => parseInt(localStorage.getItem('gc.capo.' + song.id) ?? '0', 10) || 0);
   useEffect(() => { setCapo(capo); return () => setCapo(0); }, [capo]);
   const changeCapo = (k: number) => { setCapoState(k); localStorage.setItem('gc.capo.' + song.id, String(k)); };
@@ -300,11 +300,12 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser }: { song: Song;
       <div className="capo-bar">
         <span>🎚 My capo</span>
         <select value={capo} onChange={e => changeCapo(+e.target.value)}>
+          <option value={-1}>No capo, tuned ½ step down</option>
           <option value={0}>No capo</option>
           {[1, 2, 3, 4, 5, 6, 7].map(k => <option key={k} value={k}>Fret {k}</option>)}
         </select>
-        {recCapo > 0 && capo !== recCapo && <button className="chip-btn" onClick={() => changeCapo(recCapo)}>Match the recording (fret {recCapo})</button>}
-        <span className="muted small">{capo ? `Same chord shapes; the app listens and plays ${capo} fret${capo > 1 ? 's' : ''} higher.` : 'Set this if you put a capo on, so the app still hears your chords right.'}</span>
+        {recCapo !== 0 && capo !== recCapo && <button className="chip-btn" onClick={() => changeCapo(recCapo)}>Match the recording ({recCapo > 0 ? `fret ${recCapo}` : '½ step down'})</button>}
+        <span className="muted small">{capo > 0 ? `Same chord shapes; the app listens and plays ${capo} fret${capo > 1 ? 's' : ''} higher.` : capo < 0 ? 'Same chord shapes; the app listens and plays a half step lower.' : 'Set this if you put a capo on, so the app still hears your chords right.'}</span>
       </div>
       <RecordingPlayer song={song} />
 
