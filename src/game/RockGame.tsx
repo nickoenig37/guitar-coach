@@ -279,7 +279,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const n = chart.lanes.length;
     const yTop = 30, yS = H - 78;
-    const wBot = Math.min(W - 96, n * (pluck ? 72 : 110));
+    const wBot = Math.min(W - 96, Math.max(n * (pluck ? 72 : 110), W * 0.5));
     const wTop = wBot * 0.3;
     const cx = W / 2 + 10;
     const yAt = (d: number) => yTop + (yS - yTop) * persp(d);
@@ -364,7 +364,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
 
     // strikers
     const laneW0 = wAt(0) / n;
-    const rS = Math.min(30, laneW0 * 0.36);
+    const rS = Math.min(W > 600 ? 44 : 30, laneW0 * 0.36);
     fx.current.flash = fx.current.flash.filter(f => P - f.at < 220);
     chart.lanes.forEach((lane, i) => {
       const x = laneX(i, 0);
@@ -387,7 +387,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
       if (note.state === 'hit') continue; // smashed!
       const col = note.state === 'miss' ? '#6b6390' : chart.lanes[note.lane].color;
       const x = laneX(note.lane, d), y = yAt(d);
-      const r = (wAt(d) / n) * 0.36;
+      const r = rS * (wAt(d) / wAt(0)); // same size as the target circle when it arrives
       // sustain tail for long notes
       if (pluck && note.beats >= 1) {
         const d2 = Math.min(1.05, (note.abs + note.beats * beat * 0.9 - now) / LEAD);
