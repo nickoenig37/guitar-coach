@@ -327,3 +327,11 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .song-search input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 11px 14px; border-radius: 16px; border: 3px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
 .filter-tabs { margin: 10px 0 4px; }
 .filter-tabs button { font-size: 0.85rem; padding: 8px 4px; }
+
+/* ---- Practise one part ---- */
+.part-picker { background: var(--panel); border: 3px solid var(--ink); border-radius: 18px; padding: 10px 12px; margin: 8px 0; box-shadow: 0 4px 0 var(--ink); }
+.part-picker .label { display: block; font-weight: 700; color: var(--cyan); margin-bottom: 6px; }
+.part-chips, .part-loops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.part-loops { margin-top: 8px; color: var(--muted); font-weight: 600; }
+.chip-btn { font: inherit; font-weight: 700; font-size: 0.85rem; padding: 6px 11px; border-radius: 999px; border: 2px solid var(--ink); background: #4a3590; color: #fff; cursor: pointer; }
+.chip-btn.on { background: var(--accent); color: var(--ink); }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { BeatClock, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
@@ -46,7 +46,24 @@ const fmtTime = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math
 
 interface Props { chart: Chart; passMark?: number; onFinish?: (r: GameResult) => void }
 
-export function RockGame({ chart, passMark = 70, onFinish }: Props) {
+/** Just one section of a chart, repeated `loops` times: for practising the tricky part. */
+function practiceChart(c: Chart, idx: number, loops: number): Chart {
+  const from = c.sections[idx].beat, to = c.sections[idx + 1]?.beat ?? c.totalBeats, len = to - from;
+  const name = c.sections[idx].name;
+  const notes: ChartNote[] = [];
+  const sections: Chart['sections'] = [];
+  for (let k = 0; k < loops; k++) {
+    sections.push({ beat: k * len, name: loops > 1 ? `${name} ${k + 1}/${loops}` : name });
+    for (const n of c.notes) if (n.beat >= from && n.beat < to) notes.push({ ...n, beat: n.beat - from + k * len });
+  }
+  return { ...c, notes, sections, totalBeats: len * loops };
+}
+
+export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
+  const [part, setPart] = useState<number | null>(null);
+  const [loops, setLoops] = useState(3);
+  const chart = useMemo(() => part === null ? fullChart : practiceChart(fullChart, part, loops), [fullChart, part, loops]);
+  const practicing = part !== null;
   const beat = 60 / chart.bpm;
   const pluck = chart.mode === 'pluck';
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready');
@@ -76,6 +93,9 @@ export function RockGame({ chart, passMark = 70, onFinish }: Props) {
   const pitchRef = useRef<number | null>(null);
   const latencyRef = useRef(getLatency());
   const micOnRef = useRef(useMic);
+  const previewRef = useRef(false);
+  const practicingRef = useRef(practicing);
+  practicingRef.current = practicing;
   const geomRef = useRef<{ laneX: (i: number, d: number) => number; yS: number } | null>(null);
 
   const onOnset = useCallback((t: number) => {
@@ -133,7 +153,8 @@ export function RockGame({ chart, passMark = 70, onFinish }: Props) {
     };
     setResult(r);
     setPhase('done');
-    if (judged) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
+    // Practising one part doesn't count towards passing the step
+    if (judged && !practicingRef.current) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
   }, [stopAll, passMark, onFinish]);
 
   // ---------------- the main loop: judge + draw ----------------
@@ -149,7 +170,7 @@ export function RockGame({ chart, passMark = 70, onFinish }: Props) {
     const P = performance.now();
 
     // ---- judging ----
-    if (micOnRef.current) {
+    if (micOnRef.current && !previewRef.current) {
       for (let i = 0; i < notes.length; i++) {
         const n = notes[i];
         if (n.final) continue;
@@ -409,6 +430,7 @@ export function RockGame({ chart, passMark = 70, onFinish }: Props) {
       outlined(g, String(Math.min(chart.beatsPerBar, Math.ceil(toStart / beat))), cx, H * 0.42, 84, '#ffd23f');
     }
 
+    if (previewRef.current) return; // a still picture of the start of the song
     // ---- React HUD (position in the track, current chord / note) ----
     let cur = 0;
     for (let i = 0; i < notes.length; i++) { if (notes[i].abs - 0.08 <= now) cur = i; else break; }
@@ -420,6 +442,22 @@ export function RockGame({ chart, passMark = 70, onFinish }: Props) {
     if (!last || now > last.abs + Math.max(1.2, last.beats * beat)) { finish(); return; }
     rafRef.current = requestAnimationFrame(frame);
   }, [chart, beat, pluck, finish]);
+  // Before starting, show the highway with the first notes waiting at the top
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    const id = requestAnimationFrame(() => {
+      const now = getCtx().currentTime - (getCtx().outputLatency || 0);
+      t0Ref.current = 0;
+      notesRef.current = chart.notes.map(n => ({ ...n, abs: now + (n.beat + chart.beatsPerBar) * beat, state: 'pending' as const }));
+      S.current = { score: 0, streak: 0, best: 0, rock: 0.5, base: 0, judged: 0 };
+      fx.current = { feedback: null, popup: null, sparks: [], flash: [] };
+      previewRef.current = true;
+      draw();
+      previewRef.current = false;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [phase, chart, beat, draw]);
+
   const start = async () => {
     const ac = getCtx();
     stopAll();
@@ -470,6 +508,23 @@ export function RockGame({ chart, passMark = 70, onFinish }: Props) {
   return (
     <div className="game" ref={gameRef}>
       {phase !== 'done' && <TrackBar chart={chart} pos={hud.pos} />}
+      {phase !== 'playing' && fullChart.sections.length > 1 && (
+        <div className="part-picker">
+          <span className="label">🎯 Practise one part</span>
+          <div className="part-chips">
+            <button className={'chip-btn' + (part === null ? ' on' : '')} onClick={() => { setPart(null); setPhase('ready'); }}>Whole song</button>
+            {fullChart.sections.map((_, i) => (
+              <button key={i} className={'chip-btn' + (part === i ? ' on' : '')} onClick={() => { setPart(i); setPhase('ready'); }}>{partLabel(fullChart, i)}</button>
+            ))}
+          </div>
+          {practicing && (
+            <div className="part-loops">
+              Repeat it
+              {[1, 2, 3, 5, 10].map(n => <button key={n} className={'chip-btn' + (loops === n ? ' on' : '')} onClick={() => setLoops(n)}>{n}×</button>)}
+            </div>
+          )}
+        </div>
+      )}
       {phase !== 'done' && (
         <div className="game-hint">
           {pluck ? (
@@ -510,7 +565,8 @@ export function RockGame({ chart, passMark = 70, onFinish }: Props) {
               <div className="stars-big">{'★'.repeat(result.stars)}<span className="dim">{'★'.repeat(5 - result.stars)}</span></div>
               <h2 className="results-title">{result.passed ? (result.stars >= 4 ? 'YOU ROCK!' : 'NAILED IT!') : 'ENCORE?'}</h2>
               <p className="big-score">{result.score.toLocaleString()} pts · {result.accuracy}%</p>
-              {!result.passed && <p className="muted">You need {passMark}% to pass this step. Try a slower speed!</p>}
+              {practicing ? <p className="muted">Practice run: {partLabel(fullChart, part!)} × {loops}. Pick <b>Whole song</b> to go for the step.</p>
+                : !result.passed && <p className="muted">You need {passMark}% to pass this step. Try a slower speed, or practise the hard part on its own!</p>}
               <div className="result-grid">
                 <span>Perfect</span><b>{result.perfect}</b>
                 <span>Good</span><b>{result.good}</b>
@@ -553,6 +609,13 @@ export function RockGame({ chart, passMark = 70, onFinish }: Props) {
       {!useMic && phase === 'ready' && <p className="muted small">Without the microphone, the app plays the part so you can watch and listen first.</p>}
     </div>
   );
+}
+
+/** "Verse", or "Verse 2" when the name repeats. */
+function partLabel(c: Chart, i: number) {
+  const name = c.sections[i].name;
+  const same = c.sections.filter(x => x.name === name).length;
+  return same > 1 ? `${name} ${c.sections.slice(0, i + 1).filter(x => x.name === name).length}` : name;
 }
 
 function mult(streak: number) { return Math.min(MAX_MULT, 1 + Math.floor(streak / 10)); }
