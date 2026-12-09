@@ -8,6 +8,8 @@ export interface Progress {
   songStages: Record<string, number>; // song id → number of build-up stages completed
   gameBest: Record<string, number>; // `${songId}:${density}` → best accuracy %
   practiceDays: string[]; // YYYY-MM-DD
+  bestStreak?: number; // longest note streak in the game
+  fiveStars?: number; // how many 5-star game runs
 }
 
 const KEY = 'gc.progress';

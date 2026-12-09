@@ -6,10 +6,10 @@ import { matchesTarget } from '../audio/detect';
 import { LevelMeter, MicButton, NoteBars } from '../components/Listening';
 import { useProgress } from '../progress';
 
-const PAIRS = [['Em', 'Am'], ['G', 'C'], ['C', 'D'], ['G', 'D'], ['Am', 'C'], ['D', 'A'], ['E', 'A'], ['Em', 'C'], ['C', 'Fmaj7'], ['G', 'Em']];
+export const PAIRS = [['Em', 'Am'], ['G', 'C'], ['C', 'D'], ['G', 'D'], ['Am', 'C'], ['D', 'A'], ['E', 'A'], ['Em', 'C'], ['C', 'Fmaj7'], ['G', 'Em'], ['G', 'Cadd9'], ['Cmaj7', 'G'], ['D', 'D7'], ['A', 'E']];
 const DRILL_SECONDS = 60;
 
-export function PracticePage() {
+export function PracticePage({ initialPair }: { initialPair?: string[] }) {
   const [tab, setTab] = useState<'drill' | 'free'>('drill');
   return (
     <div className="page">
@@ -18,13 +18,13 @@ export function PracticePage() {
         <button className={tab === 'drill' ? 'on' : ''} onClick={() => setTab('drill')}>⏱ Chord-change drill</button>
         <button className={tab === 'free' ? 'on' : ''} onClick={() => setTab('free')}>👂 What am I playing?</button>
       </div>
-      {tab === 'drill' ? <SwitchDrill /> : <FreeListen />}
+      {tab === 'drill' ? <SwitchDrill initial={initialPair} /> : <FreeListen />}
     </div>
   );
 }
 
-function SwitchDrill() {
-  const [pair, setPair] = useState(PAIRS[0]);
+function SwitchDrill({ initial }: { initial?: string[] }) {
+  const [pair, setPair] = useState(initial ?? PAIRS[0]);
   const [running, setRunning] = useState(false);
   const [timeLeft, setTimeLeft] = useState(DRILL_SECONDS);
   const [count, setCount] = useState(0);
@@ -70,7 +70,7 @@ function SwitchDrill() {
       </p>
       <div className="pattern-picker">
         {PAIRS.map(p => (
-          <button key={p.join()} disabled={running} className={'chip-btn' + (p === pair ? ' on' : '')} onClick={() => { setPair(p); setCount(0); setTimeLeft(DRILL_SECONDS); }}>
+          <button key={p.join()} disabled={running} className={'chip-btn' + (p.join() === pair.join() ? ' on' : '')} onClick={() => { setPair(p); setCount(0); setTimeLeft(DRILL_SECONDS); }}>
             {p[0]} ↔ {p[1]}{progress.drillBest[p.join('-')] ? <small>best {progress.drillBest[p.join('-')]}</small> : null}
           </button>
         ))}

@@ -342,3 +342,24 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .capo-bar select { font: inherit; font-weight: 700; padding: 5px 8px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); }
 .capo-bar .muted { flex-basis: 100%; }
 .capo-tag { margin-left: 8px; font-size: 0.7em; background: var(--pink); color: #fff; padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
+
+/* ---- Today's workout ---- */
+.workout { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.workout button { display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit; background: #4a3590; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+.workout button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.workout .w-icon { font-size: 1.6rem; }
+.workout b { display: block; }
+.workout small { color: var(--muted); }
+
+/* ---- Sticker book ---- */
+.sticker-book { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.sticker-slot { text-align: center; background: var(--panel); border: 3px dashed #5b4a96; border-radius: 16px; padding: 10px 6px; }
+.sticker-slot b { display: block; font-size: 0.85rem; margin-top: 4px; }
+.sticker-slot small { display: block; font-size: 0.7rem; color: var(--muted); line-height: 1.2; margin-top: 2px; }
+.sticker-slot.got { border: 3px solid var(--ink); background: linear-gradient(160deg, #4a3590, #33206b); box-shadow: 0 4px 0 var(--ink); }
+.sticker { width: 58px; height: 58px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 1.9rem; background: #2a1a5c; color: #6b5aa6; font-weight: 700; }
+.sticker-slot.got .sticker { background: #fff; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); transform: rotate(-6deg); }
+.sticker.big { width: 64px; height: 64px; background: #fff; border: 3px solid var(--ink); font-size: 2.1rem; transform: rotate(-8deg); flex-shrink: 0; }
+.sticker-toast { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; top: 14px; z-index: 50; display: flex; align-items: center; gap: 10px; background: var(--accent); color: var(--ink); border: 3px solid var(--ink); border-radius: 22px; padding: 8px 16px 8px 8px; box-shadow: 0 6px 0 var(--ink); animation: pop-in 0.45s cubic-bezier(.2, 1.6, .4, 1); max-width: calc(100vw - 32px); }
+.sticker-toast small { display: block; font-weight: 600; }
+.sticker-toast b { display: block; font-size: 1.2rem; }

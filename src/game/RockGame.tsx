@@ -3,6 +3,7 @@ import { getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { BeatClock, cheer, drumStep, getCapo, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
 import { useListener } from '../audio/useListener';
+import { updateProgress } from '../progress';
 import { matchesTarget, type ChordScore } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
 import { Mascot } from '../components/Mascot';
@@ -157,6 +158,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
     setResult(r);
     setPhase('done');
     if (r.passed && r.stars >= 3) cheer(0.35);
+    if (judged) updateProgress(p => ({ ...p, bestStreak: Math.max(p.bestStreak ?? 0, r.best), fiveStars: (p.fiveStars ?? 0) + (r.stars === 5 ? 1 : 0) }));
     // Practising one part doesn't count towards passing the step
     if (judged && !practicingRef.current) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
   }, [stopAll, passMark, onFinish, pluck]);

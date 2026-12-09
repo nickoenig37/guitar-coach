@@ -15,9 +15,9 @@ import { matchesTarget } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
 import { useProgress } from '../progress';
 
-export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void }) {
+export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string) => void; initial?: string }) {
   const [userSongs, setUserSongs] = useState(loadUserSongs);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initial ?? null);
   const [editing, setEditing] = useState<{ id: string; src: string } | null>(null);
   const all = [...BUILTIN_SONGS, ...userSongs];
   const [query, setQuery] = useState('');

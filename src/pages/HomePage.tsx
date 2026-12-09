@@ -1,4 +1,9 @@
-import { CHORDS } from '../music/chords';
+import { CHORDS, getChord } from '../music/chords';
+import { BUILTIN_SONGS } from '../music/songs';
+import { COUNTRY_PICKING, RIFFS } from '../music/riffs';
+import { STRUM_MAP } from '../music/strums';
+import { STICKERS } from '../stickers';
+import { PAIRS } from './PracticePage';
 import { LEARNED_AFTER, streak, useProgress } from '../progress';
 import { Mascot, SpeechBubble } from '../components/Mascot';
 
@@ -22,9 +27,34 @@ const PATH: { title: string; body: string; tab: Tab; done?: (p: ReturnType<typeo
   { title: 'Amazing Grace', body: 'A real song in 3/4 time with the waltz strum.', tab: 'songs', done: p => (p.songsPlayed['amazing-grace'] ?? 0) > 0 },
 ];
 
-export function HomePage({ go }: { go: (t: Tab) => void }) {
+type P = ReturnType<typeof useProgress>[0];
+
+/** A different 10-minute routine every day, matched to what you can already play. */
+function todaysPlan(p: P, learned: number) {
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+  const maxLevel = learned >= 8 ? 3 : learned >= 4 ? 2 : 1;
+  // chord pairs at your level, starting with ones that use a chord you haven't learned yet
+  const atLevel = PAIRS.filter(pr => pr.every(c => (getChord(c)?.level ?? 3) <= maxLevel));
+  const fresh = atLevel.filter(pr => pr.some(c => (p.learned[c] ?? 0) < LEARNED_AFTER));
+  const pairs = fresh.length ? fresh : atLevel;
+  const pair = pairs[day % pairs.length];
+  const songs = [
+    ...BUILTIN_SONGS.filter(s => (s.genre === 'hits' || s.genre === 'country' || s.genre === 'modern') && s.level <= maxLevel && (p.songStages[s.id] ?? 0) < 6)
+      .map(s => ({ id: s.id, title: s.title.replace(/\s*\(chord chart\)/i, ''), what: 'song' })),
+    ...[...RIFFS, ...COUNTRY_PICKING].filter(r => r.level <= maxLevel && (p.songStages[r.id] ?? 0) < 4)
+      .map(r => ({ id: r.id, title: r.title, what: r.group ? 'picking lesson' : 'riff' })),
+  ];
+  const song = songs.length ? songs[(day * 7 + 3) % songs.length] : undefined;
+  const strumIds = ['down8', 'popular', 'country', 'country2', 'countrywaltz', 'shuffle'].filter(id => STRUM_MAP[id]);
+  const strum = STRUM_MAP[strumIds[day % strumIds.length]];
+  return { pair, song, strum };
+}
+
+export function HomePage({ go, openSong, openDrill }: { go: (t: Tab) => void; openSong: (id: string) => void; openDrill: (pair: string[]) => void }) {
   const [p] = useProgress();
   const learned = CHORDS.filter(c => (p.learned[c.name] ?? 0) >= LEARNED_AFTER).length;
+  const plan = todaysPlan(p, learned);
+  const got = STICKERS.filter(s => s.got(p));
   const firstOpen = PATH.findIndex(s => !s.done?.(p));
   return (
     <div className="page">
@@ -41,6 +71,14 @@ export function HomePage({ go }: { go: (t: Tab) => void }) {
         <div><b>{Object.values(p.songsPlayed).reduce((a, b) => a + b, 0)}</b><span>songs played</span></div>
       </div>
 
+      <h2>📅 Today's 10-minute workout</h2>
+      <div className="card workout">
+        <button onClick={() => go('tuner')}><span className="w-icon">🎚️</span><div><b>Tune up</b><small>1 min</small></div></button>
+        <button onClick={() => openDrill(plan.pair)}><span className="w-icon">🔁</span><div><b>Chord changes: {plan.pair.join(' ↔ ')}</b><small>2 min · as many clean changes as you can</small></div></button>
+        <button onClick={() => go('strum')}><span className="w-icon">↕️</span><div><b>Strum: {plan.strum?.name}</b><small>2 min · with the metronome</small></div></button>
+        {plan.song && <button onClick={() => openSong(plan.song!.id)}><span className="w-icon">🎸</span><div><b>{plan.song.title}</b><small>5 min · today's {plan.song.what}</small></div></button>}
+      </div>
+
       <h2>Your path</h2>
       <ol className="path">
         {PATH.map((s, i) => {
@@ -53,6 +91,20 @@ export function HomePage({ go }: { go: (t: Tab) => void }) {
           );
         })}
       </ol>
+
+      <h2>🏅 Sticker book <span className="muted small">{got.length}/{STICKERS.length}</span></h2>
+      <div className="sticker-book">
+        {STICKERS.map(st => {
+          const has = st.got(p);
+          return (
+            <div key={st.id} className={'sticker-slot' + (has ? ' got' : '')} title={st.how}>
+              <div className="sticker">{has ? st.emoji : '?'}</div>
+              <b>{st.title}</b>
+              {!has && <small>{st.how}</small>}
+            </div>
+          );
+        })}
+      </div>
 
       <h2>Beginner basics</h2>
       <details className="card"><summary>How to hold the guitar</summary>
