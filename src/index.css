@@ -421,3 +421,9 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .big-note { font-size: 1.3rem; }
 .hl { color: var(--accent); }
 .tip-card { margin-top: 12px; font-size: 0.95rem; }
+/* Home: handy tools */
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.tool-grid button { font: inherit; color: var(--text); background: var(--panel); border: 3px solid var(--ink); border-radius: 18px; padding: 12px; box-shadow: var(--pop); cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.tool-grid button span { font-size: 1.7rem; }
+.tool-grid button small { color: var(--muted); }
+.tool-grid button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }

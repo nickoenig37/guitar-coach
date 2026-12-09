@@ -12,8 +12,9 @@ import { NotesTab } from './NotesTab';
 export const PAIRS = [['Em', 'Am'], ['G', 'C'], ['C', 'D'], ['G', 'D'], ['Am', 'C'], ['D', 'A'], ['E', 'A'], ['Em', 'C'], ['C', 'Fmaj7'], ['G', 'Em'], ['G', 'Cadd9'], ['Cmaj7', 'G'], ['D', 'D7'], ['A', 'E']];
 const DRILL_SECONDS = 60;
 
-export function PracticePage({ initialPair }: { initialPair?: string[] }) {
-  const [tab, setTab] = useState<'drill' | 'free' | 'jam' | 'ear' | 'notes'>('drill');
+export type PracticeTab = 'drill' | 'free' | 'jam' | 'ear' | 'notes';
+export function PracticePage({ initialPair, initialTab }: { initialPair?: string[]; initialTab?: PracticeTab }) {
+  const [tab, setTab] = useState<PracticeTab>(initialTab ?? 'drill');
   return (
     <div className="page">
       <h1>Practice</h1>

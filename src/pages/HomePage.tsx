@@ -1,4 +1,5 @@
 import { CHORDS, getChord } from '../music/chords';
+import type { PracticeTab } from './PracticePage';
 import { BUILTIN_SONGS } from '../music/songs';
 import { COUNTRY_PICKING, RIFFS } from '../music/riffs';
 import { STRUM_MAP } from '../music/strums';
@@ -50,7 +51,7 @@ function todaysPlan(p: P, learned: number) {
   return { pair, song, strum };
 }
 
-export function HomePage({ go, openSong, openDrill, openStrum }: { go: (t: Tab) => void; openSong: (id: string) => void; openDrill: (pair: string[]) => void; openStrum: (id: string) => void }) {
+export function HomePage({ go, openSong, openDrill, openStrum, openPractice }: { go: (t: Tab) => void; openSong: (id: string) => void; openDrill: (pair: string[]) => void; openStrum: (id: string) => void; openPractice: (t: PracticeTab) => void }) {
   const [p] = useProgress();
   const learned = CHORDS.filter(c => (p.learned[c.name] ?? 0) >= LEARNED_AFTER).length;
   const plan = todaysPlan(p, learned);
@@ -78,6 +79,14 @@ export function HomePage({ go, openSong, openDrill, openStrum }: { go: (t: Tab) 
         <button onClick={() => openDrill(plan.pair)}><span className="w-icon">🔁</span><div><b>Chord changes: {plan.pair.join(' ↔ ')}</b><small>2 min · as many clean changes as you can</small></div></button>
         <button onClick={() => plan.strum && openStrum(plan.strum.id)}><span className="w-icon">↕️</span><div><b>Strum: {plan.strum?.name}</b><small>2 min · with the metronome</small></div></button>
         {plan.song && <button onClick={() => openSong(plan.song!.id)}><span className="w-icon">🎸</span><div><b>{plan.song.title}</b><small>5 min · today's {plan.song.what}</small></div></button>}
+      </div>
+
+      <h2>🧰 Handy tools</h2>
+      <div className="tool-grid">
+        <button onClick={() => openPractice('jam')}><span>🥁</span><b>Jam along</b><small>Drums + bass backing for any chords</small></button>
+        <button onClick={() => openPractice('ear')}><span>🎧</span><b>Ear trainer</b><small>Guess the chord by ear</small></button>
+        <button onClick={() => openPractice('notes')}><span>🎼</span><b>Fretboard notes</b><small>Learn where the notes are</small></button>
+        <button onClick={() => { go('chords'); window.setTimeout(() => document.querySelector('.capo-calc')?.scrollIntoView({ behavior: 'smooth' }), 80); }}><span>🔑</span><b>Capo calculator</b><small>Turn scary chords into easy ones</small></button>
       </div>
 
       <h2>Your path</h2>

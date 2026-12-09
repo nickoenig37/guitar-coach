@@ -7,7 +7,7 @@ import { ChordsPage } from './pages/ChordsPage';
 import { SongsPage } from './pages/SongsPage';
 import { StrumPage } from './pages/StrumPage';
 import { TunerPage } from './pages/TunerPage';
-import { PracticePage } from './pages/PracticePage';
+import { PracticePage, type PracticeTab } from './pages/PracticePage';
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'home', icon: '🏠', label: 'Home' },
@@ -24,7 +24,8 @@ export default function App() {
   const [songToOpen, setSongToOpen] = useState<string | undefined>();
   const [drillPair, setDrillPair] = useState<string[] | undefined>();
   const [strumToOpen, setStrumToOpen] = useState<string | undefined>();
-  const go = (t: Tab) => { setTab(t); setChordToOpen(undefined); setSongToOpen(undefined); setDrillPair(undefined); setStrumToOpen(undefined); window.scrollTo(0, 0); };
+  const [practiceTab, setPracticeTab] = useState<PracticeTab | undefined>();
+  const go = (t: Tab) => { setTab(t); setChordToOpen(undefined); setSongToOpen(undefined); setDrillPair(undefined); setStrumToOpen(undefined); setPracticeTab(undefined); window.scrollTo(0, 0); };
 
   // New sticker pop-up
   const [p] = useProgress();
@@ -49,11 +50,12 @@ export default function App() {
         {tab === 'home' && <HomePage go={go}
           openSong={id => { go('songs'); setSongToOpen(id); }}
           openDrill={pair => { go('practice'); setDrillPair(pair); }}
-          openStrum={id => { go('strum'); setStrumToOpen(id); }} />}
+          openStrum={id => { go('strum'); setStrumToOpen(id); }}
+          openPractice={t => { go('practice'); setPracticeTab(t); }} />}
         {tab === 'chords' && <ChordsPage key={chordToOpen ?? 'list'} initial={chordToOpen} />}
         {tab === 'songs' && <SongsPage key={songToOpen ?? 'list'} initial={songToOpen} onOpenChord={n => { setChordToOpen(n); setTab('chords'); }} />}
         {tab === 'strum' && <StrumPage key={strumToOpen ?? 's'} initial={strumToOpen} />}
-        {tab === 'practice' && <PracticePage key={drillPair?.join('-') ?? 'p'} initialPair={drillPair} />}
+        {tab === 'practice' && <PracticePage key={(drillPair?.join('-') ?? 'p') + (practiceTab ?? '')} initialPair={drillPair} initialTab={practiceTab} />}
         {tab === 'tuner' && <TunerPage />}
       </main>
       {toast && (
