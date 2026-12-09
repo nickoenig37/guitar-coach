@@ -1,0 +1,83 @@
+import { useEffect, useRef, useState } from 'react';
+import { useListener } from '../audio/useListener';
+import { NOTE_NAMES, OPEN_MIDI, STRING_NAMES, midiToFreq } from '../music/chords';
+import { getCtx, playNote } from '../audio/engine';
+import { MicButton } from '../components/Listening';
+
+const STRING_LABELS = ['6 · low E', '5 · A', '4 · D', '3 · G', '2 · B', '1 · high E'];
+
+export function TunerPage() {
+  const listener = useListener('pitch');
+  const history = useRef<number[]>([]);
+  const [shown, setShown] = useState<number | null>(null);
+  const [locked, setLocked] = useState<number | null>(null); // string index chosen by the user, or auto
+
+  useEffect(() => {
+    if (listener.pitch) {
+      history.current = [...history.current.slice(-4), listener.pitch];
+      const sorted = [...history.current].sort((a, b) => a - b);
+      setShown(sorted[Math.floor(sorted.length / 2)]);
+    } else if (history.current.length) {
+      history.current = history.current.slice(1);
+      if (!history.current.length) setShown(null);
+    }
+  }, [listener.pitch]);
+
+  const midiFloat = shown ? 69 + 12 * Math.log2(shown / 440) : null;
+  // Which string are they tuning? Either the chosen one, or the closest open string.
+  const stringIdx = locked ?? (midiFloat === null ? null :
+    OPEN_MIDI.reduce((best, m, i) => Math.abs(m - midiFloat) < Math.abs(OPEN_MIDI[best] - midiFloat) ? i : best, 0));
+  const targetMidi = stringIdx !== null ? OPEN_MIDI[stringIdx] : null;
+  const cents = midiFloat !== null && targetMidi !== null ? Math.round((midiFloat - targetMidi) * 100) : null;
+  const inTune = cents !== null && Math.abs(cents) <= 5;
+  const clamped = cents === null ? 0 : Math.max(-50, Math.min(50, cents));
+  const nearestName = midiFloat !== null ? NOTE_NAMES[((Math.round(midiFloat) % 12) + 12) % 12] : '–';
+
+  let advice = 'Pluck one string and let it ring.';
+  if (cents !== null) {
+    if (Math.abs(cents) > 300) advice = `That's a ${nearestName}, far from ${STRING_NAMES[stringIdx!]}. Are you on the right string?`;
+    else if (inTune) advice = 'In tune! 🎉 Move on to the next string.';
+    else if (cents < 0) advice = 'Too low (flat): tighten the string a little.';
+    else advice = 'Too high (sharp): loosen the string a little.';
+  }
+
+  return (
+    <div className="page">
+      <h1>Tuner</h1>
+      <p className="muted">Always tune before you practise. Chords sound wrong on an out-of-tune guitar, even when your fingers are right.</p>
+      <MicButton {...listener} />
+
+      <div className={'tuner' + (inTune ? ' good' : '')}>
+        <div className="tuner-note">{targetMidi !== null && cents !== null ? STRING_NAMES[stringIdx!].toUpperCase() : '–'}</div>
+        <svg viewBox="0 0 300 160" className="gauge">
+          <path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="currentColor" strokeOpacity={0.2} strokeWidth={14} strokeLinecap="round" />
+          <path d="M140 32 A120 120 0 0 1 160 32" fill="none" stroke="#22c55e" strokeWidth={14} />
+          {[-50, -25, 0, 25, 50].map(c => {
+            const a = (c / 50) * (Math.PI / 2.4);
+            return <line key={c} x1={150 + Math.sin(a) * 100} y1={150 - Math.cos(a) * 100} x2={150 + Math.sin(a) * 110} y2={150 - Math.cos(a) * 110} stroke="currentColor" strokeOpacity={0.5} />;
+          })}
+          <g style={{ transform: `rotate(${(clamped / 50) * 75}deg)`, transformOrigin: '150px 150px', transition: 'transform 0.15s' }}>
+            <line x1={150} y1={150} x2={150} y2={40} stroke={inTune ? '#22c55e' : cents === null ? '#888' : '#f59e0b'} strokeWidth={4} strokeLinecap="round" />
+          </g>
+          <circle cx={150} cy={150} r={8} fill="currentColor" />
+          <text x={22} y={140} className="cd-small">flat</text>
+          <text x={258} y={140} className="cd-small">sharp</text>
+        </svg>
+        <div className="tuner-advice">{listener.listening ? advice : 'Tap "Listen" and allow the microphone.'}</div>
+        {shown && <div className="small muted">{shown.toFixed(1)} Hz · heard {nearestName} · {cents! > 0 ? '+' : ''}{cents} cents</div>}
+      </div>
+
+      <h3>Strings</h3>
+      <p className="muted small">Tap a string to hear its correct note, and lock the tuner to it. Tap again for automatic.</p>
+      <div className="string-buttons">
+        {STRING_LABELS.map((l, i) => (
+          <button key={i} className={'chip-btn' + (locked === i ? ' on' : '') + (stringIdx === i && cents !== null ? ' active' : '')}
+            onClick={() => { getCtx(); playNote(OPEN_MIDI[i], 0, 0.6); setLocked(locked === i ? null : i); }}>
+            {l}<small>{midiToFreq(OPEN_MIDI[i]).toFixed(0)} Hz</small>
+          </button>
+        ))}
+      </div>
+      <p className="muted small">Memory trick for the strings, thickest to thinnest: <b>E</b>ddie <b>A</b>te <b>D</b>ynamite, <b>G</b>ood <b>B</b>ye <b>E</b>ddie.</p>
+    </div>
+  );
+}

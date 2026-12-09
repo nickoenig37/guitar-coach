@@ -1,0 +1,99 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getCtx, openMic, type MicHandle } from './engine';
+import { computeChroma, detectPitch, scoreChords, type ChordScore } from './detect';
+
+export interface ListenState {
+  level: number; // 0..1 loudness
+  chroma: number[];
+  scores: ChordScore[]; // best first; empty when quiet
+  pitch: number | null;
+}
+
+const EMPTY: ListenState = { level: 0, chroma: new Array(12).fill(0), scores: [], pitch: null };
+
+/**
+ * Opens the microphone and analyses what it hears ~30 times a second.
+ * mode 'chord' runs chord recognition, 'pitch' runs the tuner.
+ */
+export function useListener(mode: 'chord' | 'pitch', candidates?: string[]) {
+  const [listening, setListening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<ListenState>(EMPTY);
+  const micRef = useRef<MicHandle | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const smooth = useRef<number[]>(new Array(12).fill(0));
+  const candRef = useRef(candidates);
+  candRef.current = candidates;
+
+  const stop = useCallback(() => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    micRef.current?.stop();
+    micRef.current = null;
+    setListening(false);
+    setState(EMPTY);
+  }, []);
+
+  const start = useCallback(async () => {
+    setError(null);
+    try {
+      const mic = await openMic(8192);
+      micRef.current = mic;
+      setListening(true);
+      const an = mic.analyser;
+      const sr = getCtx().sampleRate;
+      const time = new Float32Array(an.fftSize);
+      const freq = new Float32Array(an.frequencyBinCount);
+      let frame = 0;
+      const loop = () => {
+        rafRef.current = requestAnimationFrame(loop);
+        if (frame++ % 2) return; // ~30 fps is plenty
+        an.getFloatTimeDomainData(time);
+        let rms = 0;
+        for (let i = time.length - 2048; i < time.length; i++) rms += time[i] * time[i];
+        rms = Math.sqrt(rms / 2048);
+        const level = Math.min(1, rms * 12);
+        if (mode === 'pitch') {
+          setState({ level, chroma: EMPTY.chroma, scores: [], pitch: detectPitch(time, sr) });
+          return;
+        }
+        if (rms < 0.006) {
+          smooth.current = smooth.current.map(x => x * 0.8);
+          setState({ level, chroma: smooth.current, scores: [], pitch: null });
+          return;
+        }
+        an.getFloatFrequencyData(freq);
+        const c = computeChroma(freq, sr, an.fftSize);
+        smooth.current = smooth.current.map((x, i) => x * 0.55 + c[i] * 0.45);
+        setState({ level, chroma: smooth.current, scores: scoreChords(smooth.current, candRef.current), pitch: null });
+      };
+      loop();
+    } catch (e) {
+      setError(
+        e instanceof Error && e.name === 'NotAllowedError'
+          ? 'Microphone access was blocked. Allow it in your browser settings and try again.'
+          : 'Could not open the microphone. ' + (e instanceof Error ? e.message : ''),
+      );
+      setListening(false);
+    }
+  }, [mode]);
+
+  useEffect(() => stop, [stop]);
+
+  return { listening, start, stop, error, ...state };
+}
+
+/** Becomes true once `cond` has held continuously for `ms` milliseconds. */
+export function useHeld(cond: boolean, ms: number): boolean {
+  const since = useRef<number | null>(null);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!cond) { since.current = null; setHeld(false); return; }
+    if (since.current === null) since.current = performance.now();
+    const remaining = ms - (performance.now() - since.current);
+    if (remaining <= 0) { setHeld(true); return; }
+    const id = window.setTimeout(() => setHeld(true), remaining);
+    return () => window.clearTimeout(id);
+  }, [cond, ms]);
+  return held;
+}

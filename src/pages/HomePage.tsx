@@ -1,0 +1,68 @@
+import { CHORDS } from '../music/chords';
+import { LEARNED_AFTER, streak, useProgress } from '../progress';
+
+export type Tab = 'home' | 'chords' | 'songs' | 'strum' | 'tuner' | 'practice';
+
+const PATH: { title: string; body: string; tab: Tab; done?: (p: ReturnType<typeof useProgress>[0]) => boolean }[] = [
+  { title: 'Tune your guitar', body: 'Use the tuner so everything you play sounds right.', tab: 'tuner' },
+  { title: 'Learn E minor and A minor', body: 'The two easiest chords. Let the app check you play them right.', tab: 'chords',
+    done: p => (p.learned.Em ?? 0) >= LEARNED_AFTER && (p.learned.Am ?? 0) >= LEARNED_AFTER },
+  { title: 'Strum on the beat', body: 'Four down strums per bar with the metronome.', tab: 'strum' },
+  { title: 'Play your first song', body: '"Your First Song: Em and Am" in Wait-for-me mode.', tab: 'songs', done: p => (p.songsPlayed['two-chord'] ?? 0) > 0 },
+  { title: 'Learn G, C and D', body: 'With Em, these unlock thousands of songs.', tab: 'chords',
+    done: p => ['G', 'C', 'D'].every(c => (p.learned[c] ?? 0) >= LEARNED_AFTER) },
+  { title: 'Chord-change drill: G ↔ C', body: 'Aim for 30 clean changes in a minute.', tab: 'practice', done: p => (p.drillBest['G-C'] ?? 0) >= 30 },
+  { title: 'The Four-Chord Progression', body: 'G, D, Em, C: the backbone of pop music.', tab: 'songs', done: p => (p.songsPlayed['four-chord'] ?? 0) > 0 },
+  { title: 'Amazing Grace', body: 'A real song in 3/4 time with the waltz strum.', tab: 'songs', done: p => (p.songsPlayed['amazing-grace'] ?? 0) > 0 },
+];
+
+export function HomePage({ go }: { go: (t: Tab) => void }) {
+  const [p] = useProgress();
+  const learned = CHORDS.filter(c => (p.learned[c.name] ?? 0) >= LEARNED_AFTER).length;
+  const firstOpen = PATH.findIndex(s => !s.done?.(p));
+  return (
+    <div className="page">
+      <h1>🎸 Guitar Coach</h1>
+      <div className="stats">
+        <div><b>{streak(p.practiceDays)}</b><span>day streak</span></div>
+        <div><b>{learned}/{CHORDS.length}</b><span>chords learned</span></div>
+        <div><b>{Object.values(p.songsPlayed).reduce((a, b) => a + b, 0)}</b><span>songs played</span></div>
+      </div>
+
+      <h2>Your path</h2>
+      <ol className="path">
+        {PATH.map((s, i) => {
+          const done = s.done?.(p);
+          return (
+            <li key={i} className={done ? 'done' : i === firstOpen ? 'current' : ''} onClick={() => go(s.tab)}>
+              <span className="dot">{done ? '✓' : i + 1}</span>
+              <div><b>{s.title}</b><p>{s.body}</p></div>
+            </li>
+          );
+        })}
+      </ol>
+
+      <h2>Beginner basics</h2>
+      <details className="card"><summary>How to hold the guitar</summary>
+        <p>Sit up straight with the guitar's body resting on your right leg. The neck points to your left, angled slightly up.
+          Your strumming (right) arm rests over the top of the body; your left hand holds the neck with the thumb behind it, roughly behind your middle finger.</p>
+      </details>
+      <details className="card"><summary>Reading the chord diagrams</summary>
+        <p>Imagine the guitar standing up and facing you. The six vertical lines are the strings, thickest (low E) on the <b>left</b>.
+          The thick line at the top is the nut; horizontal lines are the frets. Coloured dots show where each finger goes,
+          ○ means play the string open, ✕ means don't play it.</p>
+      </details>
+      <details className="card"><summary>Making chords sound clean</summary>
+        <ul>
+          <li>Press with the <b>tips</b> of your fingers, standing them up so they don't touch other strings.</li>
+          <li>Put your finger just <b>behind</b> the fret wire, not on top of it.</li>
+          <li>Press only as hard as you need to. Sore fingertips are normal for the first 2–3 weeks.</li>
+          <li>Pick each string one at a time to find which one is buzzing or muted.</li>
+        </ul>
+      </details>
+      <details className="card"><summary>How much to practise</summary>
+        <p>15–20 minutes every day beats 2 hours once a week. A good routine: tune (1 min), chord drill (5 min), strumming (5 min), a song (5–10 min).</p>
+      </details>
+    </div>
+  );
+}

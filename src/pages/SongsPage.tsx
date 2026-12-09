@@ -1,0 +1,266 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BUILTIN_SONGS, deleteUserSong, loadUserSongs, parseChordPro, saveUserSong, type Song } from '../music/songs';
+import { getChord } from '../music/chords';
+import { STRUM_MAP } from '../music/strums';
+import { ChordDiagram } from '../components/ChordDiagram';
+import { BeatClock, click, getCtx, strumChord } from '../audio/engine';
+import { useHeld, useListener } from '../audio/useListener';
+import { matchesTarget } from '../audio/detect';
+import { LevelMeter } from '../components/Listening';
+import { useProgress } from '../progress';
+
+export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void }) {
+  const [userSongs, setUserSongs] = useState(loadUserSongs);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; src: string } | null>(null);
+  const all = [...BUILTIN_SONGS, ...userSongs];
+  const song = all.find(s => s.id === openId);
+
+  if (editing) {
+    return <SongEditor initial={editing} onDone={(saved) => {
+      setEditing(null);
+      setUserSongs(loadUserSongs());
+      if (saved) setOpenId(saved);
+    }} />;
+  }
+  if (song) {
+    const isUser = userSongs.some(s => s.id === song.id);
+    return <SongPlayer key={song.id} song={song} onBack={() => setOpenId(null)} onOpenChord={onOpenChord}
+      onEdit={isUser ? () => setEditing({ id: song.id, src: song.source }) : undefined} />;
+  }
+  return (
+    <div className="page">
+      <h1>Songs</h1>
+      <p className="muted">Pick a song. The app shows each chord at the right time, or waits for you to play it.</p>
+      <div className="song-list">
+        {all.map(s => (
+          <button key={s.id} className="song-row" onClick={() => setOpenId(s.id)}>
+            <div>
+              <b>{s.title}</b>
+              <span className="muted small">{s.artist}</span>
+            </div>
+            <div className="song-chords">{s.chords.map(c => <span key={c} className="chip">{c}</span>)}</div>
+            <span className="stars">{'●'.repeat(s.level)}{'○'.repeat(3 - s.level)}</span>
+          </button>
+        ))}
+      </div>
+      <button className="btn" onClick={() => setEditing({ id: 'user-' + Date.now(), src: TEMPLATE })}>＋ Add your own song</button>
+    </div>
+  );
+}
+
+const TEMPLATE = `{title: My Song}
+{artist: }
+{tempo: 80}
+{time: 4/4}
+{comment: Verse}
+[G]Put each chord in [C]brackets right [G]before the word
+Where it [D]changes. Use [G*2]G*2 to hold for two bars.`;
+
+function SongEditor({ initial, onDone }: { initial: { id: string; src: string }; onDone: (savedId?: string) => void }) {
+  const [src, setSrc] = useState(initial.src);
+  const parsed = useMemo(() => parseChordPro(src, initial.id), [src, initial.id]);
+  const unknown = parsed.chords.filter(c => !getChord(c));
+  return (
+    <div className="page">
+      <button className="back" onClick={() => onDone()}>‹ Songs</button>
+      <h1>Song editor</h1>
+      <p className="muted small">
+        Paste chords and lyrics in ChordPro format, the format most chord websites use. Each [Chord] lasts one bar; write [G*2] to hold it for two.
+        Songs you add are saved only in this browser, for your personal practice.
+      </p>
+      <textarea className="editor" value={src} onChange={e => setSrc(e.target.value)} spellCheck={false} />
+      {unknown.length > 0 && <p className="error">The app doesn't have diagrams for: {unknown.join(', ')} yet (they'll still show as names).</p>}
+      <p className="small">{parsed.title}: {parsed.steps.length} chord changes, chords {parsed.chords.join(' ')}</p>
+      <div className="btn-row">
+        <button className="btn btn-primary" onClick={() => { saveUserSong(initial.id, src); onDone(initial.id); }}>Save</button>
+        <button className="btn btn-danger" onClick={() => { deleteUserSong(initial.id); onDone(); }}>Delete</button>
+      </div>
+    </div>
+  );
+}
+
+type Mode = 'along' | 'wait';
+
+function SongPlayer({ song, onBack, onOpenChord, onEdit }: { song: Song; onBack: () => void; onOpenChord: (n: string) => void; onEdit?: () => void }) {
+  const [mode, setMode] = useState<Mode>('along');
+  const [speed, setSpeed] = useState(0.75);
+  const [playing, setPlaying] = useState(false);
+  const [step, setStep] = useState(0);
+  const [beat, setBeat] = useState(-1); // beat within the bar
+  const [countIn, setCountIn] = useState(0);
+  const [backing, setBacking] = useState(true);
+  const [clickOn, setClickOn] = useState(true);
+  const [done, setDone] = useState(false);
+  const live = useRef({ backing, clickOn });
+  live.current = { backing, clickOn };
+  const [, update] = useProgress();
+  const clockRef = useRef<BeatClock | null>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const bpm = Math.round(song.bpm * speed);
+  const pattern = STRUM_MAP[song.strum];
+
+  // ---- Play-along mode: a beat clock walks through the song ----
+  const timeline = useMemo(() => {
+    const t: { step: number; beatInBar: number }[] = [];
+    song.steps.forEach((s, i) => { for (let b = 0; b < s.bars * song.beatsPerBar; b++) t.push({ step: i, beatInBar: b % song.beatsPerBar }); });
+    return t;
+  }, [song]);
+
+  const stop = () => { clockRef.current?.stop(); clockRef.current = null; setPlaying(false); setBeat(-1); setCountIn(0); };
+
+  const startAlong = (fromStep = 0) => {
+    stop();
+    const firstBeat = timeline.findIndex(t => t.step === fromStep);
+    const bpb = song.beatsPerBar;
+    const clock = new BeatClock({
+      bpm, subdivisions: 1,
+      onTick: (tick, time) => {
+        const i = tick - bpb + firstBeat;
+        if (tick < bpb) { click(time, tick === 0); return; }
+        if (i >= timeline.length) return;
+        const { step: s, beatInBar } = timeline[i];
+        if (live.current.clickOn) click(time, beatInBar === 0);
+        const chord = getChord(song.steps[s].chord);
+        if (live.current.backing && chord && pattern) {
+          // play the suggested strum pattern quietly
+          const slots = pattern.slots;
+          for (let h = 0; h < 2; h++) {
+            const c = slots[(beatInBar * 2 + h) % slots.length];
+            if (c === 'D' || c === 'U') strumChord(chord, c === 'D' ? 'down' : 'up', time + h * (30 / bpm), 0.16);
+          }
+        }
+      },
+      onVisual: (tick) => {
+        if (tick < bpb) { setCountIn(bpb - tick); return; }
+        setCountIn(0);
+        const i = tick - bpb + firstBeat;
+        if (i >= timeline.length) {
+          stop();
+          update(p => ({ ...p, songsPlayed: { ...p.songsPlayed, [song.id]: (p.songsPlayed[song.id] ?? 0) + 1 } }));
+          return;
+        }
+        setStep(timeline[i].step);
+        setBeat(timeline[i].beatInBar);
+      },
+    });
+    clockRef.current = clock;
+    getCtx();
+    clock.start();
+    setPlaying(true);
+  };
+
+  useEffect(() => () => clockRef.current?.stop(), []);
+  useEffect(() => { if (clockRef.current) clockRef.current.opts.bpm = bpm; }, [bpm]);
+
+  // ---- Wait-for-me mode: the mic listens and moves on when you play the right chord ----
+  const listener = useListener('chord');
+  const target = song.steps[step]?.chord;
+  const correct = mode === 'wait' && listener.listening && !!target && matchesTarget(listener.scores, target);
+  const held = useHeld(correct, 450);
+  useEffect(() => {
+    if (mode !== 'wait' || !held) return;
+    let next = step + 1;
+    while (next < song.steps.length && song.steps[next].chord === song.steps[step].chord) next++;
+    if (next >= song.steps.length) {
+      update(p => ({ ...p, songsPlayed: { ...p.songsPlayed, [song.id]: (p.songsPlayed[song.id] ?? 0) + 1 } }));
+      listener.stop();
+      setStep(0);
+      setDone(true);
+    } else setStep(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held]);
+  const switchMode = (m: Mode) => { stop(); listener.stop(); setMode(m); setDone(false); };
+
+  // keep the current line in view
+  useEffect(() => {
+    const el = sheetRef.current?.querySelector('.seg.current');
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [step]);
+
+  const cur = getChord(song.steps[step]?.chord ?? '');
+  const nextStep = song.steps.slice(step + 1).find(s => s.chord !== song.steps[step]?.chord);
+  const nxt = nextStep ? getChord(nextStep.chord) : undefined;
+
+  return (
+    <div className="page player">
+      <div className="player-head">
+        <button className="back" onClick={() => { stop(); onBack(); }}>‹ Songs</button>
+        {onEdit && <button className="back" onClick={onEdit}>✎ Edit</button>}
+      </div>
+      <h1>{song.title}</h1>
+      <p className="muted small">{song.artist} · {song.beatsPerBar}/4 time · suggested strum: {pattern?.name ?? 'any'}</p>
+
+      <div className="tabs">
+        <button className={mode === 'along' ? 'on' : ''} onClick={() => switchMode('along')}>▶ Play along</button>
+        <button className={mode === 'wait' ? 'on' : ''} onClick={() => switchMode('wait')}>🎤 Wait for me</button>
+      </div>
+
+      <div className="stage">
+        <div className={'now' + (held ? ' good' : '')}>
+          <div className="label">{countIn ? `Get ready… ${countIn}` : 'Play now'}</div>
+          {cur ? <ChordDiagram chord={cur} width={190} /> : <div className="big-name">{song.steps[step]?.chord}</div>}
+          {mode === 'along' && (
+            <div className="beats">
+              {Array.from({ length: song.beatsPerBar }, (_, i) => <span key={i} className={i === beat ? 'on' : ''}>{i + 1}</span>)}
+            </div>
+          )}
+        </div>
+        <div className="next">
+          <div className="label">Next</div>
+          {nxt ? <ChordDiagram chord={nxt} width={120} /> : <div className="big-name small">{nextStep?.chord ?? 'End'}</div>}
+        </div>
+      </div>
+
+      {mode === 'along' ? (
+        <div className="controls">
+          <button className={'btn ' + (playing ? 'btn-danger' : 'btn-primary')} onClick={() => playing ? stop() : startAlong(step)}>
+            {playing ? '■ Stop' : step > 0 ? '▶ Resume' : '▶ Start'}
+          </button>
+          <button className="btn" onClick={() => { stop(); setStep(0); }}>⟲ Restart</button>
+          <label className="slider">Speed {Math.round(speed * 100)}% ({bpm} BPM)
+            <input type="range" min={0.4} max={1.2} step={0.05} value={speed} onChange={e => setSpeed(+e.target.value)} />
+          </label>
+          <label className="check"><input type="checkbox" checked={backing} onChange={e => setBacking(e.target.checked)} /> Guitar plays along</label>
+          <label className="check"><input type="checkbox" checked={clickOn} onChange={e => setClickOn(e.target.checked)} /> Metronome click</label>
+        </div>
+      ) : (
+        <div className="controls">
+          <button className={'btn ' + (listener.listening ? 'btn-danger' : 'btn-primary')}
+            onClick={() => { setDone(false); if (listener.listening) listener.stop(); else void listener.start(); }}>
+            {listener.listening ? '■ Stop listening' : '🎤 Start listening'}
+          </button>
+          <button className="btn" onClick={() => { setStep(0); setDone(false); }}>⟲ Restart</button>
+          {listener.error && <p className="error">{listener.error}</p>}
+          {listener.listening && <LevelMeter level={listener.level} />}
+          <p className="small muted">
+            {done ? '🎉 You finished the song!' : listener.listening
+              ? (held ? '✅ Nice!' : listener.scores[0] ? `Hearing: ${listener.scores[0].name}` : `Strum ${target} when ready`)
+              : 'The song moves on each time you play the right chord. No rush.'}
+          </p>
+        </div>
+      )}
+
+      <div className="sheet" ref={sheetRef}>
+        {song.lines.map((line, li) => (
+          <div key={li}>
+            {line.section && <div className="section">{line.section}</div>}
+            <div className="line">
+              {line.segments.map((seg, si) => (
+                <span key={si}
+                  className={'seg' + (seg.step === step ? ' current' : '') + (seg.step !== undefined ? ' clickable' : '') + (seg.step !== undefined && seg.step < step ? ' past' : '')}
+                  onClick={() => { if (seg.step !== undefined) { stop(); setStep(seg.step); } }}>
+                  <span className="seg-chord" onDoubleClick={() => seg.chord && onOpenChord(seg.chord)}>
+                    {seg.chord ? seg.chord + (seg.bars > 1 ? ` ×${seg.bars}` : '') : ' '}
+                  </span>
+                  <span className="seg-text">{seg.text || ' '}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="muted small">Tap any chord in the sheet to jump there. Double-tap to open its diagram.</p>
+    </div>
+  );
+}

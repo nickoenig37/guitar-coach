@@ -1,0 +1,3 @@
+{ "name": "Guitar Coach", "short_name": "Guitar", "start_url": "./", "display": "standalone",
+  "background_color": "#17130f", "theme_color": "#17130f",
+  "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }

@@ -1,0 +1,45 @@
+// Practice progress, saved in this browser.
+import { useCallback, useEffect, useState } from 'react';
+
+export interface Progress {
+  learned: Record<string, number>; // chord name → times played correctly (detected by the mic)
+  drillBest: Record<string, number>; // "G-C" → best number of changes in 60s
+  songsPlayed: Record<string, number>;
+  practiceDays: string[]; // YYYY-MM-DD
+}
+
+const KEY = 'gc.progress';
+const empty: Progress = { learned: {}, drillBest: {}, songsPlayed: {}, practiceDays: [] };
+
+function load(): Progress {
+  try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return empty; }
+}
+
+let current = load();
+const listeners = new Set<(p: Progress) => void>();
+
+export function updateProgress(fn: (p: Progress) => Progress) {
+  const today = new Date().toISOString().slice(0, 10);
+  current = fn(current);
+  if (!current.practiceDays.includes(today)) current = { ...current, practiceDays: [...current.practiceDays, today].slice(-400) };
+  localStorage.setItem(KEY, JSON.stringify(current));
+  listeners.forEach(l => l(current));
+}
+
+export function useProgress(): [Progress, typeof updateProgress] {
+  const [p, setP] = useState(current);
+  useEffect(() => { listeners.add(setP); return () => { listeners.delete(setP); }; }, []);
+  const upd = useCallback(updateProgress, []);
+  return [p, upd];
+}
+
+export function streak(days: string[]): number {
+  const set = new Set(days);
+  let n = 0;
+  const d = new Date();
+  if (!set.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
+  while (set.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+export const LEARNED_AFTER = 3; // play a chord correctly 3 times to mark it learned
