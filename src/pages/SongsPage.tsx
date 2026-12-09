@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { RecordTake } from '../components/RecordTake';
 import { useWakeLock } from '../useWakeLock';
 import { useFavs } from '../favs';
 import { FavStar } from '../components/FavStar';
@@ -453,6 +454,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
         ))}
       </div>
       <p className="muted small">Tap any chord in the sheet to jump there. Double-tap to open its diagram.</p>
+      <RecordTake name={song.title.replace(/\s*\(chord chart\)/i, '')} />
       </>}
     </div>
   );

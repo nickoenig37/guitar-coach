@@ -1,6 +1,7 @@
 // Jam along: a metronome / backing band. Pick a tempo, a beat and a chord loop; the app plays drums
 // (and optionally bass and chords) while showing which chord is coming next.
 import { useEffect, useRef, useState } from 'react';
+import { RecordTake } from '../components/RecordTake';
 import { useWakeLock } from '../useWakeLock';
 import { BeatClock, drum, drumStep, getCapo, getCtx, playNote, strumChord, tick } from '../audio/engine';
 import { CHORDS, chordMidiNotes, getChord } from '../music/chords';
@@ -178,6 +179,7 @@ export function JamTab() {
           </div>
         )}
       </div>
+      <RecordTake name={`Jam ${s.loop.join('-')} ${s.bpm}bpm`} />
       <p className="muted small">Tip: start slow enough that you never stop strumming, even if a chord isn't perfect. Speed up 5 BPM at a time.</p>
     </div>
   );

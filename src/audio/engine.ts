@@ -12,6 +12,10 @@ function setAudioSession(type: 'playback' | 'play-and-record') {
   try { if (n.audioSession && n.audioSession.type !== type) n.audioSession.type = type; } catch { /* not supported */ }
 }
 
+/** For other mic users (the recorder): switch the audio session while the mic is open. */
+export function micSessionOpen() { micsOpen++; setAudioSession('play-and-record'); }
+export function micSessionClose() { if (micsOpen > 0 && --micsOpen === 0) setAudioSession('playback'); }
+
 export function getCtx(): AudioContext {
   if (!ctx) {
     if (!micsOpen) setAudioSession('playback');

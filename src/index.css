@@ -430,3 +430,10 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .easy-swap { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; font-weight: 700; }
 .sheet-tools { display: flex; gap: 6px; justify-content: flex-end; margin: 6px 0; flex-wrap: wrap; }
 .sheet.tall { max-height: none; }
+/* Record yourself */
+.record-take summary { cursor: pointer; font-weight: 800; }
+.take { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.take audio { flex: 1 1 200px; min-width: 0; height: 40px; }
+.take a { text-decoration: none; }
+.rec-dot { color: #ff3b3b; font-size: 1.4rem; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: 0.2; } }
