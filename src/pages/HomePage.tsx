@@ -166,6 +166,12 @@ export function HomePage({ go, openSong, openDrill, openStrum, openPractice }: {
       <details className="card"><summary>How much to practise</summary>
         <p>15–20 minutes every day beats 2 hours once a week. A good routine: tune (1 min), chord drill (5 min), strumming (5 min), a song (5–10 min).</p>
       </details>
+      <details className="card"><summary>Trouble? No sound, or the app can't hear me</summary>
+        <p><b>No sound on iPhone/iPad?</b> Turn the volume up. On older iOS versions the silent switch mutes web apps too, so flip it off.</p>
+        <p><b>The app doesn't hear my chords?</b> Allow the microphone when asked (or in Settings → Safari → Microphone). Hold the phone or iPad about an arm's length from the guitar, away from the speaker, and strum firmly.</p>
+        <p><b>The game says I'm early or late all the time?</b> Run <b>⚙ Timing calibration</b> under the game (Bluetooth headphones add a delay).</p>
+        <p><b>Using a capo?</b> Set <b>🎚 My capo</b> on the song page so the app hears your chords right.</p>
+      </details>
     </div>
   );
 }

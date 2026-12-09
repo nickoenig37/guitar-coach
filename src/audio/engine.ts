@@ -3,8 +3,18 @@ import { chordMidiNotes, midiToFreq, type Chord } from '../music/chords';
 
 let ctx: AudioContext | null = null;
 
+// iPhone/iPad (Safari 17+): ask for "playback" audio so sound still plays with the silent switch on.
+// While the mic is open it must be "play-and-record".
+type SessionNav = Navigator & { audioSession?: { type: string } };
+let micsOpen = 0;
+function setAudioSession(type: 'playback' | 'play-and-record') {
+  const n = navigator as SessionNav;
+  try { if (n.audioSession && n.audioSession.type !== type) n.audioSession.type = type; } catch { /* not supported */ }
+}
+
 export function getCtx(): AudioContext {
   if (!ctx) {
+    if (!micsOpen) setAudioSession('playback');
     ctx = new AudioContext();
     if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__gcCtx = ctx; // for automated tests
   }
@@ -254,22 +264,34 @@ export interface MicHandle {
  */
 export async function openMic(fftSize = 8192, onOnset?: (time: number, energy: number) => void): Promise<MicHandle> {
   const ac = getCtx();
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-  });
+  micsOpen++;
+  setAudioSession('play-and-record');
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+  } catch (e) {
+    if (--micsOpen === 0) setAudioSession('playback');
+    throw e;
+  }
   const src = ac.createMediaStreamSource(stream);
   const analyser = ac.createAnalyser();
   analyser.fftSize = fftSize;
   analyser.smoothingTimeConstant = 0;
   src.connect(analyser);
   let detach = () => {};
+  let closed = false;
   if (onOnset) detach = await attachOnsetDetector(src, onOnset);
   return {
     analyser,
     stop: () => {
+      if (closed) return;
+      closed = true;
       detach();
       src.disconnect();
       stream.getTracks().forEach(t => t.stop());
+      if (--micsOpen === 0) setAudioSession('playback');
     },
   };
 }
