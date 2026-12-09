@@ -222,6 +222,11 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
   const [, update] = useProgress();
   const clockRef = useRef<BeatClock | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  // Sheet text size and full-height mode (handy for an iPad on a music stand), remembered between songs
+  const [sheetSize, setSheetSize] = useState(() => +(localStorage.getItem('gc.sheet.size') ?? 1) || 1);
+  const [tall, setTall] = useState(() => localStorage.getItem('gc.sheet.tall') === '1');
+  const resize = (d: number) => setSheetSize(v => { const n = Math.round(Math.max(0.8, Math.min(2.2, v + d)) * 10) / 10; localStorage.setItem('gc.sheet.size', String(n)); return n; });
+  const toggleTall = () => setTall(v => { localStorage.setItem('gc.sheet.tall', v ? '0' : '1'); return !v; });
   const bpm = Math.round(song.bpm * speed);
   const pattern = STRUM_MAP[song.strum];
   // Capo: the recording's capo is mentioned in the song note ("Capo on fret 2 …")
@@ -420,7 +425,12 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
         </div>
       )}
 
-      <div className="sheet" ref={sheetRef}>
+      <div className="sheet-tools">
+        <button className="chip-btn" onClick={() => resize(-0.15)} aria-label="Smaller text">A−</button>
+        <button className="chip-btn" onClick={() => resize(0.15)} aria-label="Bigger text">A+</button>
+        <button className={'chip-btn' + (tall ? ' on' : '')} onClick={toggleTall}>{tall ? '↕ Shorter sheet' : '↕ Full-height sheet'}</button>
+      </div>
+      <div className={'sheet' + (tall ? ' tall' : '')} ref={sheetRef} style={{ fontSize: `${sheetSize}rem` }}>
         {song.lines.map((line, li) => (
           <div key={li}>
             {line.section && <div className="section">{line.section}</div>}

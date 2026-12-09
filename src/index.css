@@ -197,12 +197,12 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .check { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; font-weight: 500; }
 .check input { accent-color: var(--accent); width: 20px; height: 20px; }
 .sheet { background: #fffaf0; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; padding: 14px; max-height: 45vh; overflow-y: auto; box-shadow: var(--pop); }
-.section { color: var(--pink); font-weight: 700; font-size: 0.9rem; margin: 10px 0 2px; text-transform: uppercase; }
+.section { color: var(--pink); font-weight: 700; font-size: 0.9em; margin: 10px 0 2px; text-transform: uppercase; }
 .line { display: flex; flex-wrap: wrap; margin-bottom: 10px; }
 .seg { display: inline-flex; flex-direction: column; white-space: pre; border-radius: 8px; padding: 0 2px; }
 .seg.clickable { cursor: pointer; }
 .seg-chord { color: #b4127a; font-weight: 700; min-height: 1.3em; }
-.seg-text { font-size: 1.12rem; }
+.seg-text { font-size: 1.12em; }
 .seg.past { opacity: 0.45; }
 .seg.current { background: var(--accent); outline: 2px solid var(--ink); }
 .seg.current .seg-chord, .seg.current .seg-text { color: var(--ink); }
@@ -428,3 +428,5 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .tool-grid button small { color: var(--muted); }
 .tool-grid button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 .easy-swap { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; font-weight: 700; }
+.sheet-tools { display: flex; gap: 6px; justify-content: flex-end; margin: 6px 0; flex-wrap: wrap; }
+.sheet.tall { max-height: none; }
