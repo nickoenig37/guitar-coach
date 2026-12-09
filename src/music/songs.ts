@@ -63,6 +63,15 @@ export function chordsOverLyricsToChordPro(src: string): string {
   return out.join('\n');
 }
 
+/** Barre chords and the easy chords that can stand in for them. */
+export const EASY_SWAPS: Record<string, string> = { F: 'Fmaj7', Bm: 'Bm7' };
+/** The song with its barre chords swapped for easier ones, or null if it has none. */
+export function easySwap(song: Song): Song | null {
+  if (!song.chords.some(c => EASY_SWAPS[c])) return null;
+  const src = song.source.replace(/\[(F|Bm)(?=[\]*\s])/g, (_m, c: string) => '[' + EASY_SWAPS[c]);
+  return parseChordPro(src, song.id);
+}
+
 export function parseChordPro(rawSrc: string, id: string): Song {
   const src = chordsOverLyricsToChordPro(rawSrc);
   const meta: Record<string, string> = {};

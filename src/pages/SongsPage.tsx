@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useFavs } from '../favs';
 import { FavStar } from '../components/FavStar';
-import { BUILTIN_SONGS, deleteUserSong, loadUserSongs, parseChordPro, saveUserSong, type Song } from '../music/songs';
+import { BUILTIN_SONGS, deleteUserSong, EASY_SWAPS, easySwap, loadUserSongs, parseChordPro, saveUserSong, type Song } from '../music/songs';
 import { getChord } from '../music/chords';
 import { STRUM_MAP } from '../music/strums';
 import { ChordDiagram } from '../components/ChordDiagram';
@@ -45,7 +45,7 @@ export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string
   if (riff) return <RiffPlayer key={riff.id} riff={riff} onBack={() => setOpenId(null)} />;
   if (song) {
     const isUser = userSongs.some(s => s.id === song.id);
-    return <SongPlayer key={song.id} song={song} onBack={() => setOpenId(null)} onOpenChord={onOpenChord}
+    return <EasySongPlayer key={song.id} song={song} onBack={() => setOpenId(null)} onOpenChord={onOpenChord}
       isUser={isUser}
       onEdit={() => setEditing(isUser
         ? { id: song.id, src: song.source }
@@ -192,7 +192,19 @@ function SongEditor({ initial, onDone }: { initial: { id: string; src: string };
 
 type Mode = 'build' | 'game' | 'along' | 'wait';
 
-function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser }: { song: Song; onBack: () => void; onOpenChord: (n: string) => void; onEdit: () => void; isUser: boolean }) {
+type PlayerProps = { song: Song; onBack: () => void; onOpenChord: (n: string) => void; onEdit: () => void; isUser: boolean };
+
+/** Wraps the player with the "easy chords" switch (Fmaj7 for F, Bm7 for Bm), remembered per song. */
+function EasySongPlayer(props: PlayerProps) {
+  const key = 'gc.easy.' + props.song.id;
+  const [easy, setEasy] = useState(() => localStorage.getItem(key) === '1');
+  const swapped = useMemo(() => easySwap(props.song), [props.song]);
+  const toggle = (on: boolean) => { setEasy(on); localStorage.setItem(key, on ? '1' : '0'); };
+  return <SongPlayer key={String(easy && !!swapped)} {...props} song={easy && swapped ? swapped : props.song}
+    easy={swapped ? { on: easy, set: toggle, swaps: props.song.chords.filter(c => EASY_SWAPS[c]) } : undefined} />;
+}
+
+function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerProps & { easy?: { on: boolean; set: (on: boolean) => void; swaps: string[] } }) {
   const [mode, setMode] = useState<Mode>('build');
   const favs = useFavs();
   const [density, setDensity] = useState<Density>('beat');
@@ -330,6 +342,12 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser }: { song: Song;
         {recCapo !== 0 && capo !== recCapo && <button className="chip-btn" onClick={() => changeCapo(recCapo)}>Match the recording ({recCapo > 0 ? `fret ${recCapo}` : '½ step down'})</button>}
         <span className="muted small">{capo > 0 ? `Same chord shapes; the app listens and plays ${capo} fret${capo > 1 ? 's' : ''} higher.` : capo < 0 ? 'Same chord shapes; the app listens and plays a half step lower.' : 'Set this if you put a capo on, so the app still hears your chords right.'}</span>
       </div>
+      {easy && (
+        <label className="check easy-swap">
+          <input type="checkbox" checked={easy.on} onChange={e => easy.set(e.target.checked)} />
+          🪶 Easy chords: {easy.swaps.map(c => `${EASY_SWAPS[c]} instead of ${c}`).join(', ')} (no barre!)
+        </label>
+      )}
       <RecordingPlayer song={song} />
 
       <div className="tabs tabs4">

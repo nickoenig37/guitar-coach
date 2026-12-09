@@ -61,6 +61,8 @@ export const CHORDS: Chord[] = [
     tip: 'D with the high E string left open. Lift and drop your middle finger to decorate a D chord.' },
   { name: 'Asus2', fullName: 'A suspended 2', frets: [-1, 0, 2, 2, 0, 0], fingers: [0, 0, 1, 2, 0, 0], level: 1,
     tip: 'A major with the B string open: an open, ringing sound. Just two fingers.' },
+  { name: 'Bm7', fullName: 'B minor 7 (easy Bm)', frets: [-1, 2, 0, 2, 0, 2], fingers: [0, 1, 0, 2, 0, 3], level: 2,
+    tip: 'The no-barre B minor: three fingers on fret 2 (A, G and high E strings), the D and B strings ring open. Swap it in for Bm in any song.' },
   { name: 'Fmaj7', fullName: 'F major 7 (easy F)', frets: [-1, -1, 3, 2, 1, 0], fingers: [0, 0, 3, 2, 1, 0], level: 2,
     tip: 'A friendly stand-in for F until you can play barre chords.' },
   { name: 'F', fullName: 'F major (barre)', frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1],
