@@ -103,6 +103,85 @@ export function tick(when: number, accent: boolean, volume = 0.25) {
   osc.stop(when + 0.03);
 }
 
+// ---- Drum kit (synthesised, no samples needed) ----
+let noiseBuf: AudioBuffer | null = null;
+function noise(ac: AudioContext) {
+  if (!noiseBuf) {
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+export function drum(kind: 'kick' | 'snare' | 'hat', when: number, volume = 0.5) {
+  const ac = getCtx();
+  const out = ac.createGain();
+  out.connect(getMaster());
+  if (kind === 'kick') {
+    const o = ac.createOscillator();
+    o.frequency.setValueAtTime(140, when);
+    o.frequency.exponentialRampToValueAtTime(42, when + 0.13);
+    out.gain.setValueAtTime(volume * 1.6, when);
+    out.gain.exponentialRampToValueAtTime(0.001, when + 0.32);
+    o.connect(out); o.start(when); o.stop(when + 0.34);
+    return;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = noise(ac);
+  const f = ac.createBiquadFilter();
+  f.type = 'highpass';
+  f.frequency.value = kind === 'hat' ? 7000 : 1200;
+  const len = kind === 'hat' ? 0.045 : 0.16;
+  out.gain.setValueAtTime(kind === 'hat' ? volume * 0.35 : volume * 0.9, when);
+  out.gain.exponentialRampToValueAtTime(0.001, when + len);
+  src.connect(f).connect(out);
+  src.start(when, Math.random() * 0.5); src.stop(when + len + 0.01);
+  if (kind === 'snare') { // the drum's body
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = 190;
+    g.gain.setValueAtTime(volume * 0.6, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + 0.08);
+    o.connect(g).connect(getMaster()); o.start(when); o.stop(when + 0.1);
+  }
+}
+
+/** One 16th-note step of a simple beat. 4/4: rock beat; 3/4: boom-chick-chick. */
+export function drumStep(sixteenth: number, beatsPerBar: number, when: number, volume = 0.5) {
+  const pos = sixteenth % (beatsPerBar * 4);
+  if (pos % 2) return; // eighth notes only
+  const beat = pos / 4;
+  if (pos % 4 === 0) {
+    if (beatsPerBar === 3) { if (beat === 0) drum('kick', when, volume); else drum('snare', when, volume * 0.55); }
+    else if (beat % 2 === 0) drum('kick', when, volume); else drum('snare', when, volume);
+  }
+  drum('hat', when, volume * (pos % 4 === 0 ? 1 : 0.6));
+}
+
+/** A crowd cheering (for a great score). */
+export function cheer(volume = 0.4) {
+  const ac = getCtx();
+  const t = ac.currentTime + 0.05;
+  for (let layer = 0; layer < 3; layer++) {
+    const src = ac.createBufferSource();
+    src.buffer = noise(ac); src.loop = true;
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass'; bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(700 + layer * 500, t);
+    bp.frequency.linearRampToValueAtTime(1100 + layer * 600, t + 1.2);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume / 3, t + 0.35 + layer * 0.1);
+    g.gain.setValueAtTime(volume / 3, t + 1.4);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 3);
+    // wobble so it sounds like many voices
+    const lfo = ac.createOscillator(), lg = ac.createGain();
+    lfo.frequency.value = 5 + layer * 2.3; lg.gain.value = volume / 10;
+    lfo.connect(lg).connect(g.gain);
+    src.connect(bp).connect(g).connect(getMaster());
+    src.start(t); src.stop(t + 3.1); lfo.start(t); lfo.stop(t + 3.1);
+  }
+}
+
 export function click(when: number, accent: boolean) {
   const ac = getCtx();
   const osc = ac.createOscillator();

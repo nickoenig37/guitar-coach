@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
-import { BeatClock, getCapo, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
+import { BeatClock, cheer, drumStep, getCapo, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
 import { useListener } from '../audio/useListener';
 import { matchesTarget, type ChordScore } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
@@ -69,6 +69,8 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready');
   const [useMic, setUseMic] = useState(true);
   const [demo, setDemo] = useState(false);
+  const [drums, setDrums] = useState<boolean | null>(null); // null = automatic: on when the mic is off
+  const drumsOn = drums ?? !useMic;
   const [showCal, setShowCal] = useState(false);
   const [hud, setHud] = useState({ pos: 0, cur: 0 as number, countIn: 0 });
   const [result, setResult] = useState<null | {
@@ -154,6 +156,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
     };
     setResult(r);
     setPhase('done');
+    if (r.passed && r.stars >= 3) cheer(0.35);
     // Practising one part doesn't count towards passing the step
     if (judged && !practicingRef.current) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
   }, [stopAll, passMark, onFinish, pluck]);
@@ -479,7 +482,9 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
       bpm: chart.bpm, subdivisions: 4,
       onTick: (k, time) => {
         const countIn = chart.beatsPerBar * 4;
-        if (k % 4 === 0) tick(time, ((k - countIn) / 4) % chart.beatsPerBar === 0, useMic ? 0.12 : 0.2);
+        const lastBeat = chart.totalBeats * 4 + countIn;
+        if (drumsOn && k >= countIn && k < lastBeat) drumStep(k - countIn, chart.beatsPerBar, time, useMic ? 0.25 : 0.4);
+        else if (k % 4 === 0 && k < lastBeat) tick(time, ((k - countIn) / 4) % chart.beatsPerBar === 0, useMic ? 0.12 : 0.2);
         if (!playAlong) return;
         const ns = notesRef.current;
         while (ptr < ns.length && ns[ptr].abs < time + sixteenth - 0.001) {
@@ -594,6 +599,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
           <>
             <label className="check"><input type="checkbox" checked={useMic} onChange={e => setUseMic(e.target.checked)} /> Score me with the microphone</label>
             {useMic && <label className="check"><input type="checkbox" checked={demo} onChange={e => setDemo(e.target.checked)} /> App plays along too (use headphones)</label>}
+            <label className="check"><input type="checkbox" checked={drumsOn} onChange={e => setDrums(e.target.checked)} /> 🥁 Backing drums{useMic ? ' (use headphones, or the mic hears them too)' : ''}</label>
             <button className="btn" onClick={() => setShowCal(v => !v)}>⚙ Timing calibration</button>
           </>
         )}
