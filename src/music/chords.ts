@@ -59,8 +59,16 @@ export const CHORDS: Chord[] = [
 
 export const CHORD_MAP: Record<string, Chord> = Object.fromEntries(CHORDS.map(c => [c.name, c]));
 
+/**
+ * Look up a chord shape. Names the library doesn't have fall back to the closest basic chord:
+ * C/G → C, Em7 → Em, Cadd9 → C, Dsus4 → D, Gmaj7 → G.
+ */
 export function getChord(name: string): Chord | undefined {
-  return CHORD_MAP[name];
+  if (CHORD_MAP[name]) return CHORD_MAP[name];
+  const slashless = name.split('/')[0];
+  if (CHORD_MAP[slashless]) return CHORD_MAP[slashless];
+  const m = slashless.match(/^([A-G][#b]?)(m(?!aj))?/);
+  return m ? CHORD_MAP[m[1] + (m[2] ?? '')] : undefined;
 }
 
 /** MIDI notes that sound when this chord is strummed. */

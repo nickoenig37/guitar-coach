@@ -6,6 +6,7 @@ import { ChordDiagram } from '../components/ChordDiagram';
 import { BeatClock, click, getCtx, playSlot } from '../audio/engine';
 import { RhythmGame, DENSITY_LABEL, type Density } from './RhythmGame';
 import { SongBuildUp } from './SongBuildUp';
+import { RecordingPlayer } from '../components/RecordingPlayer';
 import { useHeld, useListener } from '../audio/useListener';
 import { matchesTarget } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
@@ -28,13 +29,17 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
   if (song) {
     const isUser = userSongs.some(s => s.id === song.id);
     return <SongPlayer key={song.id} song={song} onBack={() => setOpenId(null)} onOpenChord={onOpenChord}
-      onEdit={isUser ? () => setEditing({ id: song.id, src: song.source }) : undefined} />;
+      isUser={isUser}
+      onEdit={() => setEditing(isUser
+        ? { id: song.id, src: song.source }
+        // built-in song: edit your own copy (e.g. to add the lyrics)
+        : { id: 'user-' + Date.now(), src: song.source.replace(/\{title:\s*(.*?)\s*\}/, (_m, t: string) => `{title: ${t.replace(/\s*\(chord chart\)/i, '')} (my version)}`) })} />;
   }
   return (
     <div className="page">
       <h1>Songs</h1>
       <p className="muted">Pick a song. The app shows each chord at the right time, or waits for you to play it.</p>
-      {(['country', 'folk', 'practice', 'mine'] as const).map(g => {
+      {(['country', 'modern', 'folk', 'practice', 'mine'] as const).map(g => {
         const list = all.filter(s => s.genre === g);
         if (!list.length) return null;
         return (
@@ -61,7 +66,7 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
   );
 }
 
-const GENRE_LABEL = { country: '🤠 Country', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
+const GENRE_LABEL = { country: '🤠 Country', modern: '🎸 Sam Barber & Noah Kahan', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
 
 function StageBadge({ id }: { id: string }) {
   const [p] = useProgress();
@@ -88,7 +93,9 @@ function SongEditor({ initial, onDone }: { initial: { id: string; src: string };
       <button className="back" onClick={() => onDone()}>‹ Songs</button>
       <h1>Song editor</h1>
       <p className="muted small">
-        Paste chords and lyrics in ChordPro format, the format most chord websites use. Each [Chord] lasts one bar; write [G*2] to hold it for two.
+        <b>Easiest:</b> copy a whole song from a chord website (chords on the line above the lyrics) and paste it here. The app converts it for you.
+        Or write it in ChordPro: put each chord in brackets right before the word where it changes, e.g. <code>[G]words sung over G [D]words over D</code>.
+        Each chord lasts one bar; write [G*2] to hold it for two. Add a tip that shows above the song with <code>{'{note: Capo on fret 2}'}</code>.
         Songs you add are saved only in this browser, for your personal practice.
       </p>
       <textarea className="editor" value={src} onChange={e => setSrc(e.target.value)} spellCheck={false} />
@@ -104,7 +111,7 @@ function SongEditor({ initial, onDone }: { initial: { id: string; src: string };
 
 type Mode = 'build' | 'game' | 'along' | 'wait';
 
-function SongPlayer({ song, onBack, onOpenChord, onEdit }: { song: Song; onBack: () => void; onOpenChord: (n: string) => void; onEdit?: () => void }) {
+function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser }: { song: Song; onBack: () => void; onOpenChord: (n: string) => void; onEdit: () => void; isUser: boolean }) {
   const [mode, setMode] = useState<Mode>('build');
   const [density, setDensity] = useState<Density>('beat');
   const [gameSpeed, setGameSpeed] = useState(0.75);
@@ -180,7 +187,8 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit }: { song: Song; onBack:
   // ---- Wait-for-me mode: the mic listens and moves on when you play the right chord ----
   const listener = useListener('chord');
   const target = song.steps[step]?.chord;
-  const correct = mode === 'wait' && listener.listening && !!target && matchesTarget(listener.scores, target);
+  // chords the app has no shape for can't be checked, so they pass automatically
+  const correct = mode === 'wait' && listener.listening && !!target && (!getChord(target) || matchesTarget(listener.scores, target));
   const held = useHeld(correct, 450);
   useEffect(() => {
     if (mode !== 'wait' || !held) return;
@@ -214,11 +222,12 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit }: { song: Song; onBack:
     <div className="page player">
       <div className="player-head">
         <button className="back" onClick={() => { stop(); onBack(); }}>‹ Songs</button>
-        {onEdit && <button className="back" onClick={onEdit}>✎ Edit</button>}
+        <button className="back" onClick={onEdit}>{isUser ? '✎ Edit' : /chord chart/i.test(song.title) ? '✎ Add lyrics' : '✎ Make my own copy'}</button>
       </div>
       <h1>{song.title}</h1>
       <p className="muted small">{song.artist} · {song.beatsPerBar}/4 time · {song.bpm} BPM · strum: {pattern?.name ?? 'any'}</p>
       {song.note && <p className="tip small">{song.note}</p>}
+      <RecordingPlayer song={song} />
 
       <div className="tabs tabs4">
         <button className={mode === 'build' ? 'on' : ''} onClick={() => switchMode('build')}>🪜 Step by step</button>

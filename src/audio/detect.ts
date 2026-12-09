@@ -1,5 +1,5 @@
 // Listening to the guitar: single-note pitch (for the tuner) and chord recognition.
-import { CHORDS, chordMidiNotes, type Chord } from '../music/chords';
+import { CHORDS, chordMidiNotes, getChord, type Chord } from '../music/chords';
 
 // ---------------- Pitch (tuner) ----------------
 // McLeod-style normalized square difference. Returns frequency in Hz, or null if no clear note.
@@ -110,8 +110,9 @@ export function scoreChords(chroma: number[], candidates?: string[]): ChordScore
  * most of their notes (like C and Am) are hard to tell apart, so if the target is
  * essentially tied for first place we count it.
  */
-export function matchesTarget(scores: ChordScore[], target: string): boolean {
+export function matchesTarget(scores: ChordScore[], targetName: string): boolean {
   if (!scores.length) return false;
+  const target = getChord(targetName)?.name ?? targetName;
   const best = scores[0];
   const t = scores.find(s => s.name === target);
   if (!t) return false;

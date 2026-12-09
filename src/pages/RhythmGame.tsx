@@ -192,7 +192,7 @@ export function RhythmGame({ song, density, speed, passMark = 70, onFinish }: Pr
           scoreRef.current.combo = 0;
           feedbackRef.current = { text: 'MISS', color: '#ef4444', at: performance.now() };
         } else if (n.state === 'hit' && adjNow > n.abs + (n.offset ?? 0) + 0.45) {
-          if (n.kind === 'B') n.chordOk = true; // bass notes: judged on timing only
+          if (n.kind === 'B' || !getChord(n.chord)) n.chordOk = true; // bass notes & unknown chords: timing only
           else {
             const v = n.votes ?? { yes: 0, no: 0, heard: {} };
             n.chordOk = v.yes > 0 && v.yes >= v.no;

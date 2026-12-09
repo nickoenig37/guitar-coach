@@ -45,7 +45,7 @@ export function SongBuildUp({ song, onWaitMode }: { song: Song; onWaitMode: () =
         <button className="back" onClick={() => setOpen(null)}>‹ All steps</button>
         <h2>Step {open + 1}: {st.title}</h2>
         <p className="muted small">{st.body}</p>
-        {st.kind === 'chords' && <ChordQuiz chords={song.chords} onComplete={() => { complete(open); }} />}
+        {st.kind === 'chords' && <ChordQuiz chords={[...new Set(song.chords.map(c => getChord(c)?.name).filter((c): c is string => !!c))]} onComplete={() => { complete(open); }} />}
         {st.kind === 'game' && (
           <RhythmGame key={open} song={song} density={st.density!} speed={st.speed!} passMark={open === 5 ? 75 : 70}
             onFinish={(r) => {

@@ -13,15 +13,58 @@ export interface Song {
   beatsPerBar: number;
   strum: string; // suggested strum pattern id
   level: 1 | 2 | 3;
-  genre: 'country' | 'folk' | 'practice' | 'mine';
+  genre: 'country' | 'modern' | 'folk' | 'practice' | 'mine';
   note: string;
+  youtube: string; // a YouTube video id of the original recording
   lines: SongLine[];
   steps: { chord: string; bars: number; line: number; seg: number }[];
   chords: string[];
   source: string;
 }
 
-export function parseChordPro(src: string, id: string): Song {
+// ---- Pasting from chord websites ----
+// Most sites write chords on their own line above the lyrics, plus headers like [Verse 1].
+// This turns that layout into ChordPro so it can be pasted straight in.
+const CHORD_TOKEN = /^\(?[A-G][#b]?(m|maj|min|dim|aug|sus|add|M)?\d*(sus\d|add\d+|maj\d*|b\d|#\d)*(\/[A-G][#b]?)?\)?$/;
+const SECTION = /^\s*\[?\s*(intro|verse|pre-?chorus|chorus|bridge|outro|instrumental|interlude|solo|hook|refrain|tag|post-?chorus)[^\]]*\]?\s*:?\s*$/i;
+
+function isChordLine(line: string): boolean {
+  const toks = line.trim().split(/\s+/).filter(t => t && t !== '|' && t !== '-' && !/^x\d+$/i.test(t));
+  return toks.length > 0 && toks.every(t => CHORD_TOKEN.test(t));
+}
+
+export function chordsOverLyricsToChordPro(src: string): string {
+  const lines = src.replace(/\r/g, '').replace(/\t/g, '    ').split('\n');
+  // Already ChordPro? (chords in brackets inside lyric lines)
+  if (lines.some(l => /\[[A-G][^\]]*\]\S/.test(l) || /\S\[[A-G][^\]]*\]/.test(l))) return src;
+  if (!lines.some(l => isChordLine(l) && !/\[/.test(l))) return src;
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const sec = line.match(SECTION);
+    if (sec && !isChordLine(line)) { out.push(`{comment: ${line.trim().replace(/^\[|\]$|:$/g, '').trim()}}`); continue; }
+    if (isChordLine(line) && !/^\s*\{/.test(line)) {
+      const chords: { col: number; name: string }[] = [];
+      const re = /\S+/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(line))) if (CHORD_TOKEN.test(m[0])) chords.push({ col: m.index, name: m[0].replace(/[()]/g, '') });
+      const next = lines[i + 1];
+      if (next !== undefined && next.trim() && !isChordLine(next) && !SECTION.test(next) && !/^\s*\{/.test(next)) {
+        // merge chords into the lyric line at their column positions (right to left)
+        let lyric = next.padEnd(Math.max(...chords.map(c => c.col)), ' ');
+        for (const c of [...chords].reverse()) lyric = lyric.slice(0, c.col) + `[${c.name}]` + lyric.slice(c.col);
+        out.push(lyric.trimEnd());
+        i++;
+      } else out.push(chords.map(c => `[${c.name}]`).join('  '));
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+export function parseChordPro(rawSrc: string, id: string): Song {
+  const src = chordsOverLyricsToChordPro(rawSrc);
   const meta: Record<string, string> = {};
   const lines: SongLine[] = [];
   let pendingSection: string | undefined;
@@ -57,13 +100,14 @@ export function parseChordPro(src: string, id: string): Song {
     bpm: parseInt(meta.tempo ?? '80', 10) || 80,
     beatsPerBar: parseInt(beats, 10) || 4,
     strum: meta.strum ?? (beats === '3' ? 'waltz' : 'down8'),
-    genre: (['country', 'folk', 'practice'].includes(meta.genre) ? meta.genre : 'mine') as Song['genre'],
+    genre: (['country', 'modern', 'folk', 'practice'].includes(meta.genre) ? meta.genre : 'mine') as Song['genre'],
     note: meta.note ?? '',
+    youtube: meta.youtube ?? '',
     level: (Math.min(3, Math.max(1, parseInt(meta.level ?? '1', 10) || 1)) as 1 | 2 | 3),
     lines,
     steps,
     chords: [...new Set(steps.map(s => s.chord))],
-    source: src,
+    source: rawSrc,
   };
 }
 
@@ -275,6 +319,87 @@ There's a [G*2]better home a-waiting, in the [D*2]sky, Lord, in the [G*2]sky.`,
 [A*2]  [Bm*2]
 [A*2]  [Bm*2]
 [A*2]  [Bm*2]`,
+
+  // ---------------- Modern folk-country: Noah Kahan & Sam Barber ----------------
+  'stick-season': `{genre: modern}
+{title: Stick Season (chord chart)}
+{youtube: gLA6VyT4QOw}
+{artist: Noah Kahan}
+{tempo: 118}
+{level: 1}
+{strum: popular}
+{note: Capo on fret 2 to match the recording. One four-chord loop (G, D, Em, C) runs through the whole song. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [D]  [Em]  [C]
+[G]  [D]  [Em]  [C]
+{comment: Chorus}
+[G]  [D]  [Em]  [C]
+[G]  [D]  [Em]  [C]`,
+
+  'dial-drunk': `{genre: modern}
+{title: Dial Drunk (chord chart)}
+{artist: Noah Kahan}
+{tempo: 110}
+{level: 1}
+{strum: popular}
+{note: Capo on fret 1 to match the recording. The sheet music writes the first chord as C/G (a C with a G bass note); plain C works fine. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Intro}
+[C]  [G]  [Em*2]
+{comment: Verse & chorus}
+[C]  [G]  [Em]  [D]
+[C]  [G]  [Em]  [D]`,
+
+  'straight-narrow': `{genre: modern}
+{title: Straight and Narrow (chord chart)}
+{youtube: LL2yQ2hAOdg}
+{artist: Sam Barber}
+{tempo: 80}
+{level: 1}
+{strum: popular}
+{note: Capo on fret 3 to match the recording. The same Em, C, G, D loop repeats throughout. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Em]  [C]  [G]  [D]
+[Em]  [C]  [G]  [D]
+{comment: Chorus}
+[Em]  [C]  [G]  [D]
+[Em]  [C]  [G]  [D]`,
+
+  'satellite': `{genre: modern}
+{title: Satellite (chord chart)}
+{artist: Sam Barber}
+{tempo: 80}
+{level: 2}
+{strum: down8}
+{note: Capo on fret 1 to match the recording. The verse and chorus use the same four chords in a different order: good practice for chord changes. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [D]  [Em]  [D]  [C*2]
+[G]  [D]  [Em]  [D]  [C*2]
+{comment: Chorus}
+[Em]  [C]  [G]  [D]
+[Em]  [C]  [G]  [D]`,
+
+  'run': `{genre: modern}
+{title: Run (chord chart)}
+{artist: Sam Barber}
+{tempo: 80}
+{level: 1}
+{strum: popular}
+{note: Capo on fret 3 to match the recording. The recording uses D/F# (a D with an F# bass note) as a passing chord; plain D works fine while you learn. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Intro & verse}
+[G]  [D]  [Em]  [C]
+[G]  [D]  [Em]  [C]  [G*2]`,
+
+  'all-for-you': `{genre: modern}
+{title: All For You (chord chart)}
+{artist: Sam Barber}
+{tempo: 85}
+{level: 3}
+{strum: popular}
+{note: Capo on fret 4 to match the recording. Uses B minor (a barre chord), so it's a goal song. The recording uses A/C# (an A with a C# bass note); plain A works fine. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Main progression}
+[Bm]  [G]  [D]  [A]
+[Bm]  [G]  [D]  [A]
+[Bm]  [G]  [D]  [A]`,
 
   'blues-e': `{genre: practice}
 {title: 12-Bar Blues in E}
