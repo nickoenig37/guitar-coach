@@ -159,8 +159,51 @@ export const RIFFS: Riff[] = [
       ['Run on B♭', 'Bb2:.25 Bb2:.25 D4:.5 A3:.75 G#3:.5 G3:.5 F3:.5 D3:.25 F3:.25 G3:.25'],
     ],
   }),
+  parseRiff({
+    id: 'iron-man', title: 'Iron Man', artist: 'Black Sabbath', bpm: 76, beatsPerBar: 4, level: 1, youtube: '',
+    note: 'The heaviest riff ever, and it all lives on the A string: frets 2, 5, 7, 10 and 9. Slow and stompy. Transcribed from memory, so compare it with the recording. ' + NOTE_COPY,
+    parts: [
+      ['Riff', 'B2@5:2 D3@5:2 D3@5:1 E3@5:1 E3@5:2 G3@5:.5 F#3@5:.5 G3@5:.5 F#3@5:.5 G3@5:.5 F#3@5:.5 D3@5:1 D3@5:1 E3@5:1 E3@5:2'],
+      ['Riff again', 'B2@5:2 D3@5:2 D3@5:1 E3@5:1 E3@5:2 G3@5:.5 F#3@5:.5 G3@5:.5 F#3@5:.5 G3@5:.5 F#3@5:.5 D3@5:1 D3@5:1 E3@5:1 E3@5:2'],
+    ],
+  }),
+  parseRiff({
+    id: 'come-as-you-are', title: 'Come As You Are', artist: 'Nirvana', bpm: 120, beatsPerBar: 4, level: 1, youtube: '',
+    note: 'The murky grunge riff on the two thickest strings, mostly open and frets 1 and 2. (Kurt tuned down, so the record sounds lower.) Transcribed from memory, so compare it with the recording. ' + NOTE_COPY,
+    parts: [
+      ['Riff, part 1', 'E2@6:.5 E2@6:.5 F2@6:.5 F#2@6:.5 A2@5:.5 F#2@6:.5 A2@5:.5 F#2@6:.5'],
+      ['Riff, part 2', 'F#2@6:.5 F2@6:.5 E2@6:.5 B2@5:.5 E2@6:.5 E2@6:.5 B2@5:.5 F2@6:.5'],
+      ['Whole riff', 'E2@6:.5 E2@6:.5 F2@6:.5 F#2@6:.5 A2@5:.5 F#2@6:.5 A2@5:.5 F#2@6:.5 F#2@6:.5 F2@6:.5 E2@6:.5 B2@5:.5 E2@6:.5 E2@6:.5 B2@5:.5 F2@6:.5'],
+    ],
+  }),
+  parseRiff({
+    id: 'star-wars', title: 'Star Wars (Main Theme)', artist: 'John Williams', bpm: 100, beatsPerBar: 4, level: 2, youtube: '',
+    note: 'The fanfare! The quick three-note pickups are triplets: three notes squeezed into one beat. ' + NOTE_COPY,
+    parts: [
+      ['Fanfare', 'D3:.34 D3:.33 D3:.33 G3:2 D4:2'],
+      ['Answer', 'C4:.34 B3:.33 A3:.33 G4:2 D4:1 C4:.34 B3:.33 A3:.33 G4:2 D4:1'],
+      ['Ending', 'C4:.34 B3:.33 C4:.33 A3:3'],
+    ],
+  }),
+  parseRiff({
+    id: 'pirates', title: "He's a Pirate (Pirates of the Caribbean)", artist: 'Klaus Badelt & Hans Zimmer', bpm: 130, beatsPerBar: 3, level: 2, youtube: '',
+    note: 'The swashbuckling theme, mostly on the B and high e strings. Feel it in a rolling "ONE two three" pulse. Transcribed from memory, so compare it with the recording. ' + NOTE_COPY,
+    parts: [
+      ['Phrase 1', 'r:2 A3:.5 C4:.5 D4:1 D4:1 D4:.5 E4:.5 F4:1 F4:1 F4:.5 G4:.5 E4:1 E4:1 D4:.5 C4:.5 C4:.5 D4:1.5'],
+      ['Phrase 2', 'r:.5 A3:.5 C4:.5 D4:1 D4:1 D4:.5 E4:.5 F4:1 F4:1 F4:.5 G4:.5 E4:1 E4:1 D4:.5 C4:.5 D4:2.5'],
+    ],
+  }),
+  parseRiff({
+    id: 'jingle-bells', title: 'Jingle Bells', artist: 'James Lord Pierpont (1857)', bpm: 120, beatsPerBar: 4, level: 1, youtube: '',
+    note: 'Perfect for December! The chorus, on the top three strings. ' + NOTE_COPY,
+    parts: [
+      ['Jingle bells', 'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4'],
+      ['Oh what fun', 'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2'],
+      ['Jingle bells (again)', 'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4'],
+      ['…open sleigh!', 'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4'],
+    ],
+  }),
 ];
-
 
 // ---------------- Country picking lessons ----------------
 const HOLD = 'Hold the chord shape with your fretting hand the whole time; your picking hand does the work.';

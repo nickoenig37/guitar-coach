@@ -118,7 +118,8 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
     if (!best) return;
     if (best.check.kind === 'pitch') {
       const sp = listenerRef.current?.spectrum.current ?? null, m = best.check.midi;
-      best.pre = [notePower(sp, m), notePower(sp, m - 1), notePower(sp, m + 1)];
+      // (floored at about -70 dB, so "it was silent before" can't turn a tiny spill into a huge jump)
+      best.pre = [notePower(sp, m), notePower(sp, m - 1), notePower(sp, m + 1)].map(x => Math.max(x, 1e-7)) as [number, number, number];
     }
     best.state = 'hit';
     best.offset = adj - best.abs;
@@ -210,10 +211,11 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish }: Props) {
               const sp = listenerRef.current?.spectrum.current ?? null, m0 = n.check.midi;
               let jumped = false;
               if (n.pre) {
-                const now = notePower(sp, m0);
-                const jT = now / Math.max(n.pre[0], 1e-12);
-                const jN = Math.max(notePower(sp, m0 - 1) / Math.max(n.pre[1], 1e-12), notePower(sp, m0 + 1) / Math.max(n.pre[2], 1e-12));
-                jumped = now > 1e-7 && jT > 2 && jT > 2.5 * jN && !(import.meta.env.DEV && (window as unknown as { __noJump?: boolean }).__noJump);
+                const now = notePower(sp, m0), lo = notePower(sp, m0 - 1), hi = notePower(sp, m0 + 1);
+                const jT = now / n.pre[0];
+                const jN = Math.max(lo / n.pre[1], hi / n.pre[2]);
+                // ...and a note that's really sounding is louder at its own pitch than a half step either side
+                jumped = now > 1e-7 && now > Math.max(lo, hi) && jT > 2 && jT > 2.5 * jN && !(import.meta.env.DEV && (window as unknown as { __noJump?: boolean }).__noJump);
                 if (import.meta.env.DEV) n.jump = Math.max(n.jump ?? 0, Math.round(jT * 10) / 10 + Math.round(jN * 10) / 10000);
               }
               if (hz) {
