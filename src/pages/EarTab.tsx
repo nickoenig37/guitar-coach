@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { strumChord, getCtx } from '../audio/engine';
 import { getChord } from '../music/chords';
+import { updateProgress } from '../progress';
 
 interface Level { id: string; title: string; blurb: string; choices: string[]; answer?: (chord: string) => string }
 const LEVELS: Level[] = [
@@ -54,6 +55,7 @@ export function EarTab() {
       const b = { ...best, [lv.id]: streak };
       setBest(b);
       localStorage.setItem(BEST, JSON.stringify(b));
+      updateProgress(p => ({ ...p, earBest: Math.max(p.earBest ?? 0, streak) }));
     }
   };
   const pickLevel = (l: Level) => { setLv(l); setChord(null); setPicked(null); setScore({ right: 0, total: 0, streak: 0 }); };

@@ -24,6 +24,8 @@ export const STICKERS: Sticker[] = [
   { id: 'streak25', emoji: '⚡', title: 'On Fire', how: 'Hit a 25-note streak in the game', got: p => (p.bestStreak ?? 0) >= 25 },
   { id: 'streak100', emoji: '💯', title: 'Unstoppable', how: 'Hit a 100-note streak', got: p => (p.bestStreak ?? 0) >= 100 },
   { id: 'five-stars', emoji: '⭐', title: 'Five Stars', how: 'Get 5 stars in the game (95%+)', got: p => (p.fiveStars ?? 0) >= 1 },
+  { id: 'ears', emoji: '🎧', title: 'Golden Ears', how: 'Get a streak of 10 in the ear trainer', got: p => (p.earBest ?? 0) >= 10 },
+  { id: 'jam', emoji: '🥁', title: 'Jam Session', how: 'Jam along (Practice tab) for 2 minutes', got: p => (p.jams ?? 0) >= 1 },
   { id: 'switch', emoji: '🔁', title: 'Quick Hands', how: '30 chord changes in one minute', got: p => Object.values(p.drillBest).some(n => n >= 30) },
   { id: 'days3', emoji: '📅', title: '3-Day Streak', how: 'Practise 3 days in a row', got: p => streak(p.practiceDays) >= 3 },
   { id: 'days7', emoji: '🗓️', title: 'Week Warrior', how: 'Practise 7 days in a row', got: p => streak(p.practiceDays) >= 7 },

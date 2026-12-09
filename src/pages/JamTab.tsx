@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BeatClock, drum, drumStep, getCapo, getCtx, playNote, strumChord, tick } from '../audio/engine';
 import { CHORDS, chordMidiNotes, getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
+import { updateProgress } from '../progress';
 
 type Beat = 'rock' | 'country' | 'waltz' | 'click';
 const BEATS: { id: Beat; label: string; perBar: number }[] = [
@@ -42,6 +43,7 @@ export function JamTab() {
   const live = useRef(s);
   live.current = s;
   const taps = useRef<number[]>([]);
+  const startedAt = useRef(0);
   const perBar = BEATS.find(b => b.id === s.beat)!.perBar;
 
   useEffect(() => { localStorage.setItem(SAVE, JSON.stringify(s)); }, [s]);
@@ -87,9 +89,13 @@ export function JamTab() {
     });
     clock.current = c;
     c.start(0.15);
+    startedAt.current = performance.now();
     setPlaying(true);
   };
-  const stop = () => { clock.current?.stop(); clock.current = null; setPlaying(false); setPos({ beat: 0, chord: 0 }); };
+  const stop = () => {
+    clock.current?.stop(); clock.current = null; setPlaying(false); setPos({ beat: 0, chord: 0 });
+    if (performance.now() - startedAt.current >= 120_000) updateProgress(p => ({ ...p, jams: (p.jams ?? 0) + 1 }));
+  };
 
   const tap = () => {
     const now = performance.now();
