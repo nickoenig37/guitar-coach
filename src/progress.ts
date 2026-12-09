@@ -20,11 +20,16 @@ function load(): Progress {
   try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return empty; }
 }
 
+/** YYYY-MM-DD in the player's own time zone (so an evening session counts for today). */
+export function dayKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 let current = load();
 const listeners = new Set<(p: Progress) => void>();
 
 export function updateProgress(fn: (p: Progress) => Progress) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayKey();
   current = fn(current);
   if (!current.practiceDays.includes(today)) current = { ...current, practiceDays: [...current.practiceDays, today].slice(-400) };
   localStorage.setItem(KEY, JSON.stringify(current));
@@ -42,8 +47,8 @@ export function streak(days: string[]): number {
   const set = new Set(days);
   let n = 0;
   const d = new Date();
-  if (!set.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
-  while (set.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
+  if (!set.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  while (set.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
 

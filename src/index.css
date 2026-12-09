@@ -381,3 +381,12 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .jam-loop { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; }
 .jam-loop .chip.on { background: var(--accent); color: var(--ink); transform: scale(1.12); }
 .jam-edit { margin-top: 10px; }
+/* Practice calendar */
+.practice-cal { padding: 12px 14px; }
+.cal-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; max-width: 320px; margin: 0 auto; }
+.cal-dow { text-align: center; font-size: 0.7rem; color: var(--muted); font-weight: 700; }
+.cal-day { aspect-ratio: 1; border-radius: 6px; background: var(--panel2); border: 2px solid var(--ink); }
+.cal-day.on { background: var(--good); }
+.cal-day.today { outline: 3px solid var(--accent); outline-offset: 1px; }
+.cal-day.future { opacity: 0.3; }

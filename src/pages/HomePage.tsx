@@ -4,7 +4,7 @@ import { COUNTRY_PICKING, RIFFS } from '../music/riffs';
 import { STRUM_MAP } from '../music/strums';
 import { STICKERS } from '../stickers';
 import { PAIRS } from './PracticePage';
-import { LEARNED_AFTER, streak, useProgress } from '../progress';
+import { dayKey, LEARNED_AFTER, streak, useProgress } from '../progress';
 import { Mascot, SpeechBubble } from '../components/Mascot';
 
 export type Tab = 'home' | 'chords' | 'songs' | 'strum' | 'tuner' | 'practice';
@@ -70,6 +70,7 @@ export function HomePage({ go, openSong, openDrill, openStrum }: { go: (t: Tab) 
         <div><b>{learned}/{CHORDS.length}</b><span>chords learned</span></div>
         <div><b>{Object.values(p.songsPlayed).reduce((a, b) => a + b, 0)}</b><span>songs played</span></div>
       </div>
+      <PracticeCalendar days={p.practiceDays} />
 
       <h2>📅 Today's 10-minute workout</h2>
       <div className="card workout">
@@ -155,6 +156,31 @@ export function HomePage({ go, openSong, openDrill, openStrum }: { go: (t: Tab) 
       <details className="card"><summary>How much to practise</summary>
         <p>15–20 minutes every day beats 2 hours once a week. A good routine: tune (1 min), chord drill (5 min), strumming (5 min), a song (5–10 min).</p>
       </details>
+    </div>
+  );
+}
+
+/** The last 4 weeks as little boxes, filled in on days you practised. */
+function PracticeCalendar({ days }: { days: string[] }) {
+  const set = new Set(days);
+  const today = new Date();
+  const cells: { key: string; on: boolean; today: boolean; label: string }[] = [];
+  const start = new Date(today);
+  start.setDate(today.getDate() - 27 + (6 - (today.getDay() + 6) % 7)); // Monday-first grid ending on this week's Sunday
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const k = dayKey(d);
+    cells.push({ key: k, on: set.has(k), today: k === dayKey(today), label: d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) });
+  }
+  const thisWeek = cells.slice(21).filter(c => c.on).length;
+  return (
+    <div className="card practice-cal">
+      <div className="cal-head"><b>Practice days</b><span className="muted small">{thisWeek}/7 this week{thisWeek >= 5 ? ' 🔥' : ''}</span></div>
+      <div className="cal-grid">
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={'h' + i} className="cal-dow">{d}</span>)}
+        {cells.map(c => <span key={c.key} title={c.label} className={'cal-day' + (c.on ? ' on' : '') + (c.today ? ' today' : '') + (c.key > dayKey(today) ? ' future' : '')} />)}
+      </div>
     </div>
   );
 }

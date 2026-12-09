@@ -3,7 +3,7 @@ import { getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { BeatClock, cheer, drumStep, getCapo, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
 import { notePower, useListener } from '../audio/useListener';
-import { updateProgress } from '../progress';
+import { dayKey, updateProgress } from '../progress';
 import { matchesTarget, type ChordScore } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
 import { Mascot } from '../components/Mascot';
@@ -190,7 +190,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
       if (!historyId || practicingRef.current) return next;
       const runs = p.history?.[historyId] ?? [];
       setPrevRuns(runs);
-      return { ...next, history: { ...p.history, [historyId]: [...runs, { d: new Date().toISOString().slice(0, 10), a: r.accuracy }].slice(-30) } };
+      return { ...next, history: { ...p.history, [historyId]: [...runs, { d: dayKey(), a: r.accuracy }].slice(-30) } };
     });
     // Practising one part doesn't count towards passing the step
     if (judged && !practicingRef.current) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
