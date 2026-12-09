@@ -335,6 +335,65 @@ I [G*2]come from Alabama with my [D]banjo on my knee, I'm
 Oh, Su[C*2]sanna, oh [G]don't you cry for [D]me, for I
 [G*2]come from Alabama with my [D]banjo on my [G]knee.`,
 
+  'tom-dooley': `{genre: country}
+{title: Tom Dooley}
+{artist: Traditional (North Carolina, 1860s)}
+{tempo: 100}
+{level: 1}
+{strum: country}
+{note: Just two chords, G and D! An old Appalachian murder ballad that became a huge folk hit. Words included: it's traditional.}
+{comment: Chorus}
+Hang down your [G*2]head, Tom Dooley, hang down your head and [D*2]cry,
+hang down your [D*2]head, Tom Dooley, poor boy, you're bound to [G*2]die.
+{comment: Verse}
+I met her [G*2]on the mountain, and there I took her [D*2]life,
+met her [D*2]on the mountain, stabbed her with my [G*2]knife.
+{comment: Chorus}
+Hang down your [G*2]head, Tom Dooley, hang down your head and [D*2]cry,
+hang down your [D*2]head, Tom Dooley, poor boy, you're bound to [G*2]die.`,
+
+  'buffalo-gals': `{genre: country}
+{title: Buffalo Gals}
+{artist: Traditional (1844)}
+{tempo: 112}
+{level: 1}
+{strum: country}
+{note: A barn-dance song with G and D. Words included: it's public domain.}
+{comment: Verse}
+As [G]I was walking down the street, down the street, [D]down the street, a
+[G]handsome gal I chanced to meet, oh, [D]she was fair to [G]view.
+{comment: Chorus}
+[G]Buffalo gals, won't you come out tonight, [D]come out tonight, [G]come out tonight,
+[G]Buffalo gals, won't you come out tonight, and [D]dance by the light of the [G]moon.`,
+
+  'shenandoah': `{genre: country}
+{title: Shenandoah}
+{artist: Traditional river song}
+{tempo: 72}
+{level: 1}
+{strum: down8}
+{note: A slow, beautiful old river song with D, G and A. Let every chord ring. Words included: it's traditional.}
+{comment: Verse}
+Oh [D]Shenandoah, I [G]long to [D]see you, a[G]way, you rolling [D]river.
+Oh [D]Shenandoah, I [G]long to [D]see you, a[A]way, I'm bound a[G]way, 'cross the [D]wide Mis[A]sou[D]ri.
+{comment: Verse}
+Oh [D]Shenandoah, I [G]love your [D]daughter, a[G]way, you rolling [D]river.
+For [D]her I'd cross your [G]roaming [D]waters, a[A]way, I'm bound a[G]way, 'cross the [D]wide Mis[A]sou[D]ri.`,
+
+  'wayfaring-stranger': `{genre: country}
+{title: Wayfaring Stranger}
+{artist: Traditional (1800s)}
+{tempo: 76}
+{level: 3}
+{strum: down8}
+{note: A haunting minor-key folk song: Am, Dm, E, C and F (swap F for Fmaj7 if the barre is hard; the app accepts it). Words included: it's traditional.}
+{comment: Verse}
+I [Am]am a poor wayfaring [Dm]stranger, [Am]while traveling through this world of [E]woe,
+yet [Am]there's no sickness, toil or [Dm]danger in [Am]that bright [E]world to which I [Am]go.
+{comment: Chorus}
+I'm [F]going there to see my [C]father, I'm [F]going there no more to [E]roam,
+I'm [Am]only going over [Dm]Jordan, I'm [Am]only [E]going over [Am]home.`,
+
   'streets-laredo': `{genre: country}
 {title: The Streets of Laredo}
 {artist: Traditional cowboy ballad}
