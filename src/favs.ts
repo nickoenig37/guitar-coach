@@ -1,0 +1,19 @@
+// Favourite songs and riffs ("⭐ My favourites" at the top of the Songs tab), saved in this browser.
+import { useEffect, useState } from 'react';
+
+const KEY = 'gc.favs';
+const listeners = new Set<(f: string[]) => void>();
+function load(): string[] { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } }
+
+export function toggleFav(id: string) {
+  const cur = load();
+  const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+  localStorage.setItem(KEY, JSON.stringify(next));
+  listeners.forEach(l => l(next));
+}
+
+export function useFavs(): string[] {
+  const [f, setF] = useState(load);
+  useEffect(() => { listeners.add(setF); return () => { listeners.delete(setF); }; }, []);
+  return f;
+}

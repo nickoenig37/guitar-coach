@@ -160,7 +160,7 @@ details.card summary { font-weight: 700; cursor: pointer; }
 }
 .song-row:hover { transform: translateX(3px); }
 .song-row:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
-.song-row > div:first-child { flex: 1 1 200px; display: flex; flex-direction: column; }
+.song-row > div:first-of-type { flex: 1 1 200px; display: flex; flex-direction: column; }
 .song-row b { font-size: 1.08rem; }
 .riff-row { background: linear-gradient(135deg, #4a2390, #2d1a66); }
 .song-chords { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -170,7 +170,7 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .editor { width: 100%; min-height: 280px; background: var(--ink); color: var(--text); border: 3px solid var(--ink); border-radius: 16px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 0.95rem; }
 
 /* ---- song player ---- */
-.player-head { display: flex; justify-content: space-between; }
+.player-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tabs { display: flex; background: var(--ink); border-radius: 18px; padding: 4px; margin: 12px 0; gap: 4px; }
 .tabs button { flex: 1; background: none; border: 0; padding: 10px 6px; border-radius: 14px; font-weight: 700; color: var(--muted); }
 .tabs button.on { background: var(--accent); color: var(--ink); }
@@ -409,3 +409,7 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .capo-none { font-size: 2rem; font-weight: 800; color: var(--muted); padding: 20px; }
 .weak-part { margin: 10px auto; padding: 10px 12px; border-radius: 14px; background: var(--panel2); border: 3px solid var(--ink); display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .btn.btn-small { padding: 6px 12px; font-size: 0.9rem; }
+.fav-star { font-size: 1.5rem; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 4px; flex: 0 0 auto; }
+.fav-star.on { color: var(--accent); text-shadow: 0 2px 0 var(--ink); }
+.fav-star:hover { transform: scale(1.2); }
+.back-row .fav-star { margin-left: auto; font-size: 1.8rem; }

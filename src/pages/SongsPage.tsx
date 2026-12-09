@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useFavs } from '../favs';
+import { FavStar } from '../components/FavStar';
 import { BUILTIN_SONGS, deleteUserSong, loadUserSongs, parseChordPro, saveUserSong, type Song } from '../music/songs';
 import { getChord } from '../music/chords';
 import { STRUM_MAP } from '../music/strums';
@@ -23,6 +25,7 @@ export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'easy' | 'mine'>('all');
   const [prog] = useProgress();
+  const favs = useFavs();
   const knows = (c: string) => (prog.learned[getChord(c)?.name ?? c] ?? 0) >= 3;
   const q = query.trim().toLowerCase();
   const show = (title: string, artist: string, level: number, chords: string[]) =>
@@ -64,9 +67,21 @@ export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string
           <button className={filter === 'mine' ? 'on' : ''} onClick={() => setFilter('mine')} title="Only songs whose chords you've already learned in the Chord library">✅ Chords I know</button>
         </div>
       </div>
+      {favs.length > 0 && (() => {
+        const favSongs = all.filter(s => favs.includes(s.id) && show(s.title, s.artist, s.level, s.chords));
+        const favRiffs = [...RIFFS, ...COUNTRY_PICKING].filter(r => favs.includes(r.id) && show(r.title, r.artist, r.level, []));
+        if (!favSongs.length && !favRiffs.length) return null;
+        return (
+          <section>
+            <h2>⭐ My favourites</h2>
+            {favSongs.length > 0 && <div className="song-list">{favSongs.map(s => <SongRow key={s.id} s={s} open={setOpenId} fav />)}</div>}
+            {favRiffs.length > 0 && <RiffList title="" blurb="" riffs={favRiffs} open={setOpenId} favs={favs} />}
+          </section>
+        );
+      })()}
       {filter !== 'mine' && <RiffList title="🎸 Pick the notes: famous riffs & melodies"
         blurb="No chords: you pick one string at a time. The game has one lane per string, with the fret number on each gem."
-        riffs={RIFFS.filter(r => show(r.title, r.artist, r.level, []))} open={setOpenId} />}
+        riffs={RIFFS.filter(r => show(r.title, r.artist, r.level, []))} open={setOpenId} favs={favs} />}
       {(['hits', 'country', 'modern', 'folk', 'practice', 'mine'] as const).map(g => {
         const list = all.filter(s => s.genre === g && show(s.title, s.artist, s.level, s.chords));
         const picks = g === 'country' && filter !== 'mine' ? COUNTRY_PICKING.filter(r => show(r.title, r.artist, r.level, [])) : [];
@@ -76,22 +91,12 @@ export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string
       {list.length > 0 && <section>
       <h2>{GENRE_LABEL[g]}</h2>
       <div className="song-list">
-        {list.map(s => (
-          <button key={s.id} className="song-row" onClick={() => setOpenId(s.id)}>
-            <div>
-              <b>{s.title.replace(/\s*\(chord chart\)/i, '')}</b>
-              <span className="muted small">{s.artist}</span>
-            </div>
-            <div className="song-chords">{s.chords.map(c => <span key={c} className="chip">{c}</span>)}</div>
-            <span className="stars" title="Difficulty">{'●'.repeat(s.level)}{'○'.repeat(3 - s.level)}</span>
-            <StageBadge id={s.id} />
-          </button>
-        ))}
+        {list.map(s => <SongRow key={s.id} s={s} open={setOpenId} fav={favs.includes(s.id)} />)}
       </div>
       </section>}
       <RiffList title="🤠 Country picking lessons"
         blurb="Bass notes, bass walks and fingerpicking: the sounds that make it country. Same Rock Band-style game, one lane per string."
-        riffs={picks} open={setOpenId} />
+        riffs={picks} open={setOpenId} favs={favs} />
       </Fragment>
         );
       })}
@@ -105,15 +110,31 @@ export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string
 
 const GENRE_LABEL = { hits: '🔥 Country hits', country: '🤠 Country classics & cowboy songs', modern: '🎸 Sam Barber & Noah Kahan', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
 
-function RiffList({ title, blurb, riffs, open }: { title: string; blurb: string; riffs: Riff[]; open: (id: string) => void }) {
+function SongRow({ s, open, fav }: { s: Song; open: (id: string) => void; fav: boolean }) {
+  return (
+    <button className="song-row" onClick={() => open(s.id)}>
+      <FavStar id={s.id} on={fav} />
+      <div>
+        <b>{s.title.replace(/\s*\(chord chart\)/i, '')}</b>
+        <span className="muted small">{s.artist}</span>
+      </div>
+      <div className="song-chords">{s.chords.map(c => <span key={c} className="chip">{c}</span>)}</div>
+      <span className="stars" title="Difficulty">{'●'.repeat(s.level)}{'○'.repeat(3 - s.level)}</span>
+      <StageBadge id={s.id} />
+    </button>
+  );
+}
+
+function RiffList({ title, blurb, riffs, open, favs }: { title: string; blurb: string; riffs: Riff[]; open: (id: string) => void; favs: string[] }) {
   if (!riffs.length) return null;
   return (
     <section>
-      <h2>{title}</h2>
-      <p className="muted small">{blurb}</p>
+      {title && <h2>{title}</h2>}
+      {blurb && <p className="muted small">{blurb}</p>}
       <div className="song-list">
         {riffs.map(r => (
           <button key={r.id} className="song-row riff-row" onClick={() => open(r.id)}>
+            <FavStar id={r.id} on={favs.includes(r.id)} />
             <div>
               <b>{r.title}</b>
               <span className="muted small">{r.artist}</span>
@@ -173,6 +194,7 @@ type Mode = 'build' | 'game' | 'along' | 'wait';
 
 function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser }: { song: Song; onBack: () => void; onOpenChord: (n: string) => void; onEdit: () => void; isUser: boolean }) {
   const [mode, setMode] = useState<Mode>('build');
+  const favs = useFavs();
   const [density, setDensity] = useState<Density>('beat');
   const [gameSpeed, setGameSpeed] = useState(0.75);
   const [speed, setSpeed] = useState(0.75);
@@ -293,6 +315,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser }: { song: Song;
       <div className="player-head">
         <button className="back" onClick={() => { stop(); onBack(); }}>‹ Songs</button>
         <button className="back" onClick={onEdit}>{isUser ? '✎ Edit' : /chord chart/i.test(song.title) ? '✎ Add lyrics' : '✎ Make my own copy'}</button>
+        <FavStar id={song.id} on={favs.includes(song.id)} />
       </div>
       <h1>{song.title}</h1>
       <p className="muted small">{song.artist} · {song.beatsPerBar}/4 time · {song.bpm} BPM · strum: {pattern?.name ?? 'any'}</p>

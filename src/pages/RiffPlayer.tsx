@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { FavStar } from '../components/FavStar';
+import { useFavs } from '../favs';
 import type { Riff } from '../music/riffs';
 import { STRING_LABEL, STRING_COLORS } from '../music/riffs';
 import { getCtx, playNote } from '../audio/engine';
@@ -22,6 +24,7 @@ const STAGES = [
 
 export function RiffPlayer({ riff, onBack }: { riff: Riff; onBack: () => void }) {
   const [tab, setTab] = useState<Tab>('steps');
+  const favs = useFavs();
   const [speed, setSpeed] = useState(0.75);
   const [stage, setStage] = useState<number | null>(null);
   const [progress, update] = useProgress();
@@ -30,7 +33,10 @@ export function RiffPlayer({ riff, onBack }: { riff: Riff; onBack: () => void })
 
   return (
     <div className="page player">
-      <button className="back" onClick={onBack}>‹ Songs</button>
+      <div className="player-head">
+        <button className="back" onClick={onBack}>‹ Songs</button>
+        <FavStar id={riff.id} on={favs.includes(riff.id)} />
+      </div>
       <h1>{riff.title}</h1>
       <p className="muted small">{riff.artist} · {riff.bpm} BPM · single notes</p>
       <p className="tip small">{riff.note}</p>
