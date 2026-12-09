@@ -324,7 +324,7 @@ details.card summary { font-weight: 700; cursor: pointer; }
 
 /* ---- Song search ---- */
 .song-search { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0 2px; margin: 0 0 6px; }
-.song-search input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 11px 14px; border-radius: 16px; border: 3px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.song-search input, .capo-input input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 11px 14px; border-radius: 16px; border: 3px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
 .filter-tabs { margin: 10px 0 4px; }
 .filter-tabs button { font-size: 0.85rem; padding: 8px 4px; }
 
@@ -399,3 +399,11 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .ear-opt.wrong { background: var(--pink); color: #fff; }
 .ear-result .big { font-size: 1.3rem; font-weight: 800; margin: 6px 0; }
 .ear-result .btn { margin: 4px; }
+/* Capo calculator */
+.capo-calc { margin-top: 24px; }
+.capo-opt { border: 3px solid var(--ink); border-radius: 16px; padding: 10px; margin-top: 12px; background: var(--panel2); }
+.capo-opt.best { border-color: var(--accent); }
+.capo-opt-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+.capo-shapes { display: flex; flex-wrap: wrap; gap: 8px; }
+.capo-shape { display: flex; flex-direction: column; align-items: center; }
+.capo-none { font-size: 2rem; font-weight: 800; color: var(--muted); padding: 20px; }

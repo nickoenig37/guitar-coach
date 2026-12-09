@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CHORDS, STRING_NAMES, chordMidiNotes, getChord, type Chord } from '../music/chords';
+import { CapoCalc } from '../components/CapoCalc';
 import { ChordDiagram, FingerLegend, FINGER_NAMES } from '../components/ChordDiagram';
 import { getCtx, playNote, strumChord } from '../audio/engine';
 import { useHeld, useListener } from '../audio/useListener';
@@ -36,6 +37,7 @@ export function ChordsPage({ initial }: { initial?: string }) {
           </div>
         </section>
       ))}
+      <CapoCalc />
     </div>
   );
 }
