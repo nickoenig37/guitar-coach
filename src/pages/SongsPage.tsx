@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { BUILTIN_SONGS, deleteUserSong, loadUserSongs, parseChordPro, saveUserSong, type Song } from '../music/songs';
 import { getChord } from '../music/chords';
 import { STRUM_MAP } from '../music/strums';
@@ -7,7 +7,7 @@ import { BeatClock, click, getCtx, playSlot } from '../audio/engine';
 import { RhythmGame, DENSITY_LABEL, type Density } from './RhythmGame';
 import { SongBuildUp } from './SongBuildUp';
 import { RecordingPlayer } from '../components/RecordingPlayer';
-import { RIFFS, STRING_COLORS, STRING_LABEL } from '../music/riffs';
+import { COUNTRY_PICKING, RIFFS, STRING_COLORS, STRING_LABEL, type Riff } from '../music/riffs';
 import { RiffPlayer } from './RiffPlayer';
 import { Mascot, SpeechBubble } from '../components/Mascot';
 import { useHeld, useListener } from '../audio/useListener';
@@ -30,7 +30,7 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
     (filter !== 'easy' || level === 1) &&
     (filter !== 'mine' || chords.every(knows));
   const song = all.find(s => s.id === openId);
-  const riff = RIFFS.find(r => r.id === openId);
+  const riff = [...RIFFS, ...COUNTRY_PICKING].find(r => r.id === openId);
 
   if (editing) {
     return <SongEditor initial={editing} onDone={(saved) => {
@@ -64,28 +64,16 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
           <button className={filter === 'mine' ? 'on' : ''} onClick={() => setFilter('mine')} title="Only songs whose chords you've already learned in the Chord library">✅ Chords I know</button>
         </div>
       </div>
-      {filter !== 'mine' && RIFFS.some(r => show(r.title, r.artist, r.level, [])) && <section>
-        <h2>🎸 Pick the notes: famous riffs &amp; melodies</h2>
-        <p className="muted small">No chords: you pick one string at a time. The game has one lane per string, with the fret number on each gem.</p>
-        <div className="song-list">
-          {RIFFS.filter(r => show(r.title, r.artist, r.level, [])).map(r => (
-            <button key={r.id} className="song-row riff-row" onClick={() => setOpenId(r.id)}>
-              <div>
-                <b>{r.title}</b>
-                <span className="muted small">{r.artist}</span>
-              </div>
-              <div className="song-chords">{[...new Set(r.notes.map(n => n.string))].sort().map(s => <span key={s} className="chip string-chip" style={{ background: STRING_COLORS[s] }}>{STRING_LABEL[s]}</span>)}</div>
-              <span className="stars" title="Difficulty">{'●'.repeat(r.level)}{'○'.repeat(3 - r.level)}</span>
-              <StageBadge id={r.id} max={4} />
-            </button>
-          ))}
-        </div>
-      </section>}
+      {filter !== 'mine' && <RiffList title="🎸 Pick the notes: famous riffs & melodies"
+        blurb="No chords: you pick one string at a time. The game has one lane per string, with the fret number on each gem."
+        riffs={RIFFS.filter(r => show(r.title, r.artist, r.level, []))} open={setOpenId} />}
       {(['hits', 'country', 'modern', 'folk', 'practice', 'mine'] as const).map(g => {
         const list = all.filter(s => s.genre === g && show(s.title, s.artist, s.level, s.chords));
-        if (!list.length) return null;
+        const picks = g === 'country' && filter !== 'mine' ? COUNTRY_PICKING.filter(r => show(r.title, r.artist, r.level, [])) : [];
+        if (!list.length && !picks.length) return null;
         return (
-      <section key={g}>
+      <Fragment key={g}>
+      {list.length > 0 && <section>
       <h2>{GENRE_LABEL[g]}</h2>
       <div className="song-list">
         {list.map(s => (
@@ -100,7 +88,11 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
           </button>
         ))}
       </div>
-      </section>
+      </section>}
+      <RiffList title="🤠 Country picking lessons"
+        blurb="Bass notes, bass walks and fingerpicking: the sounds that make it country. Same Rock Band-style game, one lane per string."
+        riffs={picks} open={setOpenId} />
+      </Fragment>
         );
       })}
       {filter === 'mine' && !all.some(s => show(s.title, s.artist, s.level, s.chords)) && (
@@ -112,6 +104,29 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
 }
 
 const GENRE_LABEL = { hits: '🔥 Country hits', country: '🤠 Country classics & cowboy songs', modern: '🎸 Sam Barber & Noah Kahan', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
+
+function RiffList({ title, blurb, riffs, open }: { title: string; blurb: string; riffs: Riff[]; open: (id: string) => void }) {
+  if (!riffs.length) return null;
+  return (
+    <section>
+      <h2>{title}</h2>
+      <p className="muted small">{blurb}</p>
+      <div className="song-list">
+        {riffs.map(r => (
+          <button key={r.id} className="song-row riff-row" onClick={() => open(r.id)}>
+            <div>
+              <b>{r.title}</b>
+              <span className="muted small">{r.artist}</span>
+            </div>
+            <div className="song-chords">{[...new Set(r.notes.map(n => n.string))].sort((a, b) => b - a).map(s => <span key={s} className="chip string-chip" style={{ background: STRING_COLORS[s] }}>{STRING_LABEL[s]}</span>)}</div>
+            <span className="stars" title="Difficulty">{'●'.repeat(r.level)}{'○'.repeat(3 - r.level)}</span>
+            <StageBadge id={r.id} max={4} />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function StageBadge({ id, max = 6 }: { id: string; max?: number }) {
   const [p] = useProgress();

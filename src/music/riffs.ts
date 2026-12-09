@@ -22,6 +22,7 @@ export interface Riff {
   level: 1 | 2 | 3;
   note: string;
   youtube: string;
+  group?: 'country'; // country picking lessons get their own list
   sections: string[];
   notes: RiffNote[];
   totalBeats: number;
@@ -152,6 +153,53 @@ export const RIFFS: Riff[] = [
       ['Run on C', 'C3:.25 C3:.25 D4:.5 A3:.75 G#3:.5 G3:.5 F3:.5 D3:.25 F3:.25 G3:.25'],
       ['Run on B', 'B2:.25 B2:.25 D4:.5 A3:.75 G#3:.5 G3:.5 F3:.5 D3:.25 F3:.25 G3:.25'],
       ['Run on B♭', 'Bb2:.25 Bb2:.25 D4:.5 A3:.75 G#3:.5 G3:.5 F3:.5 D3:.25 F3:.25 G3:.25'],
+    ],
+  }),
+];
+
+
+// ---------------- Country picking lessons ----------------
+const HOLD = 'Hold the chord shape with your fretting hand the whole time; your picking hand does the work.';
+export const COUNTRY_PICKING: Riff[] = [
+  parseRiff({
+    id: 'alt-bass', group: 'country', title: 'Alternating Bass: G, C and D', artist: 'Country picking lesson 1', bpm: 90, beatsPerBar: 4, level: 1, youtube: '',
+    note: 'The heartbeat of country guitar: pick the root note of the chord, then another bass note, back and forth. G: 6th string then 4th. C: 5th then 4th. D: 4th then 5th. ' + HOLD,
+    parts: [
+      ['G', 'G2@6:1 D3@4:1 G2@6:1 D3@4:1 G2@6:1 D3@4:1 G2@6:1 D3@4:1'],
+      ['C', 'C3@5:1 E3@4:1 C3@5:1 E3@4:1 C3@5:1 E3@4:1 C3@5:1 E3@4:1'],
+      ['D', 'D3@4:1 A2@5:1 D3@4:1 A2@5:1 D3@4:1 A2@5:1 D3@4:1 A2@5:1'],
+      ['All three', 'G2@6:1 D3@4:1 G2@6:1 D3@4:1 C3@5:1 E3@4:1 C3@5:1 E3@4:1 D3@4:1 A2@5:1 D3@4:1 A2@5:1 G2@6:4'],
+    ],
+  }),
+  parseRiff({
+    id: 'bass-walks', group: 'country', title: 'Bass Walks', artist: 'Country picking lesson 2', bpm: 85, beatsPerBar: 4, level: 1, youtube: '',
+    note: 'A bass walk connects two chords by stepping through the notes in between, the classic Johnny Cash and Hank Williams sound. G up to C: G, A, B, C. C down to G: C, B, A, G. G down to Em: G, F#, E.',
+    parts: [
+      ['G walks up to C', 'G2@6:1 D3@4:1 G2@6:1 D3@4:1 G2@6:2 A2@5:1 B2@5:1 C3@5:1 E3@4:1 C3@5:1 E3@4:1'],
+      ['C walks down to G', 'C3@5:1 E3@4:1 C3@5:1 E3@4:1 C3@5:2 B2@5:1 A2@5:1 G2@6:1 D3@4:1 G2@6:1 D3@4:1'],
+      ['G walks down to Em', 'G2@6:1 D3@4:1 G2@6:1 D3@4:1 G2@6:2 F#2@6:1 r:1 E2@6:1 B2@5:1 E2@6:1 B2@5:1'],
+      ['Em walks back up to G', 'E2@6:1 B2@5:1 E2@6:1 B2@5:1 E2@6:2 F#2@6:2 G2@6:4'],
+    ],
+  }),
+  parseRiff({
+    id: 'boom-chick', group: 'country', title: 'Boom-Chick in E (Johnny Cash style)', artist: 'Country picking lesson 3', bpm: 100, beatsPerBar: 4, level: 2, youtube: '',
+    note: 'The "boom" is a bass note on beats 1 and 3. In the gaps, brush the thin strings for the "chick". The gems are the booms. E: low E then A string fret 2. A: A string then low E. B7: A string fret 2 then low E fret 2. This is the Folsom Prison Blues groove!',
+    parts: [
+      ['E', 'E2@6:1 r:1 B2@5:1 r:1 E2@6:1 r:1 B2@5:1 r:1 E2@6:1 r:1 B2@5:1 r:1 E2@6:1 r:1 B2@5:1 r:1'],
+      ['A', 'A2@5:1 r:1 E2@6:1 r:1 A2@5:1 r:1 E2@6:1 r:1'],
+      ['Back to E', 'E2@6:1 r:1 B2@5:1 r:1 E2@6:1 r:1 B2@5:1 r:1'],
+      ['B7 and home', 'B2@5:1 r:1 F#2@6:1 r:1 B2@5:1 r:1 F#2@6:1 r:1 E2@6:1 r:1 B2@5:1 r:1 E2@6:2 r:2'],
+    ],
+  }),
+  parseRiff({
+    id: 'travis', group: 'country', title: 'Travis Picking: G, C, D and Em', artist: 'Country picking lesson 4', bpm: 75, beatsPerBar: 4, level: 2, youtube: '',
+    note: 'Fingerpicking like Merle Travis and Chet Atkins: your thumb alternates between two bass strings on every beat, and your fingers pick the G and B strings in between. Slow it right down at first: it feels like patting your head and rubbing your tummy! ' + HOLD,
+    parts: [
+      ['G', 'G2@6:.5 B3@2:.5 D3@4:.5 G3@3:.5 G2@6:.5 B3@2:.5 D3@4:.5 G3@3:.5 G2@6:.5 B3@2:.5 D3@4:.5 G3@3:.5 G2@6:.5 B3@2:.5 D3@4:.5 G3@3:.5'],
+      ['C', 'C3@5:.5 C4@2:.5 E3@4:.5 G3@3:.5 C3@5:.5 C4@2:.5 E3@4:.5 G3@3:.5 C3@5:.5 C4@2:.5 E3@4:.5 G3@3:.5 C3@5:.5 C4@2:.5 E3@4:.5 G3@3:.5'],
+      ['D', 'D3@4:.5 D4@2:.5 A2@5:.5 A3@3:.5 D3@4:.5 D4@2:.5 A2@5:.5 A3@3:.5 D3@4:.5 D4@2:.5 A2@5:.5 A3@3:.5 D3@4:.5 D4@2:.5 A2@5:.5 A3@3:.5'],
+      ['Em', 'E2@6:.5 B3@2:.5 E3@4:.5 G3@3:.5 E2@6:.5 B3@2:.5 E3@4:.5 G3@3:.5 E2@6:.5 B3@2:.5 E3@4:.5 G3@3:.5 E2@6:.5 B3@2:.5 E3@4:.5 G3@3:.5'],
+      ['G, C, D, G', 'G2@6:.5 B3@2:.5 D3@4:.5 G3@3:.5 G2@6:.5 B3@2:.5 D3@4:.5 G3@3:.5 C3@5:.5 C4@2:.5 E3@4:.5 G3@3:.5 C3@5:.5 C4@2:.5 E3@4:.5 G3@3:.5 D3@4:.5 D4@2:.5 A2@5:.5 A3@3:.5 D3@4:.5 D4@2:.5 A2@5:.5 A3@3:.5 G2@6:2 B3@2:2'],
     ],
   }),
 ];
