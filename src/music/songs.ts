@@ -629,6 +629,62 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
 [C]  [G]  [D]  [Em]
 [C]  [G]  [D*2]`,
 
+  'bar-song': `{genre: hits}
+{title: A Bar Song (Tipsy) (chord chart)}
+{artist: Shaboozey}
+{tempo: 81}
+{level: 1}
+{strum: popular}
+{note: Capo on fret 2 to match the recording. One loop the whole way: Em, G, C, G, D. Good fun with friends. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Em]  [G]  [C]  [G]  [D]
+[Em]  [G]  [C]  [G]  [D]
+{comment: Chorus}
+[Em]  [G]  [C]  [G]  [D]
+[Em]  [G]  [C]  [G]  [D]`,
+
+  'had-some-help': `{genre: hits}
+{title: I Had Some Help (chord chart)}
+{artist: Post Malone & Morgan Wallen}
+{tempo: 128}
+{level: 3}
+{strum: popular}
+{note: No capo, key of C. One loop: F, C, Am, G. F is a barre chord; swap in Fmaj7 (on the Chords page) until your F is ready, and the app will still accept it. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[F]  [C]  [Am]  [G]
+[F]  [C]  [Am]  [G]
+{comment: Chorus}
+[F]  [C]  [Am]  [G]
+[F]  [C]  [Am]  [G]`,
+
+  'starting-over': `{genre: hits}
+{title: Starting Over (chord chart)}
+{artist: Chris Stapleton}
+{tempo: 104}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 3 to match the recording. G, Cadd9, D and Em: keep your ring finger on fret 3 of the B string for G and Cadd9. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [Cadd9]  [G]  [Cadd9]
+[G]  [Cadd9]  [D*2]
+{comment: Chorus}
+[Em]  [Cadd9]  [G]  [D]
+[Em]  [Cadd9]  [G]  [D]`,
+
+  'all-yourn': `{genre: hits}
+{title: All Your'n (chord chart)}
+{artist: Tyler Childers}
+{tempo: 74}
+{level: 2}
+{strum: down8}
+{note: Capo on fret 4 to match the recording. Uses G, Am and C shapes (the record also has a Bm, left out here to keep it beginner-friendly). Slow and soulful. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G*2]  [Am*2]  [C*2]  [G*2]
+[G*2]  [Am*2]  [C*2]  [G*2]
+{comment: Chorus}
+[C*2]  [G*2]  [Am*2]  [C*2]
+[C*2]  [G*2]  [Am]  [C]  [G*2]`,
+
   'cover-me-up': `{genre: hits}
 {title: Cover Me Up (chord chart)}
 {artist: Morgan Wallen (written by Jason Isbell)}
@@ -684,6 +740,67 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
 {comment: Chorus}
 [C*2]  [G*2]  [D*2]  [G*2]
 [C*2]  [G*2]  [D*2]  [G*2]`,
+
+  'jolene': `{genre: country}
+{title: Jolene (chord chart)}
+{artist: Dolly Parton}
+{tempo: 110}
+{level: 2}
+{strum: country}
+{note: Capo on fret 4 to match the record. Am, C and G with a dash of Em: the famous minor-key country song. Try picking the bass note on beat 1 and strumming the rest. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Chorus}
+[Am]  [C]  [G]  [Am]
+[G]  [Em]  [Am*2]
+{comment: Verse}
+[Am]  [C]  [G]  [Am]
+[G]  [Em]  [Am*2]
+[Am]  [C]  [G]  [Am]
+[G]  [Em]  [Am*2]`,
+
+  'shouldve-been-cowboy': `{genre: country}
+{title: Should've Been a Cowboy (chord chart)}
+{artist: Toby Keith}
+{tempo: 132}
+{level: 1}
+{strum: country2}
+{note: No capo, key of G. The whole song is basically one loop: G, D, C, D. Perfect for practising fast changes. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Intro}
+[G]  [D]  [C]  [D]
+{comment: Verse}
+[G]  [D]  [C]  [D]
+[G]  [D]  [C]  [D]
+{comment: Chorus}
+[G]  [D]  [C]  [D]
+[G]  [D]  [C]  [D]
+[G]  [D]  [C]  [G]`,
+
+  'the-gambler': `{genre: country}
+{title: The Gambler (chord chart)}
+{artist: Kenny Rogers}
+{tempo: 86}
+{level: 1}
+{strum: country2}
+{note: Played here in D with D, G and A; put a capo on fret 1 to match the record (it also steps up half a step near the end). A storytelling classic with only three chords. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[D*2]  [G*2]  [D*2]  [A*2]
+[D*2]  [G*2]  [D]  [A]  [D*2]
+{comment: Chorus}
+[D*2]  [G*2]  [D*2]  [A*2]
+[D*2]  [G*2]  [D]  [A]  [D*2]`,
+
+  'fishin-dark': `{genre: country}
+{title: Fishin' in the Dark (chord chart)}
+{artist: Nitty Gritty Dirt Band}
+{tempo: 124}
+{level: 1}
+{strum: popular}
+{note: No capo, key of D: D, G, A and a little Em. The band plays it in drop D (see the Tuner page) for an extra-deep low string, but standard tuning works fine. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[D]  [G]  [D]  [A]
+[D]  [G]  [A]  [D]
+{comment: Chorus}
+[G]  [D]  [Em]  [A]
+[G]  [D]  [A]  [D]`,
 
   // ---------------- Modern folk-country: Noah Kahan & Sam Barber ----------------
   'stick-season': `{genre: modern}
