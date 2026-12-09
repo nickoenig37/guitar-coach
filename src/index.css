@@ -413,3 +413,11 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .fav-star.on { color: var(--accent); text-shadow: 0 2px 0 var(--ink); }
 .fav-star:hover { transform: scale(1.2); }
 .back-row .fav-star { margin-left: auto; font-size: 1.8rem; }
+/* Fretboard notes trainer */
+.fretboard { width: 100%; height: auto; display: block; margin: 8px 0; }
+.note-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; margin: 10px 0; }
+.note-choices .ear-opt { font-size: 1.05rem; padding: 12px 4px; }
+.center-text { text-align: center; }
+.big-note { font-size: 1.3rem; }
+.hl { color: var(--accent); }
+.tip-card { margin-top: 12px; font-size: 0.95rem; }
