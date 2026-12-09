@@ -335,6 +335,24 @@ I [G*2]come from Alabama with my [D]banjo on my knee, I'm
 Oh, Su[C*2]sanna, oh [G]don't you cry for [D]me, for I
 [G*2]come from Alabama with my [D]banjo on my [G]knee.`,
 
+  'take-it-easy': `{genre: country}
+{title: Take It Easy (chord chart)}
+{artist: Eagles}
+{tempo: 138}
+{level: 2}
+{strum: popular}
+{note: No capo, key of G: G, C, D, Em and Am. The country-rock classic; the record has a few fancier chords, simplified here. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G*2]  [D]  [C]
+[G*2]  [C]  [G]
+[G*2]  [D]  [C]
+[G*2]  [C]  [G]
+{comment: Chorus}
+[Em]  [C]  [G*2]
+[Am]  [C]  [Em*2]
+[C]  [G]  [C]  [G]
+[C]  [D]  [G*2]`,
+
   'tom-dooley': `{genre: country}
 {title: Tom Dooley}
 {artist: Traditional (North Carolina, 1860s)}
@@ -799,6 +817,34 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
 {comment: Chorus}
 [F]  [G]  [C]  [Am]
 [F]  [G]  [C*2]`,
+
+  'cruise': `{genre: hits}
+{title: Cruise (chord chart)}
+{artist: Florida Georgia Line}
+{tempo: 126}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 3 to match the recording. The same four chords the whole way: G, D, Em7, C. Windows-down summer song. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [D]  [Em7]  [C]
+[G]  [D]  [Em7]  [C]
+{comment: Chorus}
+[G]  [D]  [Em7]  [C]
+[G]  [D]  [Em7]  [C]`,
+
+  'die-happy-man': `{genre: hits}
+{title: Die a Happy Man (chord chart)}
+{artist: Thomas Rhett}
+{tempo: 70}
+{level: 3}
+{strum: down8}
+{note: No capo, key of D: D, Bm, G, plus Em and A. Bm is a barre chord, so this is a goal song (or play Bm as just the top four strings: x-x-4-4-3-2). A slow wedding-dance favourite. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[D]  [Bm]  [G]  [D]
+[D]  [Bm]  [G]  [D]
+{comment: Chorus}
+[G]  [A]  [D]  [Bm]
+[G]  [A]  [D*2]`,
 
   'cover-me-up': `{genre: hits}
 {title: Cover Me Up (chord chart)}
