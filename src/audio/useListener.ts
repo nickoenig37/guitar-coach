@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useWakeLock } from '../useWakeLock';
 import { getCapo, getCtx, openMic, type MicHandle } from './engine';
 import { computeChroma, detectPitch, scoreChords, type ChordScore } from './detect';
 
@@ -17,6 +18,7 @@ const EMPTY: ListenState = { level: 0, chroma: new Array(12).fill(0), scores: []
  */
 export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOnset?: (time: number) => void) {
   const [listening, setListening] = useState(false);
+  useWakeLock(listening); // keep the screen on while the mic is listening
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<ListenState>(EMPTY);
   const micRef = useRef<MicHandle | null>(null);

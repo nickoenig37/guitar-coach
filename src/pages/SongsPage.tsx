@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useWakeLock } from '../useWakeLock';
 import { useFavs } from '../favs';
 import { FavStar } from '../components/FavStar';
 import { BUILTIN_SONGS, deleteUserSong, EASY_SWAPS, easySwap, loadUserSongs, parseChordPro, saveUserSong, type Song } from '../music/songs';
@@ -295,6 +296,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
 
   // ---- Wait-for-me mode: the mic listens and moves on when you play the right chord ----
   const listener = useListener('chord');
+  useWakeLock(playing);
   const target = song.steps[step]?.chord;
   // chords the app has no shape for can't be checked, so they pass automatically
   const correct = mode === 'wait' && listener.listening && !!target && (!getChord(target) || matchesTarget(listener.scores, target));

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useWakeLock } from '../useWakeLock';
 import { getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { BeatClock, cheer, drumStep, getCapo, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
@@ -94,6 +95,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
   const beat = 60 / chart.bpm;
   const pluck = chart.mode === 'pluck';
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready');
+  useWakeLock(phase === 'playing');
   const [useMic, setUseMic] = useState(true);
   const [demo, setDemo] = useState(false);
   const [drums, setDrums] = useState<boolean | null>(null); // null = automatic: on when the mic is off

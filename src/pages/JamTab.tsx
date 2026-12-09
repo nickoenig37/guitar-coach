@@ -1,6 +1,7 @@
 // Jam along: a metronome / backing band. Pick a tempo, a beat and a chord loop; the app plays drums
 // (and optionally bass and chords) while showing which chord is coming next.
 import { useEffect, useRef, useState } from 'react';
+import { useWakeLock } from '../useWakeLock';
 import { BeatClock, drum, drumStep, getCapo, getCtx, playNote, strumChord, tick } from '../audio/engine';
 import { CHORDS, chordMidiNotes, getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
@@ -37,6 +38,7 @@ function trainStep(sixteenth: number, when: number, vol: number) {
 export function JamTab() {
   const [s, setS] = useState<Saved>(load);
   const [playing, setPlaying] = useState(false);
+  useWakeLock(playing);
   const [pos, setPos] = useState({ beat: 0, chord: 0 });
   const [editing, setEditing] = useState(false);
   const clock = useRef<BeatClock | null>(null);
