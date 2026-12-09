@@ -1,5 +1,6 @@
 import { CHORDS } from '../music/chords';
 import { LEARNED_AFTER, streak, useProgress } from '../progress';
+import { Mascot, SpeechBubble } from '../components/Mascot';
 
 export type Tab = 'home' | 'chords' | 'songs' | 'strum' | 'tuner' | 'practice';
 
@@ -15,6 +16,8 @@ const PATH: { title: string; body: string; tab: Tab; done?: (p: ReturnType<typeo
   { title: 'The Four-Chord Progression', body: 'G, D, Em, C: the backbone of pop music.', tab: 'songs', done: p => (p.songsPlayed['four-chord'] ?? 0) > 0 },
   { title: 'Your first country song', body: 'Red River Valley, step by step: learn the chords, then beat the rhythm game.', tab: 'songs',
     done: p => (p.songStages['red-river'] ?? 0) >= 3 },
+  { title: 'Your first riff: Seven Nation Army', body: 'One string, seven notes, a stadium-sized sound. Play it in the Rock Band-style game!', tab: 'songs',
+    done: p => (p.songStages['seven-nation'] ?? 0) >= 2 },
   { title: 'Country boom-chick strum', body: 'Bass note, strum, bass note, strum: the sound of Johnny Cash.', tab: 'strum' },
   { title: 'Amazing Grace', body: 'A real song in 3/4 time with the waltz strum.', tab: 'songs', done: p => (p.songsPlayed['amazing-grace'] ?? 0) > 0 },
 ];
@@ -26,6 +29,12 @@ export function HomePage({ go }: { go: (t: Tab) => void }) {
   return (
     <div className="page">
       <h1>🎸 Guitar Coach</h1>
+      <div className="hero">
+        <Mascot mood="happy" size={86} />
+        <SpeechBubble>
+          {firstOpen >= 0 ? <>Hey rockstar! Next up: <b>{PATH[firstOpen].title}</b>. Tap it below and let's go! 🤘</> : <>You finished the whole path! Go rock out in the Songs tab. 🤘</>}
+        </SpeechBubble>
+      </div>
       <div className="stats">
         <div><b>{streak(p.practiceDays)}</b><span>day streak</span></div>
         <div><b>{learned}/{CHORDS.length}</b><span>chords learned</span></div>

@@ -191,45 +191,115 @@ export async function openMic(fftSize = 8192, onOnset?: (time: number, energy: n
 
 // ---- Strum (onset) detector: runs on the audio thread for precise timing ----
 const ONSET_WORKLET = `
+// Two detectors share one refractory period:
+//  1. energy jump (a strum or pick after quiet or ringing strings)
+//  2. spectral flux: the sound's frequency content changes (a new note at the same loudness)
+const N = 1024, HOP = 256;
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const ar = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci;
+        const ai = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+        re[i + k + len / 2] = re[i + k] - ar; im[i + k + len / 2] = im[i + k] - ai;
+        re[i + k] += ar; im[i + k] += ai;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
 class OnsetDetector extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.hist = []; this.acc = 0; this.n = 0; this.last = -1; this.sens = 1;
+    // fixed-size ring buffers: no memory is allocated while audio runs (that would cause glitches)
+    this.hE = new Float64Array(48); this.hT = new Float64Array(48); this.hN = 0; this.hPos = 0;
+    this.acc = 0; this.n = 0; this.last = -1; this.sens = 1;
+    this.buf = new Float32Array(N); this.pos = 0; this.sinceHop = 0;
+    this.win = new Float32Array(N); for (let i = 0; i < N; i++) this.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+    this.re = new Float32Array(N); this.im = new Float32Array(N);
+    this.L = [new Float32Array(N / 2), new Float32Array(N / 2), new Float32Array(N / 2)]; this.lIdx = 0; this.frames = 0;
+    this.fH = new Float64Array(40); this.fN = 0; this.fPos = 0; this.lastE = 0;
+    const w0 = 2 * Math.PI * 1500 / sampleRate, al = Math.sin(w0) / (2 * 0.707), c = Math.cos(w0), a0 = 1 + al;
+    this.lp = { b0: (1 - c) / 2 / a0, b1: (1 - c) / a0, b2: (1 - c) / 2 / a0, a1: -2 * c / a0, a2: (1 - al) / a0 };
+    this.z = new Float64Array(8); // filter state: two stages × (x1, x2, y1, y2)
     this.port.onmessage = (e) => { if (e.data && e.data.sens) this.sens = e.data.sens; };
+  }
+  lowpass(x) {
+    const f = this.lp, z = this.z;
+    for (let st = 0; st < 2; st++) {
+      const o = st * 4;
+      const y = f.b0 * x + f.b1 * z[o] + f.b2 * z[o + 1] - f.a1 * z[o + 2] - f.a2 * z[o + 3];
+      z[o + 1] = z[o]; z[o] = x; z[o + 3] = z[o + 2]; z[o + 2] = y;
+      x = y;
+    }
+    return x;
   }
   process(inputs) {
     const ch = inputs[0] && inputs[0][0];
     if (!ch) return true;
     for (let i = 0; i < ch.length; i++) {
-      this.acc += ch[i] * ch[i];
-      if (++this.n === 128) {
-        this.block(this.acc / 128, (currentFrame + i) / sampleRate);
-        this.acc = 0; this.n = 0;
-      }
+      const x = ch[i];
+      const lx = this.lowpass(x); // the energy detector only looks at the guitar's main range
+      this.acc += lx * lx;
+      this.buf[this.pos] = x; this.pos = (this.pos + 1) % N;
+      if (++this.n === 128) { this.block(this.acc / 128, (currentFrame + i) / sampleRate); this.acc = 0; this.n = 0; }
+      if (++this.sinceHop === HOP) { this.sinceHop = 0; this.spectral((currentFrame + i) / sampleRate); }
     }
     return true;
   }
+  fire(t, kind) {
+    if (t - this.last < 0.09) return;
+    this.last = t;
+    this.port.postMessage({ t, kind });
+  }
   block(e, t) {
-    // e = energy of a 128-sample block. Blocks are shorter than one vibration of a low string,
-    // so we smooth over ~8 blocks (~21 ms) before comparing.
-    const h = this.hist;
-    h.push({ e, t }); if (h.length > 48) h.shift();
-    const n = h.length;
-    if (n < 40) return;
+    // ring of the last 48 block energies; index k counts back from the newest (0 = newest)
+    this.hE[this.hPos] = e; this.hT[this.hPos] = t; this.hPos = (this.hPos + 1) % 48; if (this.hN < 48) this.hN++;
+    if (this.hN < 40) return;
+    const at = (k) => (this.hPos - 1 - k + 96) % 48;
     let short = 0;
-    for (let k = n - 8; k < n; k++) short += h[k].e;
+    for (let k = 0; k < 8; k++) short += this.hE[at(k)];
     short /= 8;
+    this.lastE = short;
     let ref = 0;
-    for (let k = n - 40; k < n - 12; k++) ref += h[k].e;
+    for (let k = 12; k < 40; k++) ref += this.hE[at(k)];
     ref /= 28;
     const minEnergy = 1.5e-5 / this.sens;
-    if (short > minEnergy && short > ref * 1.7 && t - this.last > 0.12) {
-      // date the strum from the first block in the window that jumped up
-      let start = h[n - 1].t;
-      for (let k = n - 8; k < n; k++) { if (h[k].e > ref * 1.7 && h[k].e > minEnergy) { start = h[k].t; break; } }
-      this.last = t;
-      this.port.postMessage({ t: start - 128 / sampleRate, e: short });
+    if (short > minEnergy && short > ref * 1.7) {
+      let start = t;
+      for (let k = 7; k >= 0; k--) { const j = at(k); if (this.hE[j] > ref * 1.7 && this.hE[j] > minEnergy) { start = this.hT[j]; break; } }
+      this.fire(start - 128 / sampleRate, 'energy');
     }
+  }
+  spectral(t) {
+    const re = this.re, im = this.im;
+    for (let i = 0; i < N; i++) { re[i] = this.buf[(this.pos + i) % N] * this.win[i]; im[i] = 0; }
+    fft(re, im);
+    const binHz = sampleRate / N;
+    const hi = Math.min(N / 2, Math.ceil(7000 / binHz));
+    const tickLo = Math.floor(3100 / binHz), tickHi = Math.ceil(4500 / binHz); // the game's metronome tick lives here
+    const L = this.L[this.lIdx];
+    const prev = this.L[(this.lIdx + 1) % 3]; // the frame 2 hops back (~10 ms)
+    for (let k = 2; k < hi; k++) L[k] = Math.log(1 + 200 * Math.sqrt(re[k] * re[k] + im[k] * im[k]) / N);
+    this.lIdx = (this.lIdx + 1) % 3;
+    if (++this.frames < 3) return;
+    let flux = 0;
+    for (let k = 2; k < hi; k++) { if (k >= tickLo && k <= tickHi) continue; const d = L[k] - prev[k]; if (d > 0) flux += d; }
+    let mean = 0;
+    for (let k = 0; k < this.fN; k++) mean += this.fH[k];
+    mean = this.fN ? mean / this.fN : flux;
+    this.fH[this.fPos] = flux; this.fPos = (this.fPos + 1) % 40; if (this.fN < 40) this.fN++;
+    const minEnergy = 1.5e-5 / this.sens;
+    if (this.fN >= 20 && this.lastE > minEnergy && flux > mean * 2.2 + 0.4) this.fire(t - (N * 0.6) / sampleRate, 'flux');
   }
 }
 registerProcessor('onset-detector', OnsetDetector);
@@ -244,18 +314,15 @@ async function attachOnsetDetector(src: AudioNode, onOnset: (time: number, energ
     workletReady = ac.audioWorklet.addModule(url);
   }
   await workletReady;
-  // Keep only the guitar's main range, so metronome ticks and hiss don't count as strums
-  const lp = ac.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = 1500;
+  // Remove low rumble; the detector itself handles the rest (and ignores the metronome tick's frequencies)
   const hp = ac.createBiquadFilter();
   hp.type = 'highpass';
   hp.frequency.value = 70;
   const node = new AudioWorkletNode(ac, 'onset-detector');
   const sink = ac.createGain();
   sink.gain.value = 0;
-  src.connect(hp).connect(lp).connect(node).connect(sink).connect(ac.destination);
-  node.port.onmessage = (e: MessageEvent<{ t: number; e: number }>) => onOnset(e.data.t, e.data.e);
+  src.connect(hp).connect(node).connect(sink).connect(ac.destination);
+  node.port.onmessage = (e: MessageEvent<{ t: number; kind: string }>) => onOnset(e.data.t, e.data.kind === 'flux' ? 1 : 0);
   return () => { node.port.onmessage = null; src.disconnect(hp); node.disconnect(); };
 }
 

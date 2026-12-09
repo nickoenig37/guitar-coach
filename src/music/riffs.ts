@@ -1,0 +1,160 @@
+// Single-note songs: famous riffs and melodies you play by picking one string at a time.
+// Notes are written as  NOTE[@string]:beats  e.g. "E3@5:1.5" = E3 on the 5th (A) string for 1.5 beats.
+// Without @string, the app picks the easiest spot (frets 0–4 near the nut). "r:1" is a 1-beat rest.
+// Strings are numbered like guitarists do: 1 = thin high e … 6 = thick low E.
+
+import { OPEN_MIDI } from './chords';
+
+export interface RiffNote {
+  midi: number;
+  string: number; // 1..6
+  fret: number;
+  beat: number; // start, in beats from the beginning
+  beats: number; // length
+  section: number;
+}
+export interface Riff {
+  id: string;
+  title: string;
+  artist: string;
+  bpm: number;
+  beatsPerBar: number;
+  level: 1 | 2 | 3;
+  note: string;
+  youtube: string;
+  sections: string[];
+  notes: RiffNote[];
+  totalBeats: number;
+}
+
+const NOTE_INDEX: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+export function noteToMidi(name: string): number {
+  const m = name.match(/^([A-G])([#b]?)(-?\d)$/);
+  if (!m) throw new Error('Bad note ' + name);
+  return 12 * (parseInt(m[3], 10) + 1) + NOTE_INDEX[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+}
+
+/** string number (1 = high e) → MIDI note of the open string */
+export const openMidiOf = (s: number) => OPEN_MIDI[6 - s];
+
+/** Easiest place to play a note: the highest string where it sits in frets 0–4; otherwise the lowest fret available. */
+export function placeNote(midi: number): { string: number; fret: number } {
+  for (let s = 1; s <= 6; s++) {
+    const f = midi - openMidiOf(s);
+    if (f >= 0 && f <= 4) return { string: s, fret: f };
+  }
+  let best = { string: 6, fret: 99 };
+  for (let s = 1; s <= 6; s++) {
+    const f = midi - openMidiOf(s);
+    if (f >= 0 && f < best.fret) best = { string: s, fret: f };
+  }
+  return best;
+}
+
+function parseRiff(def: Omit<Riff, 'notes' | 'sections' | 'totalBeats'> & { parts: [string, string][] }): Riff {
+  const notes: RiffNote[] = [];
+  let beat = 0;
+  def.parts.forEach(([, body], si) => {
+    for (const tok of body.trim().split(/\s+/)) {
+      if (!tok || tok === '|') continue;
+      const [what, len] = tok.split(':');
+      const beats = parseFloat(len);
+      if (what !== 'r') {
+        const [name, str] = what.split('@');
+        const midi = noteToMidi(name);
+        const pos = str ? { string: +str, fret: midi - openMidiOf(+str) } : placeNote(midi);
+        notes.push({ midi, ...pos, beat, beats, section: si });
+      }
+      beat += beats;
+    }
+  });
+  const { parts, ...rest } = def;
+  return { ...rest, sections: parts.map(p => p[0]), notes, totalBeats: beat };
+}
+
+const NOTE_COPY = 'Single notes: pick one string at a time. Tab shows the string and fret for each note.';
+
+export const RIFFS: Riff[] = [
+  parseRiff({
+    id: 'seven-nation', title: 'Seven Nation Army', artist: 'The White Stripes', bpm: 112, beatsPerBar: 4, level: 1, youtube: '',
+    note: 'The stadium chant! The whole riff is on one string, the A string (5th): frets 7-7-10-7-5-3-2.',
+    parts: [
+      ['Main riff', 'E3@5:1.5 E3@5:.5 G3@5:.75 E3@5:.75 D3@5:.5 C3@5:2 B2@5:2'],
+      ['Riff (ending 2)', 'E3@5:1.5 E3@5:.5 G3@5:.75 E3@5:.75 D3@5:.5 C3@5:1 D3@5:1 C3@5:1 B2@5:1'],
+      ['Main riff', 'E3@5:1.5 E3@5:.5 G3@5:.75 E3@5:.75 D3@5:.5 C3@5:2 B2@5:2'],
+      ['Riff (ending 2)', 'E3@5:1.5 E3@5:.5 G3@5:.75 E3@5:.75 D3@5:.5 C3@5:1 D3@5:1 C3@5:1 B2@5:1'],
+    ],
+  }),
+  parseRiff({
+    id: 'smoke-water', title: 'Smoke on the Water', artist: 'Deep Purple', bpm: 112, beatsPerBar: 4, level: 1, youtube: '',
+    note: 'The most famous beginner riff ever. All on the G string (3rd): frets 0-3-5, 0-3-6-5, 0-3-5, 3-0.',
+    parts: [
+      ['Riff', 'G3@3:1 Bb3@3:1 C4@3:2 G3@3:1 Bb3@3:1 Db4@3:.5 C4@3:1.5 G3@3:1 Bb3@3:1 C4@3:2 Bb3@3:1 G3@3:3'],
+      ['Riff again', 'G3@3:1 Bb3@3:1 C4@3:2 G3@3:1 Bb3@3:1 Db4@3:.5 C4@3:1.5 G3@3:1 Bb3@3:1 C4@3:2 Bb3@3:1 G3@3:3'],
+    ],
+  }),
+  parseRiff({
+    id: 'ode-joy', title: 'Ode to Joy', artist: 'Beethoven', bpm: 100, beatsPerBar: 4, level: 1, youtube: '',
+    note: 'A perfect first melody: steady quarter notes on the B and high e strings. ' + NOTE_COPY,
+    parts: [
+      ['Phrase 1', 'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:.5 D4:2'],
+      ['Phrase 2', 'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:.5 C4:2'],
+    ],
+  }),
+  parseRiff({
+    id: 'happy-birthday', title: 'Happy Birthday', artist: 'Traditional', bpm: 100, beatsPerBar: 3, level: 1, youtube: '',
+    note: 'Learn this one and you can play it at every party. ' + NOTE_COPY,
+    parts: [
+      ['Happy birthday to you ×2', 'r:2 G3:.75 G3:.25 A3:1 G3:1 C4:1 B3:2 G3:.75 G3:.25 A3:1 G3:1 D4:1 C4:2'],
+      ['Happy birthday dear…', 'G3:.75 G3:.25 G4:1 E4:1 C4:1 B3:1 A3:1 F4:.75 F4:.25 E4:1 C4:1 D4:1 C4:3'],
+    ],
+  }),
+  parseRiff({
+    id: 'mario', title: 'Super Mario Bros. Theme', artist: 'Koji Kondo (Nintendo)', bpm: 100, beatsPerBar: 4, level: 2, youtube: '',
+    note: 'The famous opening, then the start of the main tune. Bouncy and short. ' + NOTE_COPY,
+    parts: [
+      ['Intro', 'E4:.5 E4:.5 r:.5 E4:.5 r:.5 C4:.5 E4:.5 r:.5 G4:.5 r:1.5 G3:.5 r:1.5'],
+      ['Main tune', 'C4:1.5 G3:1.5 E3:1 A3:1 B3:1 Bb3:.5 A3:1.5 G3:.66 E4:.67 G4:.67 A4:1 F4:.5 G4:.5 r:.5 E4:1 C4:.5 D4:.5 B3:1.5'],
+    ],
+  }),
+  parseRiff({
+    id: 'tetris', title: 'Tetris Theme (Korobeiniki)', artist: 'Traditional Russian folk song', bpm: 110, beatsPerBar: 4, level: 2, youtube: '',
+    note: 'The Tetris music! Mostly on the B and high e strings. ' + NOTE_COPY,
+    parts: [
+      ['Part A', 'E4:1 B3:.5 C4:.5 D4:1 C4:.5 B3:.5 A3:1 A3:.5 C4:.5 E4:1 D4:.5 C4:.5 B3:1.5 C4:.5 D4:1 E4:1 C4:1 A3:1 A3:2'],
+      ['Part B', 'r:.5 D4:1 F4:.5 A4:1 G4:.5 F4:.5 E4:1.5 C4:.5 E4:1 D4:.5 C4:.5 B3:1 B3:.5 C4:.5 D4:1 E4:1 C4:1 A3:1 A3:2'],
+    ],
+  }),
+  parseRiff({
+    id: 'got', title: 'Game of Thrones Theme', artist: 'Ramin Djawadi', bpm: 150, beatsPerBar: 3, level: 2, youtube: '',
+    note: 'The famous opening pattern, in a waltz-like 3 beats per bar. Watch for the change from E♭ (D string fret 1) to E (D string fret 2). ' + NOTE_COPY,
+    parts: [
+      ['Minor', 'G3:1 C3:1 Eb3:.5 F3:.5 G3:1 C3:1 Eb3:.5 F3:.5'],
+      ['Major', 'G3:1 C3:1 E3:.5 F3:.5 G3:1 C3:1 E3:.5 F3:.5'],
+      ['Minor', 'G3:1 C3:1 Eb3:.5 F3:.5 G3:1 C3:1 Eb3:.5 F3:.5'],
+      ['Major', 'G3:1 C3:1 E3:.5 F3:.5 G3:1 C3:1 E3:.5 F3:.5'],
+    ],
+  }),
+  parseRiff({
+    id: 'fur-elise', title: 'Für Elise', artist: 'Beethoven', bpm: 90, beatsPerBar: 3, level: 2, youtube: '',
+    note: 'The classic piano tune works great on guitar. The tricky bit is going back and forth between E and D♯. ' + NOTE_COPY,
+    parts: [
+      ['Opening', 'r:2 E4:.5 D#4:.5 E4:.5 D#4:.5 E4:.5 B3:.5 D4:.5 C4:.5 A3:1 r:.5 C3:.5 E3:.5 A3:.5 B3:1 r:.5 E3:.5 G#3:.5 B3:.5 C4:1 r:.5 E3:.5 E4:.5 D#4:.5'],
+      ['Again', 'E4:.5 D#4:.5 E4:.5 B3:.5 D4:.5 C4:.5 A3:1 r:.5 C3:.5 E3:.5 A3:.5 B3:1 r:.5 E3:.5 C4:.5 B3:.5 A3:3'],
+    ],
+  }),
+  parseRiff({
+    id: 'megalovania', title: 'Megalovania', artist: 'Toby Fox (Undertale)', bpm: 120, beatsPerBar: 4, level: 3, youtube: '',
+    note: 'A fast challenge: the same run four times, each starting on a lower note (D, C, B, B♭). Start at 50% speed. ' + NOTE_COPY,
+    parts: [
+      ['Run on D', 'D3:.25 D3:.25 D4:.5 A3:.75 G#3:.5 G3:.5 F3:.5 D3:.25 F3:.25 G3:.25'],
+      ['Run on C', 'C3:.25 C3:.25 D4:.5 A3:.75 G#3:.5 G3:.5 F3:.5 D3:.25 F3:.25 G3:.25'],
+      ['Run on B', 'B2:.25 B2:.25 D4:.5 A3:.75 G#3:.5 G3:.5 F3:.5 D3:.25 F3:.25 G3:.25'],
+      ['Run on B♭', 'Bb2:.25 Bb2:.25 D4:.5 A3:.75 G#3:.5 G3:.5 F3:.5 D3:.25 F3:.25 G3:.25'],
+    ],
+  }),
+];
+
+export const STRING_LABEL = ['', 'e', 'B', 'G', 'D', 'A', 'E'];
+export const STRING_COLORS = ['', '#c084fc', '#38bdf8', '#4ade80', '#ffd23f', '#ff9f1c', '#ff4f5e']; // index = string number

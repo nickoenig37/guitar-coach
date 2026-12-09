@@ -7,6 +7,9 @@ import { BeatClock, click, getCtx, playSlot } from '../audio/engine';
 import { RhythmGame, DENSITY_LABEL, type Density } from './RhythmGame';
 import { SongBuildUp } from './SongBuildUp';
 import { RecordingPlayer } from '../components/RecordingPlayer';
+import { RIFFS, STRING_COLORS, STRING_LABEL } from '../music/riffs';
+import { RiffPlayer } from './RiffPlayer';
+import { Mascot, SpeechBubble } from '../components/Mascot';
 import { useHeld, useListener } from '../audio/useListener';
 import { matchesTarget } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
@@ -18,6 +21,7 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
   const [editing, setEditing] = useState<{ id: string; src: string } | null>(null);
   const all = [...BUILTIN_SONGS, ...userSongs];
   const song = all.find(s => s.id === openId);
+  const riff = RIFFS.find(r => r.id === openId);
 
   if (editing) {
     return <SongEditor initial={editing} onDone={(saved) => {
@@ -26,6 +30,7 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
       if (saved) setOpenId(saved);
     }} />;
   }
+  if (riff) return <RiffPlayer key={riff.id} riff={riff} onBack={() => setOpenId(null)} />;
   if (song) {
     const isUser = userSongs.some(s => s.id === song.id);
     return <SongPlayer key={song.id} song={song} onBack={() => setOpenId(null)} onOpenChord={onOpenChord}
@@ -38,7 +43,27 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
   return (
     <div className="page">
       <h1>Songs</h1>
-      <p className="muted">Pick a song. The app shows each chord at the right time, or waits for you to play it.</p>
+      <div className="hero">
+        <Mascot mood="rock" size={78} />
+        <SpeechBubble>Pick a song and let's jam! Every song has a <b>step-by-step</b> path and a <b>🎮 Rock Band-style</b> game that listens to you play.</SpeechBubble>
+      </div>
+      <section>
+        <h2>🎸 Pick the notes: famous riffs &amp; melodies</h2>
+        <p className="muted small">No chords: you pick one string at a time. The game has one lane per string, with the fret number on each gem.</p>
+        <div className="song-list">
+          {RIFFS.map(r => (
+            <button key={r.id} className="song-row riff-row" onClick={() => setOpenId(r.id)}>
+              <div>
+                <b>{r.title}</b>
+                <span className="muted small">{r.artist}</span>
+              </div>
+              <div className="song-chords">{[...new Set(r.notes.map(n => n.string))].sort().map(s => <span key={s} className="chip string-chip" style={{ background: STRING_COLORS[s] }}>{STRING_LABEL[s]}</span>)}</div>
+              <span className="stars" title="Difficulty">{'●'.repeat(r.level)}{'○'.repeat(3 - r.level)}</span>
+              <StageBadge id={r.id} max={4} />
+            </button>
+          ))}
+        </div>
+      </section>
       {(['country', 'modern', 'folk', 'practice', 'mine'] as const).map(g => {
         const list = all.filter(s => s.genre === g);
         if (!list.length) return null;
@@ -68,11 +93,11 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
 
 const GENRE_LABEL = { country: '🤠 Country', modern: '🎸 Sam Barber & Noah Kahan', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
 
-function StageBadge({ id }: { id: string }) {
+function StageBadge({ id, max = 6 }: { id: string; max?: number }) {
   const [p] = useProgress();
   const n = p.songStages[id] ?? 0;
   if (!n) return null;
-  return <span className="chip">{n >= 6 ? '🏆 Mastered' : `Step ${n}/6`}</span>;
+  return <span className="chip">{n >= max ? '🏆 Mastered' : `Step ${n}/${max}`}</span>;
 }
 
 const TEMPLATE = `{genre: mine}

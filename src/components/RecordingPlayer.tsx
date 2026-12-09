@@ -34,7 +34,7 @@ export function parseYouTubeId(input: string): string | null {
 const key = (id: string) => 'gc.yt.' + id;
 
 /** The original recording from YouTube, with slow-down buttons, for learning by ear and playing along. */
-export function RecordingPlayer({ song }: { song: Song }) {
+export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'artist' | 'note' | 'youtube'> }) {
   const [videoId, setVideoId] = useState<string | null>(() => localStorage.getItem(key(song.id)) || song.youtube || null);
   const [link, setLink] = useState('');
   const [rate, setRate] = useState(1);
