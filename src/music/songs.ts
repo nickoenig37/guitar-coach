@@ -744,6 +744,62 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
 [C*2]  [G*2]  [Am*2]  [C*2]
 [C*2]  [G*2]  [Am]  [C]  [G*2]`,
 
+  'pink-skies': `{genre: hits}
+{title: Pink Skies (chord chart)}
+{artist: Zach Bryan}
+{tempo: 140}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 5 to match the recording. G, Cadd9, Em7 and D: park your ring and pinky on fret 3 of the B and high E strings and most changes are easy. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [Cadd9]  [Em7]  [D]
+[G]  [Cadd9]  [Em7]  [D]
+{comment: Chorus}
+[Cadd9]  [G]  [D]  [Em7]
+[Cadd9]  [G]  [D*2]`,
+
+  'forever-after-all': `{genre: hits}
+{title: Forever After All (chord chart)}
+{artist: Luke Combs}
+{tempo: 76}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 5 to match the recording (some players use fret 6). Cadd9, G, D and Em7: a love song that's all about smooth, ringing changes. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Cadd9]  [G]  [D]  [Em7]
+[Cadd9]  [G]  [D*2]
+{comment: Chorus}
+[Cadd9]  [G]  [D]  [Em7]
+[Cadd9]  [G]  [D]  [G]`,
+
+  'watermelon-moonshine': `{genre: hits}
+{title: Watermelon Moonshine (chord chart)}
+{artist: Lainey Wilson}
+{tempo: 74}
+{level: 3}
+{strum: down8}
+{note: Capo on fret 1 to match the recording. C, Am, Dm and G, plus F in the chorus (swap in Fmaj7 until your F barre is ready; the app accepts it). The record also has a few fancier chords, left out here. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[C]  [Am]  [Dm]  [G]
+[C]  [Am]  [Dm]  [G]
+{comment: Chorus}
+[F]  [C]  [G]  [Am]
+[F]  [C]  [G*2]`,
+
+  'save-me': `{genre: hits}
+{title: Save Me (chord chart)}
+{artist: Jelly Roll}
+{tempo: 70}
+{level: 3}
+{strum: down8}
+{note: No capo, key of C: C, Em, Am, F and G. Swap F for Fmaj7 if the barre is hard; the app accepts it. Slow and heavy: let the chords ring. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[C]  [Em]  [Am]  [F]
+[C]  [Em]  [Am]  [F]
+{comment: Chorus}
+[F]  [G]  [C]  [Am]
+[F]  [G]  [C*2]`,
+
   'cover-me-up': `{genre: hits}
 {title: Cover Me Up (chord chart)}
 {artist: Morgan Wallen (written by Jason Isbell)}
