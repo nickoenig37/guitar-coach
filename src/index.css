@@ -321,3 +321,9 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .tab-note.past { fill: #e5ddf5; }
 .tab-note.cur { stroke-width: 3.5; }
 .tab-fret { font-size: 14px; font-weight: 700; fill: var(--ink); pointer-events: none; }
+
+/* ---- Song search ---- */
+.song-search { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0 2px; margin: 0 0 6px; }
+.song-search input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 11px 14px; border-radius: 16px; border: 3px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.filter-tabs { margin: 10px 0 4px; }
+.filter-tabs button { font-size: 0.85rem; padding: 8px 4px; }

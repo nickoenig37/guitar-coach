@@ -13,7 +13,7 @@ export interface Song {
   beatsPerBar: number;
   strum: string; // suggested strum pattern id
   level: 1 | 2 | 3;
-  genre: 'country' | 'modern' | 'folk' | 'practice' | 'mine';
+  genre: 'hits' | 'country' | 'modern' | 'folk' | 'practice' | 'mine';
   note: string;
   youtube: string; // a YouTube video id of the original recording
   lines: SongLine[];
@@ -100,7 +100,7 @@ export function parseChordPro(rawSrc: string, id: string): Song {
     bpm: parseInt(meta.tempo ?? '80', 10) || 80,
     beatsPerBar: parseInt(beats, 10) || 4,
     strum: meta.strum ?? (beats === '3' ? 'waltz' : 'down8'),
-    genre: (['country', 'modern', 'folk', 'practice'].includes(meta.genre) ? meta.genre : 'mine') as Song['genre'],
+    genre: (['hits', 'country', 'modern', 'folk', 'practice'].includes(meta.genre) ? meta.genre : 'mine') as Song['genre'],
     note: meta.note ?? '',
     youtube: meta.youtube ?? '',
     level: (Math.min(3, Math.max(1, parseInt(meta.level ?? '1', 10) || 1)) as 1 | 2 | 3),
@@ -319,6 +319,257 @@ There's a [G*2]better home a-waiting, in the [D*2]sky, Lord, in the [G*2]sky.`,
 [A*2]  [Bm*2]
 [A*2]  [Bm*2]
 [A*2]  [Bm*2]`,
+
+  // ---------------- More country: cowboy songs with words (public domain) ----------------
+  'oh-susanna': `{genre: country}
+{title: Oh! Susanna}
+{artist: Stephen Foster (1848)}
+{tempo: 110}
+{level: 1}
+{strum: country}
+{note: A bouncy campfire classic with just G, C and D. Words included: it's public domain.}
+{comment: Verse}
+I [G*2]come from Alabama with my [D]banjo on my knee, I'm
+[G*2]going to Louisiana, my [D]true love for to [G]see.
+{comment: Chorus}
+Oh, Su[C*2]sanna, oh [G]don't you cry for [D]me, for I
+[G*2]come from Alabama with my [D]banjo on my [G]knee.`,
+
+  'streets-laredo': `{genre: country}
+{title: The Streets of Laredo}
+{artist: Traditional cowboy ballad}
+{time: 3/4}
+{tempo: 100}
+{level: 1}
+{strum: countrywaltz}
+{note: A slow cowboy waltz: count "1 2 3". Only G and D7, so it's a great song for your first chord change.}
+As I [G*2]walked out in the [D7*2]streets of La[G*2]redo,
+As I [G*2]walked out in La[D7*2]redo one [G*2]day,
+I [G*2]spied a young [D7*2]cowboy all [G*2]wrapped in white linen,
+[G*2]Wrapped in white [D7*2]linen as cold as the [G*2]clay.`,
+
+  'down-valley': `{genre: country}
+{title: Down in the Valley}
+{artist: Traditional}
+{time: 3/4}
+{tempo: 90}
+{level: 1}
+{strum: countrywaltz}
+{note: The gentlest two-chord waltz there is: G and D7.}
+Down in the [G*2]valley, the valley so [D7*2]low,
+Hang your head [D7*2]over, hear the wind [G*2]blow.
+Hear the wind [G*2]blow, dear, hear the wind [D7*2]blow,
+Hang your head [D7*2]over, hear the wind [G*2]blow.`,
+
+  'sunny-side': `{genre: country}
+{title: Keep on the Sunny Side}
+{artist: Traditional (1899), made famous by the Carter Family}
+{tempo: 100}
+{level: 1}
+{strum: country2}
+{note: An old-time country favourite (it's in "O Brother, Where Art Thou?"). G, C and D with the boom-chick strum.}
+{comment: Verse}
+There's a [G*2]dark and a troubled side of [C]life, there's a [G*2]bright and a sunny side [D*2]too;
+Though we [G*2]meet with the darkness and [C]strife, the [G]sunny side [D]we also may [G*2]view.
+{comment: Chorus}
+Keep on the [G*2]sunny side, always on the [C]sunny [G]side,
+Keep on the [G*2]sunny side of [D*2]life.
+It will [G*2]help us every day, it will [C]brighten [G]all the way,
+If we'll [G]keep on the [D]sunny side of [G*2]life.`,
+
+  // ---------------- More country: classics (chord charts) ----------------
+  'ring-of-fire': `{genre: country}
+{title: Ring of Fire (chord chart)}
+{artist: Johnny Cash}
+{tempo: 110}
+{level: 1}
+{strum: country}
+{note: Three chords: G, C and D. The verse goes G-C-G, then G-D-G; the chorus flips it to D-C-G. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [C]  [G*2]
+[G]  [D]  [G*2]
+[G]  [C]  [G*2]
+[G]  [D]  [G*2]
+{comment: Chorus}
+[D]  [C]  [G*2]
+[D]  [C]  [G*2]
+[G]  [D]  [G*2]
+[G]  [D]  [G*2]`,
+
+  'mama-tried': `{genre: country}
+{title: Mama Tried (chord chart)}
+{artist: Merle Haggard}
+{tempo: 110}
+{level: 2}
+{strum: country2}
+{note: Classic Bakersfield country in the key of D, no capo. D, G and A7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[D*2]  [G*2]  [D*2]  [A7*2]
+[D*2]  [G*2]  [A7*2]  [D*2]
+{comment: Chorus}
+[G*2]  [D*2]  [G*2]  [A7*2]
+[D*2]  [G*2]  [A7]  [D*3]`,
+
+  'hey-good-lookin': `{genre: country}
+{title: Hey, Good Lookin' (chord chart)}
+{artist: Hank Williams}
+{tempo: 120}
+{level: 2}
+{strum: shuffle}
+{note: A swingy Hank Williams tune with seventh chords. The middle part has F: play the easy Fmaj7 until you can barre. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[C*2]  [D7*2]  [G7*2]  [C]  [G7]
+[C*2]  [D7*2]  [G7*2]  [C*2]
+{comment: Bridge}
+[C]  [C7]  [Fmaj7]  [C]
+[C]  [C7]  [Fmaj7]  [C]
+[D7*2]  [G7*2]`,
+
+  'margaritaville': `{genre: country}
+{title: Margaritaville (chord chart)}
+{artist: Jimmy Buffett}
+{tempo: 125}
+{level: 2}
+{strum: popular}
+{note: Laid-back beach country in D. Verses sit on D and A7, the chorus walks G-A-D. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[D*2]  [D*2]  [A7*2]  [A7*2]
+[A7*2]  [A7*2]  [D*2]  [D*2]
+{comment: Chorus}
+[G]  [A]  [D*2]
+[G]  [A]  [D]  [A7]
+[G]  [A]  [D]  [A7]  [G]  [A]  [D*2]`,
+
+  'amarillo': `{genre: country}
+{title: Amarillo by Morning (chord chart)}
+{artist: George Strait}
+{tempo: 130}
+{level: 3}
+{strum: countrywaltz}
+{time: 3/4}
+{note: A George Strait waltz in D. It uses F#m, a barre chord, so it's a goal song. The last verses of the record move up to E; this chart stays in D. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[D*2]  [F#m*2]  [G*2]  [A*2]
+[D*2]  [F#m*2]  [G*2]  [A*2]
+{comment: Chorus}
+[G*2]  [A*2]  [D*2]  [Bm*2]
+[G*2]  [A*2]  [D*4]`,
+
+  'friends-low-places': `{genre: country}
+{title: Friends in Low Places (chord chart)}
+{artist: Garth Brooks}
+{tempo: 105}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 2 to match the recording (it sounds in A). The ultimate bar sing-along. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G*2]  [Am*2]  [D*2]  [G*2]
+[G*2]  [Am*2]  [D*2]  [D*2]
+{comment: Chorus}
+[G*2]  [D*2]
+[Am*2]  [D*2]
+[D*2]  [G*2]`,
+
+  // ---------------- Country hits a 20-something knows (chord charts) ----------------
+  'fast-car': `{genre: hits}
+{title: Fast Car (chord chart)}
+{artist: Luke Combs (originally Tracy Chapman)}
+{tempo: 100}
+{level: 1}
+{strum: popular}
+{note: Capo on fret 1 for Luke Combs (fret 2 for Tracy Chapman's original). The famous loop is Cmaj7, G, Em, D, and it never changes. Cmaj7 is just C with your index finger lifted! Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Intro}
+[Cmaj7]  [G]  [Em]  [D]
+{comment: Verse}
+[Cmaj7]  [G]  [Em]  [D]
+[Cmaj7]  [G]  [Em]  [D]
+{comment: Chorus}
+[Cmaj7]  [G]  [Em]  [D]
+[Cmaj7]  [G]  [Em]  [D]`,
+
+  'something-orange': `{genre: hits}
+{title: Something in the Orange (chord chart)}
+{artist: Zach Bryan}
+{tempo: 78}
+{level: 1}
+{strum: popular}
+{note: No capo. Four chords, Em, Cadd9, G and D, and your ring and pinky fingers can stay put on fret 3 for Cadd9 and G. Strum it slow and let it ring. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Em]  [Cadd9]  [G]  [D]
+[Em]  [Cadd9]  [G]  [D]
+{comment: Chorus}
+[Cadd9]  [G]  [D]  [Em]
+[Cadd9]  [G]  [D*2]`,
+
+  'whiskey-glasses': `{genre: hits}
+{title: Whiskey Glasses (chord chart)}
+{artist: Morgan Wallen}
+{tempo: 75}
+{level: 1}
+{strum: popular}
+{note: The record is tuned a half step down; in normal tuning it's a little higher but works fine. The chorus loops G, D, Em7 and Cadd9. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [D]  [Em7]  [Cadd9]
+[G]  [D]  [Em7]  [Cadd9]
+{comment: Chorus}
+[G]  [D]  [Em7]  [Cadd9]
+[G]  [D]  [Em7]  [Cadd9]`,
+
+  'last-night': `{genre: hits}
+{title: Last Night (chord chart)}
+{artist: Morgan Wallen}
+{tempo: 102}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 6 so you can use easy shapes (the record is in F#). Fmaj7 stands in for F. The same loop runs the whole song. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse & chorus}
+[Fmaj7]  [C]  [Am]  [G]
+[Fmaj7]  [C]  [Am]  [G]
+[Fmaj7]  [C]  [Am]  [G]`,
+
+  'beautiful-crazy': `{genre: hits}
+{title: Beautiful Crazy (chord chart)}
+{artist: Luke Combs}
+{tempo: 72}
+{level: 2}
+{strum: down8}
+{note: Capo on fret 4 to match the recording. A slow love song with G, D, Em7, C and Am7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [D]  [Em7]  [C]
+[G]  [D]  [Em7]  [C]
+{comment: Chorus}
+[C]  [G]  [D]  [Em7]
+[C]  [G]  [Am7]  [D]`,
+
+  'chicken-fried': `{genre: hits}
+{title: Chicken Fried (chord chart)}
+{artist: Zac Brown Band}
+{tempo: 85}
+{level: 1}
+{strum: country2}
+{note: A feel-good three-chord song: G, C and D, no capo. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G*2]  [C*2]  [G*2]  [D*2]
+[G*2]  [C*2]  [D*2]  [G*2]
+{comment: Chorus}
+[G]  [C]  [G]  [D]
+[G]  [C]  [D]  [G]`,
+
+  'burn-burn-burn': `{genre: hits}
+{title: Burn, Burn, Burn (chord chart)}
+{artist: Zach Bryan}
+{tempo: 115}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 3 to match the recording. C, Am, G and F (play Fmaj7 until you can barre). Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Intro}
+[C*2]  [Am]  [G]  [C*2]
+{comment: Verse}
+[C*2]  [Am]  [G]  [C*2]
+[C*2]  [Am]  [G]  [C*2]
+{comment: Chorus}
+[Fmaj7]  [C]  [G]  [C]
+[Fmaj7]  [C]  [G]  [C]`,
 
   // ---------------- Modern folk-country: Noah Kahan & Sam Barber ----------------
   'stick-season': `{genre: modern}

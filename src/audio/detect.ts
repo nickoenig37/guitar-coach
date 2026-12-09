@@ -100,7 +100,8 @@ export function scoreChords(chroma: number[], candidates?: string[]): ChordScore
     .map(({ chord, template }) => ({
       name: chord.name,
       // Slight preference for plain chords: overtones of a plain G can look a bit like G7.
-      score: template.reduce((s, x, i) => s + x * chroma[i], 0) - (/7/.test(chord.name) ? 0.02 : 0),
+      // "Colour" chords (sus, add9) only win when they clearly fit better.
+      score: template.reduce((s, x, i) => s + x * chroma[i], 0) - (/7/.test(chord.name) ? 0.02 : 0) - (/sus|add/.test(chord.name) ? 0.03 : 0),
     }))
     .sort((a, b) => b.score - a.score);
 }
@@ -117,5 +118,15 @@ export function matchesTarget(scores: ChordScore[], targetName: string): boolean
   const t = scores.find(s => s.name === target);
   if (!t) return false;
   if (best.name === target) return t.score > 0.7;
-  return t.score > 0.78 && best.score - t.score < 0.025;
+  if (t.score > 0.78 && best.score - t.score < 0.025) return true;
+  // Same chord with or without "colour" (Em for Em7, C for Cadd9, Dsus2 for D, an open string ringing on top)
+  // is fine for a beginner.
+  const colour = (n: string) => /sus|add|maj7|m7/.test(n);
+  return best.score > 0.7 && plainChord(best.name) === plainChord(target) && (colour(best.name) || colour(target));
+}
+
+/** The basic chord a fancier one is built on: Em7 → Em, Cadd9 → C, Dsus4 → D, Cmaj7 → C. */
+export function plainChord(name: string): string {
+  const m = name.match(/^([A-G][#b]?)(m(?!aj))?/);
+  return m ? m[1] + (m[2] ?? '') : name;
 }

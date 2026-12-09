@@ -20,6 +20,15 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; src: string } | null>(null);
   const all = [...BUILTIN_SONGS, ...userSongs];
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'easy' | 'mine'>('all');
+  const [prog] = useProgress();
+  const knows = (c: string) => (prog.learned[getChord(c)?.name ?? c] ?? 0) >= 3;
+  const q = query.trim().toLowerCase();
+  const show = (title: string, artist: string, level: number, chords: string[]) =>
+    (!q || title.toLowerCase().includes(q) || artist.toLowerCase().includes(q) || chords.some(c => c.toLowerCase() === q)) &&
+    (filter !== 'easy' || level === 1) &&
+    (filter !== 'mine' || chords.every(knows));
   const song = all.find(s => s.id === openId);
   const riff = RIFFS.find(r => r.id === openId);
 
@@ -47,11 +56,19 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
         <Mascot mood="rock" size={78} />
         <SpeechBubble>Pick a song and let's jam! Every song has a <b>step-by-step</b> path and a <b>🎮 Rock Band-style</b> game that listens to you play.</SpeechBubble>
       </div>
-      <section>
+      <div className="song-search">
+        <input type="search" placeholder="🔎 Search songs, artists or a chord (e.g. G)" value={query} onChange={e => setQuery(e.target.value)} />
+        <div className="tabs filter-tabs">
+          <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>All</button>
+          <button className={filter === 'easy' ? 'on' : ''} onClick={() => setFilter('easy')}>● Easy</button>
+          <button className={filter === 'mine' ? 'on' : ''} onClick={() => setFilter('mine')} title="Only songs whose chords you've already learned in the Chord library">✅ Chords I know</button>
+        </div>
+      </div>
+      {filter !== 'mine' && RIFFS.some(r => show(r.title, r.artist, r.level, [])) && <section>
         <h2>🎸 Pick the notes: famous riffs &amp; melodies</h2>
         <p className="muted small">No chords: you pick one string at a time. The game has one lane per string, with the fret number on each gem.</p>
         <div className="song-list">
-          {RIFFS.map(r => (
+          {RIFFS.filter(r => show(r.title, r.artist, r.level, [])).map(r => (
             <button key={r.id} className="song-row riff-row" onClick={() => setOpenId(r.id)}>
               <div>
                 <b>{r.title}</b>
@@ -63,9 +80,9 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
             </button>
           ))}
         </div>
-      </section>
-      {(['country', 'modern', 'folk', 'practice', 'mine'] as const).map(g => {
-        const list = all.filter(s => s.genre === g);
+      </section>}
+      {(['hits', 'country', 'modern', 'folk', 'practice', 'mine'] as const).map(g => {
+        const list = all.filter(s => s.genre === g && show(s.title, s.artist, s.level, s.chords));
         if (!list.length) return null;
         return (
       <section key={g}>
@@ -74,7 +91,7 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
         {list.map(s => (
           <button key={s.id} className="song-row" onClick={() => setOpenId(s.id)}>
             <div>
-              <b>{s.title}</b>
+              <b>{s.title.replace(/\s*\(chord chart\)/i, '')}</b>
               <span className="muted small">{s.artist}</span>
             </div>
             <div className="song-chords">{s.chords.map(c => <span key={c} className="chip">{c}</span>)}</div>
@@ -86,12 +103,15 @@ export function SongsPage({ onOpenChord }: { onOpenChord: (name: string) => void
       </section>
         );
       })}
+      {filter === 'mine' && !all.some(s => show(s.title, s.artist, s.level, s.chords)) && (
+        <p className="muted">No songs yet where you know every chord. Learn chords in the 🖐 Chords tab (get each one right 3 times) and this list fills up!</p>
+      )}
       <button className="btn" onClick={() => setEditing({ id: 'user-' + Date.now(), src: TEMPLATE })}>＋ Add your own song</button>
     </div>
   );
 }
 
-const GENRE_LABEL = { country: '🤠 Country', modern: '🎸 Sam Barber & Noah Kahan', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
+const GENRE_LABEL = { hits: '🔥 Country hits', country: '🤠 Country classics & cowboy songs', modern: '🎸 Sam Barber & Noah Kahan', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
 
 function StageBadge({ id, max = 6 }: { id: string; max?: number }) {
   const [p] = useProgress();
