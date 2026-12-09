@@ -362,6 +362,57 @@ Oh, Su[C*2]sanna, oh [G]don't you cry for [D]me, for I
 [C]  [G]  [C]  [G]
 [C]  [D]  [G*2]`,
 
+  'rocky-top': `{genre: country}
+{title: Rocky Top (chord chart)}
+{artist: Osborne Brothers}
+{tempo: 132}
+{level: 3}
+{strum: country2}
+{note: The bluegrass anthem, played here in G with G, C, Em and D, plus F in the chorus (use the Easy chords switch for Fmaj7). The record is in a higher key: put a capo on fret 2 for something closer. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [C]  [G*2]
+[Em]  [D]  [G*2]
+[G]  [C]  [G*2]
+[Em]  [D]  [G*2]
+{comment: Chorus}
+[Em]  [D]  [F]  [C]
+[G*2]  [F]  [G]
+[F]  [G*2]`,
+
+  'cheatin-heart': `{genre: country}
+{title: Your Cheatin' Heart (chord chart)}
+{artist: Hank Williams}
+{tempo: 90}
+{level: 2}
+{strum: country}
+{note: A heartbreak classic in C: C, C7, F, G7 and D7. Hank sang it in C, so no capo needed. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[C*2]  [C7]  [F]
+[G7]  [G7]  [C*2]
+[C*2]  [C7]  [F]
+[G7]  [G7]  [C*2]
+{comment: Bridge}
+[F*2]  [C*2]
+[D7*2]  [G7*2]`,
+
+  'saw-the-light': `{genre: country}
+{title: I Saw the Light (chord chart)}
+{artist: Hank Williams}
+{tempo: 118}
+{level: 1}
+{strum: country}
+{note: A joyful country-gospel singalong in G: G, G7, C and D. Great with the boom-chick strum. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G*2]  [G7]  [C]
+[G*2]  [D*2]
+[G*2]  [G7]  [C]
+[G]  [D]  [G*2]
+{comment: Chorus}
+[G*2]  [G7]  [C]
+[G*2]  [D*2]
+[G*2]  [G7]  [C]
+[G]  [D]  [G*2]`,
+
   'tom-dooley': `{genre: country}
 {title: Tom Dooley}
 {artist: Traditional (North Carolina, 1860s)}
