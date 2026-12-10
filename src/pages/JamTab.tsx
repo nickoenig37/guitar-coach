@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RecordTake } from '../components/RecordTake';
 import { useWakeLock } from '../useWakeLock';
 import { BeatClock, drum, drumStep, getCapo, getCtx, playNote, strumChord, tick } from '../audio/engine';
-import { CHORDS, chordMidiNotes, getChord } from '../music/chords';
+import { CHORD_MAP, CHORDS, chordMidiNotes, getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { updateProgress } from '../progress';
 
@@ -19,6 +19,35 @@ const LOOPS = [
   ['G', 'C', 'D', 'G'], ['G', 'D', 'Em', 'C'], ['Em', 'C', 'G', 'D'], ['C', 'G', 'Am', 'F'],
   ['D', 'G', 'A', 'D'], ['Am', 'C', 'G', 'Am'], ['E', 'A', 'B7', 'E'], ['A', 'D', 'E', 'A'],
 ];
+// Song-idea generator: common country progressions (as scale degrees) in beginner-friendly keys
+const KEYS: Record<string, string[]> = { // I, ii, iii, IV, V, vi (and V7) using open chords
+  G: ['G', 'Am', 'Em', 'C', 'D', 'Em', 'D7'],
+  C: ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'G7'],
+  D: ['D', 'Em', 'F#m', 'G', 'A', 'Bm', 'A7'],
+  A: ['A', 'Bm', 'C#m', 'D', 'E', 'F#m', 'E7'],
+  E: ['E', 'F#m', 'G#m', 'A', 'B7', 'C#m', 'B7'],
+};
+const SHAPES: { name: string; degrees: number[] }[] = [
+  { name: 'Three-chord country', degrees: [0, 3, 0, 4] },
+  { name: 'Honky-tonk turnaround', degrees: [0, 0, 3, 3, 0, 0, 6, 6] },
+  { name: 'The modern country hit', degrees: [0, 4, 5, 3] },
+  { name: '50s doo-wop', degrees: [0, 5, 3, 4] },
+  { name: 'Sad ballad', degrees: [5, 3, 0, 4] },
+  { name: 'Campfire singalong', degrees: [0, 3, 4, 0] },
+  { name: 'Story song', degrees: [0, 3, 0, 4, 0, 3, 4, 0] },
+  { name: 'Heartbreak', degrees: [3, 0, 4, 5] },
+];
+function surprise(level: number): { loop: string[]; label: string } {
+  const keys = Object.keys(KEYS);
+  for (let tries = 0; tries < 50; tries++) {
+    const k = keys[Math.floor(Math.random() * keys.length)];
+    const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+    const loop = shape.degrees.map(d => KEYS[k][d]);
+    if (loop.every(c => (CHORD_MAP[c]?.level ?? 9) <= level)) return { loop, label: `${shape.name} in ${k}` };
+  }
+  return { loop: LOOPS[0], label: 'Three-chord country in G' };
+}
+
 const PICKABLE = CHORDS.filter(c => c.level <= 2).map(c => c.name);
 const SAVE = 'gc.jam';
 
@@ -42,6 +71,8 @@ export function JamTab() {
   useWakeLock(playing);
   const [pos, setPos] = useState({ beat: 0, chord: 0 });
   const [editing, setEditing] = useState(false);
+  const [idea, setIdea] = useState<string | null>(null);
+  const [hard, setHard] = useState(false);
   const clock = useRef<BeatClock | null>(null);
   const live = useRef(s);
   live.current = s;
@@ -167,6 +198,11 @@ export function JamTab() {
           ))}
           <button className={'chip-btn' + (editing ? ' on' : '')} onClick={() => setEditing(v => !v)}>✏️ Make my own</button>
         </div>
+        <div className="btn-row">
+          <button className="btn" onClick={() => { const r = surprise(hard ? 3 : 2); set({ loop: r.loop }); setIdea(r.label); }}>🎲 Surprise me: a song idea</button>
+          <label className="check small"><input type="checkbox" checked={hard} onChange={e => setHard(e.target.checked)} /> Allow barre chords</label>
+        </div>
+        {idea && <p className="muted small">🎵 <b>{idea}</b>: {s.loop.join(' → ')}. Hum a melody over it and you're writing a song!</p>}
         {editing && (
           <div className="jam-edit">
             <p className="muted small">Tap chords to add them to the loop (up to 8). Tap one in the loop to remove it.</p>
