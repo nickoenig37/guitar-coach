@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CHORDS, getChord } from '../music/chords';
 import { useFavs } from '../favs';
 import type { PracticeTab } from './PracticePage';
@@ -72,6 +73,7 @@ export function HomePage({ go, openSong, openDrill, openStrum, openPractice }: {
           {firstOpen >= 0 ? <>Hey rockstar! Next up: <b>{PATH[firstOpen].title}</b>. Tap it below and let's go! 🤘</> : <>You finished the whole path! Go rock out in the Songs tab. 🤘</>}
         </SpeechBubble>
       </div>
+      <WhatsNew openPractice={openPractice} go={go} />
       <div className="stats">
         <div><b>{streak(p.practiceDays)}</b><span>day streak</span></div>
         <div><b>{learned}/{CHORDS.length}</b><span>chords learned</span></div>
@@ -202,6 +204,29 @@ function PracticeCalendar({ days }: { days: string[] }) {
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={'h' + i} className="cal-dow">{d}</span>)}
         {cells.map(c => <span key={c.key} title={c.label} className={'cal-day' + (c.on ? ' on' : '') + (c.today ? ' today' : '') + (c.key > dayKey(today) ? ' future' : '')} />)}
       </div>
+    </div>
+  );
+}
+
+const NEW_KEY = 'gc.whatsnew.2';
+/** A dismissible card pointing at recently added features. */
+function WhatsNew({ openPractice, go }: { openPractice: (t: PracticeTab) => void; go: (t: Tab) => void }) {
+  const [hidden, setHidden] = useState(() => localStorage.getItem(NEW_KEY) === '1');
+  if (hidden) return null;
+  const close = () => { localStorage.setItem(NEW_KEY, '1'); setHidden(true); };
+  return (
+    <div className="card whats-new">
+      <button className="wn-close" onClick={close} aria-label="Dismiss">✕</button>
+      <h3>✨ New in Guitar Coach</h3>
+      <ul>
+        <li><button onClick={() => go('songs')}>🤠 <b>Lots more country songs</b></button>: Jolene, Rocky Top, The Gambler, Take It Easy, Pink Skies, A Bar Song and more. Tap ☆ to make favourites.</li>
+        <li><button onClick={() => openPractice('jam')}>🥁 <b>Jam along</b></button>: drums + bass backing for any chords, plus a song-idea generator.</li>
+        <li><button onClick={() => openPractice('ear')}>🎧 <b>Ear trainer</b></button> and <button onClick={() => openPractice('notes')}>🎼 <b>Fretboard notes</b></button>.</li>
+        <li><button onClick={() => openPractice('free')}>👂 <b>What chord?</b></button> now finds songs you can already play.</li>
+        <li>🎮 In the game: <b>speed trainer</b> for one part, <b>trickiest part</b> tips, and <b>tap mode</b> when your guitar isn't handy.</li>
+        <li>🪶 <b>Easy chords</b> switch on songs with F or Bm, 🎙 <b>record yourself</b>, and a 🔑 <b>capo calculator</b> on the Chords tab.</li>
+      </ul>
+      <button className="btn btn-small" onClick={close}>Got it!</button>
     </div>
   );
 }

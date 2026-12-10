@@ -438,3 +438,10 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .rec-dot { color: #ff3b3b; font-size: 1.4rem; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: 0.2; } }
 .played-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; vertical-align: middle; margin-right: 6px; }
+/* What's new */
+.whats-new { position: relative; border-color: var(--accent); }
+.whats-new h3 { margin-top: 0; }
+.whats-new ul { padding-left: 18px; margin: 6px 0 10px; }
+.whats-new li { margin: 4px 0; }
+.whats-new li button { font: inherit; color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; }
+.wn-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
