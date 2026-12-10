@@ -97,6 +97,9 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready');
   useWakeLock(phase === 'playing');
   const [useMic, setUseMic] = useState(true);
+  // Tap mode: no guitar handy? Tap the screen (or press Space) on each note: timing only
+  const [tap, setTap] = useState(false);
+  const tapRef = useRef(false);
   const [demo, setDemo] = useState(false);
   const [drums, setDrums] = useState<boolean | null>(null); // null = automatic: on when the mic is off
   const drumsOn = drums ?? !useMic;
@@ -163,6 +166,17 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
 
   const listener = useListener(pluck ? 'pitch' : 'chord', undefined, onOnset);
   listenerRef.current = listener;
+  // Tap mode input: a tap counts as a strum at the moment you heard the beat
+  useEffect(() => {
+    if (phase !== 'playing' || !tapRef.current) return;
+    const hit = () => { const ac = getCtx(); onOnset(ac.currentTime - (ac.outputLatency || 0) + latencyRef.current); };
+    const onKey = (e: KeyboardEvent) => { if ((e.code === 'Space' || e.key === 'j' || e.key === 'f') && !e.repeat) { e.preventDefault(); hit(); } };
+    const el = gameRef.current;
+    const onDown = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('button, input, label, select')) hit(); };
+    window.addEventListener('keydown', onKey);
+    el?.addEventListener('pointerdown', onDown);
+    return () => { window.removeEventListener('keydown', onKey); el?.removeEventListener('pointerdown', onDown); };
+  }, [phase, onOnset]);
   scoresRef.current = listener.scores;
   pitchRef.current = listener.pitch;
 
@@ -192,7 +206,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
       wrong: hits.filter(n => !n.ok).length,
       avgOffset: offs.length ? offs.reduce((a, b) => a + b, 0) / offs.length : 0,
       passed: judged && acc >= passMark, score: Math.round(S.current.score), stars: starsFor(acc), best: S.current.best,
-      shift: judged && !pluck ? chordShift(hits.filter(n => !n.ok)) : 0,
+      shift: judged && !pluck && !tapRef.current ? chordShift(hits.filter(n => !n.ok)) : 0,
       weak: judged && !practicingRef.current ? weakestSection(sectionsRef.current, notes) : null,
     };
     setResult(r);
@@ -207,13 +221,13 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
     if (r.passed && r.stars >= 3) cheer(0.35);
     if (judged) updateProgress(p => {
       const next = { ...p, bestStreak: Math.max(p.bestStreak ?? 0, r.best), fiveStars: (p.fiveStars ?? 0) + (r.stars === 5 ? 1 : 0) };
-      if (!historyId || practicingRef.current) return next;
+      if (!historyId || practicingRef.current || tapRef.current) return next;
       const runs = p.history?.[historyId] ?? [];
       setPrevRuns(runs);
       return { ...next, history: { ...p.history, [historyId]: [...runs, { d: dayKey(), a: r.accuracy }].slice(-30) } };
     });
     // Practising one part doesn't count towards passing the step
-    if (judged && !practicingRef.current) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
+    if (judged && !practicingRef.current && !tapRef.current) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
   }, [stopAll, passMark, onFinish, pluck, historyId]);
 
   // ---------------- the main loop: judge + draw ----------------
@@ -281,7 +295,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
         } else if (n.state === 'hit' && adjNow > n.abs + (n.offset ?? 0) + (n.check.kind === 'chord' ? 0.45 : 0.36)) {
           n.final = true;
           s.judged++;
-          if (n.check.kind === 'timing' || (n.check.kind === 'chord' && !getChord(n.check.chord))) n.ok = true;
+          if (n.check.kind === 'timing' || tapRef.current || (n.check.kind === 'chord' && !getChord(n.check.chord))) n.ok = true;
           else {
             const v = n.votes ?? { yes: 0, no: 0, heard: {} };
             n.ok = v.yes > 0 && (n.check.kind === 'chord' ? v.yes >= v.no : v.yes * 2 >= v.no);
@@ -534,17 +548,18 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
   const start = async () => {
     const ac = getCtx();
     stopAll();
-    micOnRef.current = useMic;
+    micOnRef.current = useMic || tap;
+    tapRef.current = tap;
     latencyRef.current = getLatency();
-    if (useMic && !listener.listening) await listener.start();
-    if (!useMic && listener.listening) listener.stop();
+    if (useMic && !tap && !listener.listening) await listener.start();
+    if ((!useMic || tap) && listener.listening) listener.stop();
     const startAt = ac.currentTime + 0.4;
     const t0 = startAt + chart.beatsPerBar * beat;
     notesRef.current = chart.notes.map(n => ({ ...n, abs: t0 + n.beat * beat, state: 'pending' as const }));
     S.current = { score: 0, streak: 0, best: 0, rock: 0.5, base: 0, judged: 0 };
     fx.current = { feedback: null, popup: null, sparks: [], flash: [] };
     setResult(null);
-    const playAlong = !useMic || demo;
+    const playAlong = !useMic || demo || tap;
     let ptr = 0;
     const sixteenth = beat / 4;
     const clock = new BeatClock({
@@ -658,6 +673,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
               {practicing && speedUp && <p className="speed-up">⏩ Nailed it! Speeding up: {Math.round(speedUp.from * 100)}% → {Math.round(speedUp.to * 100)}%{speedUp.to === 1 ? ' (full speed!)' : ''}</p>}
               {practicing && !speedUp && tempo === 1 && result.accuracy >= 90 && <p className="speed-up">🏁 You nailed this part at full speed. Try the whole song!</p>}
               {practicing ? <p className="muted">Practice run: {partLabel(fullChart, part!)} × {loops}. Pick <b>Whole song</b> to go for the step.</p>
+                : tapRef.current ? <p className="muted">👆 Tap-mode run: rhythm practice only, so it doesn't count towards the step. Grab your guitar for that!</p>
                 : !result.passed && <p className="muted">You need {passMark}% to pass this step. Try a slower speed, or practise the hard part on its own!</p>}
               <div className="result-grid">
                 <span>Perfect</span><b>{result.perfect}</b>
@@ -689,8 +705,9 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
           : <button className="btn btn-danger" onClick={() => { stopAll(); setPhase('ready'); }}>■ Stop</button>}
         {phase !== 'playing' && (
           <>
-            <label className="check"><input type="checkbox" checked={useMic} onChange={e => setUseMic(e.target.checked)} /> Score me with the microphone</label>
-            {useMic && <label className="check"><input type="checkbox" checked={demo} onChange={e => setDemo(e.target.checked)} /> App plays along too (use headphones)</label>}
+            <label className="check"><input type="checkbox" checked={tap} onChange={e => setTap(e.target.checked)} /> 👆 Tap mode: no guitar? Tap the screen (or press Space) on each note</label>
+            {!tap && <label className="check"><input type="checkbox" checked={useMic} onChange={e => setUseMic(e.target.checked)} /> Score me with the microphone</label>}
+            {useMic && !tap && <label className="check"><input type="checkbox" checked={demo} onChange={e => setDemo(e.target.checked)} /> App plays along too (use headphones)</label>}
             <label className="check"><input type="checkbox" checked={drumsOn} onChange={e => setDrums(e.target.checked)} /> 🥁 Backing drums{useMic ? ' (use headphones, or the mic hears them too)' : ''}</label>
             <button className="btn" onClick={() => setShowCal(v => !v)}>⚙ Timing calibration</button>
           </>
