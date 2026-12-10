@@ -906,6 +906,188 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
 [G]  [A]  [D]  [Bm]
 [G]  [A]  [D*2]`,
 
+  'chasin-you': `{genre: hits}
+{title: Chasin' You (chord chart)}
+{artist: Morgan Wallen}
+{tempo: 70}
+{level: 1}
+{strum: popular}
+{note: No capo. One loop, Em, D, C and G, runs the whole song, so once you have it you have the song. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Em]  [D]  [C]  [G]
+[Em]  [D]  [C]  [G]
+{comment: Chorus}
+[Em]  [D]  [C]  [G]
+[Em]  [D]  [C]  [G]`,
+
+  'more-than-my-hometown': `{genre: hits}
+{title: More Than My Hometown (chord chart)}
+{artist: Morgan Wallen}
+{tempo: 126}
+{level: 1}
+{strum: popular}
+{note: The record is tuned a half step down (Tuner tab → Half step down, then pick "tuned ½ step down" below). In normal tuning it's a little higher but works fine. Four chords, G, Am, Em and C, all the way through. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [Am]  [Em]  [C]
+[G]  [Am]  [Em]  [C]
+{comment: Chorus}
+[G]  [Am]  [Em]  [C]
+[G]  [Am]  [Em]  [C]`,
+
+  'wasted-on-you': `{genre: hits}
+{title: Wasted on You (chord chart)}
+{artist: Morgan Wallen}
+{tempo: 98}
+{level: 2}
+{strum: popular}
+{note: No capo. A moody Bm, G, D, A loop. Easy chords mode turns Bm into the easier Bm7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Bm]  [G]  [D]  [A]
+[Bm]  [G]  [D]  [A]
+{comment: Chorus}
+[G]  [D]  [A]  [Bm]
+[G]  [D]  [A*2]`,
+
+  'sand-in-my-boots': `{genre: hits}
+{title: Sand in My Boots (chord chart)}
+{artist: Morgan Wallen}
+{tempo: 72}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 3 to match the recording. C, F, G and Am; Easy chords mode swaps F for Fmaj7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[C]  [F]  [C]  [G]
+[C]  [F]  [C]  [G]
+{comment: Chorus}
+[F]  [C]  [G]  [Am]
+[F]  [C]  [G*2]`,
+
+  'you-proof': `{genre: hits}
+{title: You Proof (chord chart)}
+{artist: Morgan Wallen}
+{tempo: 120}
+{level: 1}
+{strum: popular}
+{note: Capo on fret 2 to match the recording. Three easy shapes, C, Em and G, with a D to turn the chorus around. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[C]  [Em]  [G]  [G]
+[C]  [Em]  [G]  [G]
+{comment: Chorus}
+[C]  [Em]  [G]  [D]
+[C]  [Em]  [G*2]`,
+
+  'thought-you-should-know': `{genre: hits}
+{title: Thought You Should Know (chord chart)}
+{artist: Morgan Wallen}
+{tempo: 70}
+{level: 2}
+{strum: popular}
+{note: The record is tuned a half step down (Tuner tab → Half step down, then pick "tuned ½ step down" below). In normal tuning it's a little higher but works fine. G, D and Am7 carry it, with Cadd9 in the chorus. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [D]  [Am7]  [Am7]
+[G]  [D]  [Am7]  [Am7]
+{comment: Chorus}
+[Cadd9]  [G]  [D]  [Am7]
+[Cadd9]  [G]  [D*2]`,
+
+  'seven-summers': `{genre: hits}
+{title: 7 Summers (chord chart)}
+{artist: Morgan Wallen}
+{tempo: 100}
+{level: 2}
+{strum: popular}
+{note: No capo. The verses rock between Cmaj7 and Fmaj7 (keep your pinky and ring finger off, it's easier than it looks); the chorus adds G and Am7. Dm stands in for Dm7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Cmaj7]  [Fmaj7]  [Cmaj7]  [Fmaj7]
+[Cmaj7]  [Fmaj7]  [Cmaj7]  [Fmaj7]
+{comment: Chorus}
+[C]  [F]  [G]  [Am7]
+[Dm]  [F]  [G*2]`,
+
+  'revival': `{genre: hits}
+{title: Revival (chord chart)}
+{artist: Zach Bryan}
+{tempo: 76}
+{level: 1}
+{strum: popular}
+{note: No capo. A sing-along on G, C, Em and D. Keep it loose and loud. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[G]  [C]  [G]  [D]
+[G]  [C]  [G]  [D]
+{comment: Chorus}
+[C]  [G]  [Em]  [D]
+[C]  [G]  [D*2]`,
+
+  'i-remember-everything': `{genre: hits}
+{title: I Remember Everything (chord chart)}
+{artist: Zach Bryan & Kacey Musgraves}
+{tempo: 68}
+{level: 2}
+{strum: popular}
+{note: No capo. Am, C, G and F; Easy chords mode swaps F for Fmaj7. A slow, sad duet, so take your time. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Am]  [C]  [G]  [F]
+[Am]  [C]  [G]  [F]
+{comment: Chorus}
+[F]  [C]  [G]  [Am]
+[F]  [C]  [G*2]`,
+
+  'sun-to-me': `{genre: hits}
+{title: Sun to Me (chord chart)}
+{artist: Zach Bryan}
+{tempo: 130}
+{level: 2}
+{strum: popular}
+{note: No capo. A quick, happy strum on Am, G, C and F; Easy chords mode swaps F for Fmaj7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Am]  [G]  [C]  [F]
+[Am]  [G]  [C]  [F]
+{comment: Chorus}
+[C]  [G]  [Am]  [F]
+[C]  [G]  [Am]  [F]`,
+
+  'quittin-time': `{genre: hits}
+{title: Quittin' Time (chord chart)}
+{artist: Zach Bryan}
+{tempo: 140}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 3 to match the recording. Am, C, G and F (the recording slides through C/B on the way to C; skip it for now). It's fast, so start with the speed slider down. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Am]  [C]  [G]  [F]
+[Am]  [C]  [G]  [F]
+{comment: Chorus}
+[C]  [G]  [Am]  [F]
+[C]  [G]  [F*2]`,
+
+  'dawns': `{genre: hits}
+{title: Dawns (chord chart)}
+{artist: Zach Bryan & Maggie Rogers}
+{tempo: 72}
+{level: 2}
+{strum: popular}
+{note: No capo. The intro loop is F, Am, G, C and it keeps coming back; Easy chords mode swaps F for Fmaj7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[F]  [Am]  [G]  [C]
+[F]  [Am]  [G]  [C]
+{comment: Chorus}
+[F]  [Am]  [G]  [C]
+[F]  [G]  [C*2]`,
+
+  'tishomingo': `{genre: hits}
+{title: Tishomingo (chord chart)}
+{artist: Zach Bryan}
+{tempo: 84}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 6 to match the recording. Easy C-family shapes: C, Am, G and F (Easy chords mode swaps F for Fmaj7). Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[C]  [Am]  [G]  [C]
+[C]  [Am]  [G]  [C]
+{comment: Chorus}
+[F]  [C]  [G]  [Am]
+[F]  [C]  [G*2]`,
+
   'cover-me-up': `{genre: hits}
 {title: Cover Me Up (chord chart)}
 {artist: Morgan Wallen (written by Jason Isbell)}
@@ -1023,7 +1205,77 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
 [G]  [D]  [Em]  [A]
 [G]  [D]  [A]  [D]`,
 
-  // ---------------- Modern folk-country: Noah Kahan & Sam Barber ----------------
+  // ---------------- Modern folk-country: Noah Kahan, Sam Barber & Dylan Gossett ----------------
+  'coal': `{genre: modern}
+{title: Coal (chord chart)}
+{artist: Dylan Gossett}
+{tempo: 80}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 4 to match the recording. Just three chords, Am, G and F, round and round; Easy chords mode swaps F for Fmaj7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Am]  [G]  [F]  [F]
+[Am]  [G]  [F]  [F]
+{comment: Chorus}
+[Am]  [G]  [F]  [F]
+[Am]  [G]  [F*2]`,
+
+  'beneath-oak-trees': `{genre: modern}
+{title: Beneath Oak Trees (chord chart)}
+{artist: Dylan Gossett}
+{tempo: 93}
+{level: 1}
+{strum: popular}
+{note: Capo on fret 4 to match the recording. Em, Cadd9, G and D, the same friendly shapes as Something in the Orange. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[Em]  [Cadd9]  [G]  [D]
+[Em]  [Cadd9]  [G]  [D]
+{comment: Chorus}
+[Cadd9]  [G]  [D]  [Em]
+[Cadd9]  [G]  [D*2]`,
+
+  'lone-ole-cowboy': `{genre: modern}
+{title: Lone Ole Cowboy (chord chart)}
+{artist: Dylan Gossett}
+{tempo: 119}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 1 to match the recording. C, G, Am and F; Easy chords mode swaps F for Fmaj7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[C]  [G]  [Am]  [F]
+[C]  [G]  [Am]  [F]
+{comment: Chorus}
+[F]  [C]  [G]  [Am]
+[F]  [C]  [G*2]`,
+
+  'to-be-free': `{genre: modern}
+{title: To Be Free (chord chart)}
+{artist: Dylan Gossett}
+{tempo: 76}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 3 to match the recording. F, C, Am and G; Easy chords mode swaps F for Fmaj7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[F]  [C]  [Am]  [G]
+[F]  [C]  [Am]  [G]
+{comment: Chorus}
+[F]  [C]  [G]  [Am]
+[F]  [C]  [G*2]`,
+
+  'flip-a-coin': `{genre: modern}
+{title: Flip a Coin (chord chart)}
+{artist: Dylan Gossett}
+{tempo: 92}
+{level: 2}
+{strum: popular}
+{note: Capo on fret 4 to match the recording. C, G, Am7 and F (the recording uses Gsus4 here and there; plain G is fine). Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{comment: Verse}
+[C]  [G]  [Am7]  [F]
+[C]  [G]  [Am7]  [F]
+{comment: Chorus}
+[F]  [C]  [G]  [Am7]
+[F]  [C]  [G*2]`,
+
   'stick-season': `{genre: modern}
 {title: Stick Season (chord chart)}
 {youtube: gLA6VyT4QOw}

@@ -69,6 +69,11 @@ export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string
           <button className={filter === 'mine' ? 'on' : ''} onClick={() => setFilter('mine')} title="Only songs whose chords you've already learned in the Chord library">✅ Chords I know</button>
         </div>
       </div>
+      <div className="tabs filter-tabs artist-chips">
+        {ARTISTS.map(a => (
+          <button key={a} className={q === a.toLowerCase() ? 'on' : ''} onClick={() => setQuery(q === a.toLowerCase() ? '' : a)}>{a}</button>
+        ))}
+      </div>
       {favs.length > 0 && (() => {
         const favSongs = all.filter(s => favs.includes(s.id) && show(s.title, s.artist, s.level, s.chords));
         const favRiffs = [...RIFFS, ...COUNTRY_PICKING].filter(r => favs.includes(r.id) && show(r.title, r.artist, r.level, []));
@@ -111,7 +116,10 @@ export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string
   );
 }
 
-const GENRE_LABEL = { hits: '🔥 Country hits', country: '🤠 Country classics & cowboy songs', modern: '🎸 Sam Barber & Noah Kahan', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
+// quick picks under the search box (tap again to clear)
+const ARTISTS = ['Morgan Wallen', 'Zach Bryan', 'Dylan Gossett', 'Luke Combs', 'Noah Kahan', 'Sam Barber'];
+
+const GENRE_LABEL = { hits: '🔥 Country hits', country: '🤠 Country classics & cowboy songs', modern: '🎸 Sam Barber, Noah Kahan & Dylan Gossett', folk: '🪕 Folk & traditional', practice: '🎯 Practice progressions', mine: '✏️ My songs' };
 
 function SongRow({ s, open, fav }: { s: Song; open: (id: string) => void; fav: boolean }) {
   return (

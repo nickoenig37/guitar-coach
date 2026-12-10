@@ -327,6 +327,8 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .song-search input, .capo-input input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; padding: 11px 14px; border-radius: 16px; border: 3px solid var(--ink); background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
 .filter-tabs { margin: 10px 0 4px; }
 .filter-tabs button { font-size: 0.85rem; padding: 8px 4px; }
+.artist-chips { flex-wrap: wrap; }
+.artist-chips button { flex: 1 1 30%; font-size: 0.8rem; }
 
 /* ---- Practise one part ---- */
 .part-picker { background: var(--panel); border: 3px solid var(--ink); border-radius: 18px; padding: 10px 12px; margin: 8px 0; box-shadow: 0 4px 0 var(--ink); }
