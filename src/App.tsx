@@ -55,7 +55,7 @@ export default function App() {
         {tab === 'chords' && <ChordsPage key={chordToOpen ?? 'list'} initial={chordToOpen} />}
         {tab === 'songs' && <SongsPage key={songToOpen ?? 'list'} initial={songToOpen} onOpenChord={n => { setChordToOpen(n); setTab('chords'); }} />}
         {tab === 'strum' && <StrumPage key={strumToOpen ?? 's'} initial={strumToOpen} />}
-        {tab === 'practice' && <PracticePage key={(drillPair?.join('-') ?? 'p') + (practiceTab ?? '')} initialPair={drillPair} initialTab={practiceTab} />}
+        {tab === 'practice' && <PracticePage key={(drillPair?.join('-') ?? 'p') + (practiceTab ?? '')} initialPair={drillPair} initialTab={practiceTab} openSong={id => { go('songs'); setSongToOpen(id); }} />}
         {tab === 'tuner' && <TunerPage />}
       </main>
       {toast && (

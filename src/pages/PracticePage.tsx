@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { BUILTIN_SONGS, EASY_SWAPS } from '../music/songs';
 import { getChord } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { useHeld, useListener } from '../audio/useListener';
-import { matchesTarget } from '../audio/detect';
+import { matchesTarget, plainChord } from '../audio/detect';
 import { LevelMeter, MicButton, NoteBars } from '../components/Listening';
 import { useProgress } from '../progress';
 import { JamTab } from './JamTab';
@@ -13,7 +14,7 @@ export const PAIRS = [['Em', 'Am'], ['G', 'C'], ['C', 'D'], ['G', 'D'], ['Am', '
 const DRILL_SECONDS = 60;
 
 export type PracticeTab = 'drill' | 'free' | 'jam' | 'ear' | 'notes';
-export function PracticePage({ initialPair, initialTab }: { initialPair?: string[]; initialTab?: PracticeTab }) {
+export function PracticePage({ initialPair, initialTab, openSong }: { initialPair?: string[]; initialTab?: PracticeTab; openSong?: (id: string) => void }) {
   const [tab, setTab] = useState<PracticeTab>(initialTab ?? 'drill');
   return (
     <div className="page">
@@ -25,7 +26,7 @@ export function PracticePage({ initialPair, initialTab }: { initialPair?: string
         <button className={tab === 'ear' ? 'on' : ''} onClick={() => setTab('ear')}>🎧 Ear</button>
         <button className={tab === 'notes' ? 'on' : ''} onClick={() => setTab('notes')}>🎼 Notes</button>
       </div>
-      {tab === 'drill' ? <SwitchDrill initial={initialPair} /> : tab === 'free' ? <FreeListen /> : tab === 'jam' ? <JamTab /> : tab === 'ear' ? <EarTab /> : <NotesTab />}
+      {tab === 'drill' ? <SwitchDrill initial={initialPair} /> : tab === 'free' ? <FreeListen openSong={openSong} /> : tab === 'jam' ? <JamTab /> : tab === 'ear' ? <EarTab /> : <NotesTab />}
     </div>
   );
 }
@@ -109,11 +110,22 @@ function SwitchDrill({ initial }: { initial?: string[] }) {
   );
 }
 
-function FreeListen() {
+function FreeListen({ openSong }: { openSong?: (id: string) => void }) {
   const listener = useListener('chord');
   const top = listener.scores.slice(0, 3);
   const best = top[0];
   const chord = best && best.score > 0.7 ? getChord(best.name) : undefined;
+  // Remember chords heard clearly for over half a second, then suggest songs that use only those
+  const [played, setPlayed] = useState<string[]>([]);
+  const seen = useRef<{ name: string; since: number } | null>(null);
+  const name = best && best.score > 0.8 ? best.name : null;
+  useEffect(() => {
+    if (!name) { seen.current = null; return; }
+    if (seen.current?.name !== name) { seen.current = { name, since: performance.now() }; return; }
+    if (performance.now() - seen.current.since > 600) setPlayed(p => p.includes(name) ? p : [...p, name]);
+  }, [name, listener.scores]);
+  const have = new Set(played.flatMap(c => [c, plainChord(c)]));
+  const playable = played.length >= 2 ? BUILTIN_SONGS.filter(s => s.genre !== 'practice' && s.chords.every(c => have.has(c) || have.has(plainChord(c)) || (EASY_SWAPS[c] && have.has(EASY_SWAPS[c])))) : [];
   return (
     <>
       <p className="muted">Strum any chord you know and the app will tell you what it hears.</p>
@@ -124,6 +136,22 @@ function FreeListen() {
           {chord ? <ChordDiagram chord={chord} width={200} /> : <div className="big-name">…</div>}
           <p className="small muted">{top.map(s => `${s.name} ${Math.round(s.score * 100)}%`).join(' · ')}</p>
           <NoteBars chroma={listener.chroma} target={chord?.name} />
+        </div>
+      )}
+      {played.length > 0 && (
+        <div className="card">
+          <b>Chords you've played:</b>{' '}
+          <span className="played-chips">{played.map(c => <span key={c} className="chip">{c}</span>)}</span>{' '}
+          <button className="chip-btn" onClick={() => setPlayed([])}>Clear</button>
+          {played.length < 2 ? <p className="muted small">Play a few more chords and I'll find songs you can already play!</p>
+            : playable.length ? (
+              <>
+                <p className="small"><b>🎉 Songs you can play with just these chords:</b></p>
+                <div className="part-chips">
+                  {playable.slice(0, 12).map(s => <button key={s.id} className="chip-btn" onClick={() => openSong?.(s.id)}>{s.title.replace(/\s*\(chord chart\)/i, '')}</button>)}
+                </div>
+              </>
+            ) : <p className="muted small">No songs use only these chords yet. Try adding G, C, D or Em.</p>}
         </div>
       )}
     </>

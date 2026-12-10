@@ -437,3 +437,4 @@ details.card summary { font-weight: 700; cursor: pointer; }
 .take a { text-decoration: none; }
 .rec-dot { color: #ff3b3b; font-size: 1.4rem; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: 0.2; } }
+.played-chips { display: inline-flex; gap: 4px; flex-wrap: wrap; vertical-align: middle; margin-right: 6px; }
