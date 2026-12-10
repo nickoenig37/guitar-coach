@@ -1,13 +1,16 @@
 # Guitar Coach 🎸
 
-A beginner guitar trainer that runs in your browser, on your computer or iPhone.
+A beginner guitar trainer that runs in your browser, on a computer, iPhone or iPad (it also works offline once loaded).
 
-- **Chords**: diagrams with coloured fingers, step-by-step instructions, hear the chord, and **Check me**: the microphone tells you when you're playing it right.
-- **Songs**: chords and lyrics that scroll along with a metronome (**Play along**), or **Wait for me** mode, where the song moves on only when the mic hears the right chord. Add your own songs in ChordPro format.
-- **Strumming**: animated strum patterns with a metronome.
-- **Practice**: a 60-second chord-change drill scored by the microphone, plus "What am I playing?".
-- **Tuner**: a microphone tuner, string by string.
-- Progress (learned chords, streak, best scores) is saved in your browser.
+- **Chords**: 26 chords as diagrams with coloured fingers, step-by-step instructions, hear the chord, and **Check me**: the microphone tells you when you're playing it right. Includes a **capo calculator** (type a chart's chords, get the easiest capo + shapes).
+- **Songs**: 70+ songs: country classics, modern country hits, cowboy and folk songs (lyrics for public-domain songs, chord charts for the rest), famous riffs and 5 country picking lessons. Each song has:
+  - a **step-by-step** path, a **Rock Band-style rhythm game** that listens to you play, **Play along** and **Wait for me** modes;
+  - practice mode for one section, with a **speed trainer** that speeds up as you nail it;
+  - a capo setting, an **easy chords** switch (Fmaj7 for F, Bm7 for Bm), favourites, bigger sheet text, and **record yourself**.
+- **Strumming**: animated strum patterns with a metronome, and a strumming test game.
+- **Practice**: chord-change drill, "What chord am I playing?", **Jam along** (drums + bass backing for any chord loop, with a song-idea generator), **Ear trainer**, and a **fretboard notes** trainer.
+- **Tuner**: standard, half step down and drop D.
+- **Home**: a daily 10-minute workout, a learning path, practice calendar, streaks and a sticker book. Progress is saved in your browser.
 
 ## Run it on your computer
 ```
