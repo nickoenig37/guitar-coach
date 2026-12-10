@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 
 const KEY = 'gc.favs';
 const listeners = new Set<(f: string[]) => void>();
-function load(): string[] { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } }
+function load(): string[] {
+  try { const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; }
+}
 
 export function toggleFav(id: string) {
   const cur = load();

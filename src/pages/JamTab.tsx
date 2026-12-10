@@ -53,7 +53,14 @@ const SAVE = 'gc.jam';
 
 interface Saved { bpm: number; beat: Beat; loop: string[]; bars: number; bass: boolean; strum: boolean }
 function load(): Saved {
-  try { return { bpm: 80, beat: 'rock', loop: LOOPS[0], bars: 1, bass: true, strum: false, ...JSON.parse(localStorage.getItem(SAVE) ?? '{}') }; }
+  try {
+    const v: Saved = { bpm: 80, beat: 'rock', loop: LOOPS[0], bars: 1, bass: true, strum: false, ...JSON.parse(localStorage.getItem(SAVE) ?? '{}') };
+    if (!Array.isArray(v.loop) || !v.loop.length || !v.loop.every(c => typeof c === 'string')) v.loop = LOOPS[0];
+    if (!BEATS.some(b => b.id === v.beat)) v.beat = 'rock';
+    if (!(v.bpm >= 40 && v.bpm <= 200)) v.bpm = 80;
+    if (![1, 2, 4].includes(v.bars)) v.bars = 1;
+    return v;
+  }
   catch { return { bpm: 80, beat: 'rock', loop: LOOPS[0], bars: 1, bass: true, strum: false }; }
 }
 

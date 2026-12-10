@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { useProgress } from './progress';
 import { STICKERS, markSeen, seenStickers, type Sticker } from './stickers';
 import { Mascot } from './components/Mascot';
@@ -47,6 +48,7 @@ export default function App() {
   return (
     <div className="app">
       <main>
+        <ErrorBoundary key={tab} onReset={() => go('home')}>
         {tab === 'home' && <HomePage go={go}
           openSong={id => { go('songs'); setSongToOpen(id); }}
           openDrill={pair => { go('practice'); setDrillPair(pair); }}
@@ -57,6 +59,7 @@ export default function App() {
         {tab === 'strum' && <StrumPage key={strumToOpen ?? 's'} initial={strumToOpen} />}
         {tab === 'practice' && <PracticePage key={(drillPair?.join('-') ?? 'p') + (practiceTab ?? '')} initialPair={drillPair} initialTab={practiceTab} openSong={id => { go('songs'); setSongToOpen(id); }} />}
         {tab === 'tuner' && <TunerPage />}
+        </ErrorBoundary>
       </main>
       {toast && (
         <div className="sticker-toast" onClick={() => setToast(null)}>

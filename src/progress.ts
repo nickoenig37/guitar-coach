@@ -20,8 +20,19 @@ export interface Progress {
 const KEY = 'gc.progress';
 const empty: Progress = { learned: {}, drillBest: {}, songsPlayed: {}, songStages: {}, gameBest: {}, practiceDays: [] };
 
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Load saved progress, repairing anything damaged so one bad value can't break the app. */
 function load(): Progress {
-  try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return empty; }
+  let raw: unknown;
+  try { raw = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { return empty; }
+  if (!isObj(raw)) return empty;
+  const p = { ...empty, ...raw } as Progress;
+  for (const k of ['learned', 'drillBest', 'songsPlayed', 'songStages', 'gameBest'] as const) if (!isObj(p[k])) p[k] = {};
+  if (!Array.isArray(p.practiceDays)) p.practiceDays = [];
+  p.practiceDays = p.practiceDays.filter(d => typeof d === 'string');
+  if (p.history !== undefined && !isObj(p.history)) p.history = undefined;
+  return p;
 }
 
 /** YYYY-MM-DD in the player's own time zone (so an evening session counts for today). */

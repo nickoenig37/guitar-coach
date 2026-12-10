@@ -35,5 +35,7 @@ export const STICKERS: Sticker[] = [
 ];
 
 const SEEN = 'gc.stickers.seen';
-export function seenStickers(): string[] { try { return JSON.parse(localStorage.getItem(SEEN) ?? '[]'); } catch { return []; } }
+export function seenStickers(): string[] {
+  try { const v: unknown = JSON.parse(localStorage.getItem(SEEN) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
 export function markSeen(ids: string[]) { localStorage.setItem(SEEN, JSON.stringify([...new Set([...seenStickers(), ...ids])])); }
