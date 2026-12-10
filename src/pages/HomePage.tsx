@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Backup } from '../components/Backup';
 import { CHORDS, getChord } from '../music/chords';
 import { useFavs } from '../favs';
 import type { PracticeTab } from './PracticePage';
@@ -173,6 +174,7 @@ export function HomePage({ go, openSong, openDrill, openStrum, openPractice }: {
       <details className="card"><summary>How much to practise</summary>
         <p>15–20 minutes every day beats 2 hours once a week. A good routine: tune (1 min), chord drill (5 min), strumming (5 min), a song (5–10 min).</p>
       </details>
+      <Backup />
       <details className="card"><summary>Trouble? No sound, or the app can't hear me</summary>
         <p><b>No sound on iPhone/iPad?</b> Turn the volume up. On older iOS versions the silent switch mutes web apps too, so flip it off.</p>
         <p><b>The app doesn't hear my chords?</b> Allow the microphone when asked (or in Settings → Safari → Microphone). Hold the phone or iPad about an arm's length from the guitar, away from the speaker, and strum firmly.</p>
