@@ -39,7 +39,7 @@ function SwitchDrill({ initial }: { initial?: string[] }) {
   const [progress, update] = useProgress();
   const listener = useListener('chord');
   const target = pair[count % 2];
-  const correct = running && matchesTarget(listener.scores, target);
+  const correct = running && matchesTarget(listener.scores, target, listener.notes);
   const held = useHeld(correct, 300);
   const key = pair.join('-');
   const best = progress.drillBest[key] ?? 0;

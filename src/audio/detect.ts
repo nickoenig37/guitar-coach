@@ -106,13 +106,90 @@ export function scoreChords(chroma: number[], candidates?: string[]): ChordScore
     .sort((a, b) => b.score - a.score);
 }
 
+// ---------------- Is it really a chord? ----------------
+// A chord is several strings sounding at once. A voice (or a whistle, or one string) is ONE note: a
+// fundamental plus overtones at 2×, 3×, 4×, 5× its frequency, and those overtones happen to spell a
+// major chord (G, G, D, G, B...). So the note names alone can't tell a sung "G" from a strummed G chord.
+// What can: in a chord, some peaks are NOT overtones of a lower one (B2 is not a whole multiple of G2).
+
+/**
+ * The separate notes sounding (MIDI numbers, lowest first): spectral peaks between ~70 Hz and 1.1 kHz that
+ * aren't overtones of a lower peak. A sung or hummed note gives one; a strummed chord gives three or more.
+ */
+export function soundingNotes(db: Float32Array, sampleRate: number, fftSize: number): number[] {
+  const binHz = sampleRate / fftSize;
+  const lo = Math.max(2, Math.floor(70 / binHz)), hi = Math.min(db.length - 2, Math.ceil(1100 / binHz));
+  let max = -Infinity;
+  for (let k = lo; k <= hi; k++) if (db[k] > max) max = db[k];
+  if (!Number.isFinite(max)) return [];
+  const floor = max - 24; // peaks within 24 dB of the loudest
+  const peaks: { f: number; midi: number }[] = [];
+  for (let k = lo; k <= hi; k++) {
+    const m = db[k];
+    if (m < floor || m < db[k - 1] || m < db[k + 1]) continue;
+    const a = db[k - 1], c = db[k + 1], denom = a - 2 * m + c;
+    const f = (k + (denom !== 0 ? (0.5 * (a - c)) / denom : 0)) * binHz;
+    const midi = 69 + 12 * Math.log2(f / 440);
+    if (Math.abs(midi - Math.round(midi)) > 0.35) continue; // between notes: noise, not a string
+    // A string makes a sharp spike that stands well above the spectrum around it; hiss, breath and
+    // mouth noises only make small random bumps.
+    if (m - localMedian(db, k, 14) < 14) continue;
+    peaks.push({ f, midi: Math.round(midi) });
+  }
+  // (Low peaks are only a bin or two apart, so allow for that, plus a singer's vibrato.)
+  const isOvertone = (f: number, f0: number) => {
+    const k = Math.round(f / f0);
+    return k >= 2 && k <= 10 && Math.abs(f - k * f0) <= f * 0.03 + binHz * 0.6;
+  };
+  // One note whose fundamental is weak (a phone mic loses the low E string's; some voices are like that too):
+  // everything is an overtone of half (or a third, ...) of the lowest peak. Only for a fundamental of 75 Hz or
+  // more: a real chord can also fit a lower one (open D, D3 A3 D4 F#4, is 2:3:4:5 of D2 at 73 Hz; E is
+  // 3:4:5:6 of E1 at 41 Hz), but no guitar string or voice goes that low.
+  if (peaks.length >= 2) {
+    for (let div = 2; div <= 10; div++) { // (big divisors only when all we hear is high overtones)
+      const f0 = peaks[0].f / div;
+      if (f0 >= 75 && peaks.every(p => isOvertone(p.f, f0))) return [peaks[0].midi - Math.round(12 * Math.log2(div))];
+    }
+  }
+  const roots: { f: number; midi: number }[] = [];
+  for (const p of peaks) if (!roots.some(r => isOvertone(p.f, r.f) || Math.abs(p.f - r.f) < binHz * 1.5)) roots.push(p);
+  return roots.map(r => r.midi);
+}
+
+function localMedian(db: Float32Array, k: number, r: number): number {
+  const w: number[] = [];
+  for (let j = Math.max(0, k - r); j <= Math.min(db.length - 1, k + r); j++) if (Math.abs(j - k) > 3) w.push(db[j]);
+  w.sort((a, b) => a - b);
+  return w[w.length >> 1] ?? -Infinity;
+}
+
+/** Does what we hear look like a strummed chord (several different notes), rather than one voice or string? */
+export function isChordLike(pitchClasses: number[]): boolean {
+  const pcs = [...new Set(pitchClasses.map(m => ((m % 12) + 12) % 12))];
+  if (pcs.length >= 3) return true;
+  if (pcs.length < 2) return false;
+  // Two notes a third or sixth apart can only be two strings (one note's overtones make octaves, fifths and fourths)
+  const d = (pcs[1] - pcs[0] + 12) % 12;
+  return [3, 4, 8, 9].includes(d);
+}
+
+/** How many of the target chord's notes are among the separate notes we hear. */
+export function chordTonesHeard(pitchClasses: number[], targetName: string): number {
+  const ch = getChord(targetName);
+  if (!ch) return 0;
+  const want = new Set(chordMidiNotes(ch).map(m => m % 12));
+  return new Set(pitchClasses.map(m => ((m % 12) + 12) % 12).filter(pc => want.has(pc))).size;
+}
+
 /**
  * Is the player sounding the target chord? We're a little forgiving: chords that share
  * most of their notes (like C and Am) are hard to tell apart, so if the target is
  * essentially tied for first place we count it.
  */
-export function matchesTarget(scores: ChordScore[], targetName: string): boolean {
+export function matchesTarget(scores: ChordScore[], targetName: string, notes?: number[]): boolean {
   if (!scores.length) return false;
+  // At least two of the chord's own notes must be sounding as separate strings
+  if (notes && getChord(targetName) && chordTonesHeard(notes, targetName) < 2) return false;
   const target = getChord(targetName)?.name ?? targetName;
   const best = scores[0];
   const t = scores.find(s => s.name === target);

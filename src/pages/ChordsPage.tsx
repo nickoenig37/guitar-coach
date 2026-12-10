@@ -45,7 +45,7 @@ export function ChordsPage({ initial }: { initial?: string }) {
 function ChordDetail({ chord, onBack }: { chord: Chord; onBack: () => void }) {
   const [, update] = useProgress();
   const listener = useListener('chord');
-  const correct = listener.listening && matchesTarget(listener.scores, chord.name);
+  const correct = listener.listening && matchesTarget(listener.scores, chord.name, listener.notes);
   const held = useHeld(correct, 600);
   const [successes, setSuccesses] = useState(0);
   const [checkMode, setCheckMode] = useState<'chord' | 'strings'>('chord');

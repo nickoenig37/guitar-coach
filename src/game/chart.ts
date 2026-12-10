@@ -2,6 +2,7 @@
 import type { Song } from '../music/songs';
 import { STRUM_MAP, STRUMS } from '../music/strums';
 import { STRING_COLORS, STRING_LABEL, type Riff } from '../music/riffs';
+import { bandStyle, type BandPart } from '../audio/band';
 
 export type Density = 'bar' | 'beat' | 'pattern';
 export const DENSITY_LABEL: Record<Density, string> = {
@@ -33,6 +34,7 @@ export interface Chart {
   lanes: Lane[];
   notes: ChartNote[];
   sections: { beat: number; name: string }[];
+  band?: BandPart; // what the backing band plays
 }
 
 export function chartFromSong(song: Song, density: Density, bpm: number): Chart {
@@ -42,7 +44,9 @@ export function chartFromSong(song: Song, density: Density, bpm: number): Chart 
   const sections: Chart['sections'] = [];
   let beat = 0;
   const kinds = new Set<string>();
+  const chords: BandPart['chords'] = [];
   song.steps.forEach(step => {
+    chords.push({ beat, chord: step.chord });
     const sec = song.lines[step.line]?.section;
     if (sec && step.seg === song.lines[step.line].segments.findIndex(s => s.chord)) sections.push({ beat, name: sec });
     for (let bar = 0; bar < step.bars; bar++) {
@@ -67,7 +71,10 @@ export function chartFromSong(song: Song, density: Density, bpm: number): Chart 
   const used = laneDefs.filter(([k]) => kinds.has(k));
   notes.forEach(n => { n.lane = used.findIndex(([k]) => k === (n.play as { c: string }).c); });
   if (!sections.length || sections[0].beat > 0) sections.unshift({ beat: 0, name: 'Intro' });
-  return { mode: 'strum', title: song.title, bpm, beatsPerBar: song.beatsPerBar, totalBeats: beat, lanes: used.map(u => u[1]), notes, sections };
+  return {
+    mode: 'strum', title: song.title, bpm, beatsPerBar: song.beatsPerBar, totalBeats: beat, lanes: used.map(u => u[1]), notes, sections,
+    band: { style: bandStyle(song.strum, song.genre, song.bpm, song.beatsPerBar), chords }, // (the record's tempo, not the practice speed)
+  };
 }
 
 /** Pluck charts have one lane per string, thick low E on the left (like looking down at your guitar). */
@@ -82,6 +89,11 @@ export function chartFromRiff(riff: Riff, bpm: number): Chart {
     totalBeats: Math.ceil(riff.totalBeats / riff.beatsPerBar) * riff.beatsPerBar,
     lanes,
     sections,
+    // the band follows the chord you hold (picking lessons); riffs without chords just get drums
+    band: {
+      style: riff.beatsPerBar === 3 ? 'waltz' : riff.group === 'country' ? 'train' : 'pop',
+      chords: riff.notes.filter((n, i, a) => n.chord && n.chord !== a[i - 1]?.chord).map(n => ({ beat: n.beat, chord: n.chord! })),
+    },
     notes: riff.notes.map(n => ({
       beat: n.beat, beats: n.beats, lane: 6 - n.string, label: String(n.fret),
       check: { kind: 'pitch', midi: n.midi }, string: n.string, fret: n.fret, chord: n.chord,

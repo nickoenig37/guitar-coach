@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWakeLock } from '../useWakeLock';
 import { getCapo, getCtx, openMic, type MicHandle } from './engine';
-import { computeChroma, detectPitch, scoreChords, type ChordScore } from './detect';
+import { computeChroma, detectPitch, isChordLike, scoreChords, soundingNotes, type ChordScore } from './detect';
 
 export interface ListenState {
   level: number; // 0..1 loudness
   chroma: number[];
-  scores: ChordScore[]; // best first; empty when quiet
+  scores: ChordScore[]; // best first; empty when quiet, or when it's not a chord (one sung note, a noise)
+  notes: number[]; // the separate notes sounding (MIDI, shape names: the capo is taken off)
   pitch: number | null;
 }
 
-const EMPTY: ListenState = { level: 0, chroma: new Array(12).fill(0), scores: [], pitch: null };
+const EMPTY: ListenState = { level: 0, chroma: new Array(12).fill(0), scores: [], notes: [], pitch: null };
 
 /**
  * Opens the microphone and analyses what it hears ~30 times a second.
@@ -62,12 +63,12 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
         const level = Math.min(1, rms * 12);
         if (mode === 'pitch') {
           if (wantsOnsets) { an.getFloatFrequencyData(freq); spectrum.current = { db: freq, sampleRate: sr, fftSize: an.fftSize }; }
-          setState({ level, chroma: EMPTY.chroma, scores: [], pitch: detectPitch(time, sr) });
+          setState({ level, chroma: EMPTY.chroma, scores: [], notes: [], pitch: detectPitch(time, sr) });
           return;
         }
         if (rms < 0.006) {
           smooth.current = smooth.current.map(x => x * 0.8);
-          setState({ level, chroma: smooth.current, scores: [], pitch: null });
+          setState({ level, chroma: smooth.current, scores: [], notes: [], pitch: null });
           return;
         }
         an.getFloatFrequencyData(freq);
@@ -76,7 +77,10 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
         const k = getCapo();
         const c = k ? raw.map((_, i) => raw[(i + k + 12) % 12]) : raw;
         smooth.current = smooth.current.map((x, i) => x * 0.55 + c[i] * 0.45);
-        setState({ level, chroma: smooth.current, scores: scoreChords(smooth.current, candRef.current), pitch: null });
+        // Several separate notes, or it isn't a chord (a voice, a hum, one string, a noise)
+        const notes = soundingNotes(freq, sr, an.fftSize).map(m => m - k);
+        const chordLike = isChordLike(notes);
+        setState({ level, chroma: smooth.current, scores: chordLike ? scoreChords(smooth.current, candRef.current) : [], notes, pitch: null });
       };
       loop();
     } catch (e) {

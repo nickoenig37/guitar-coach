@@ -210,7 +210,7 @@ function PracticeCalendar({ days }: { days: string[] }) {
   );
 }
 
-const NEW_KEY = 'gc.whatsnew.2';
+const NEW_KEY = 'gc.whatsnew.3';
 /** A dismissible card pointing at recently added features. */
 function WhatsNew({ openPractice, go }: { openPractice: (t: PracticeTab) => void; go: (t: Tab) => void }) {
   const [hidden, setHidden] = useState(() => localStorage.getItem(NEW_KEY) === '1');
@@ -221,7 +221,9 @@ function WhatsNew({ openPractice, go }: { openPractice: (t: PracticeTab) => void
       <button className="wn-close" onClick={close} aria-label="Dismiss">✕</button>
       <h3>✨ New in Guitar Coach</h3>
       <ul>
-        <li><button onClick={() => go('songs')}>🤠 <b>Lots more country songs</b></button>: Jolene, Rocky Top, The Gambler, Take It Easy, Pink Skies, A Bar Song and more. Tap ☆ to make favourites.</li>
+        <li>🎸 <b>A backing band in the game</b>: drums, bass, piano, strings and steel guitar play the song with you. Wear headphones so the mic only hears your guitar.</li>
+        <li>👂 <b>Stricter listening</b>: the game now checks you're really strumming a chord. Singing, humming or noises don't count any more.</li>
+        <li><button onClick={() => go('songs')}>🤠 <b>More Morgan Wallen, Zach Bryan and Dylan Gossett</b></button>, with artist buttons on the Songs page. Tap ☆ to make favourites.</li>
         <li><button onClick={() => openPractice('jam')}>🥁 <b>Jam along</b></button>: drums + bass backing for any chords, plus a song-idea generator.</li>
         <li><button onClick={() => openPractice('ear')}>🎧 <b>Ear trainer</b></button> and <button onClick={() => openPractice('notes')}>🎼 <b>Fretboard notes</b></button>.</li>
         <li><button onClick={() => openPractice('free')}>👂 <b>What chord?</b></button> now finds songs you can already play.</li>

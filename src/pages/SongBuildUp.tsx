@@ -94,7 +94,7 @@ function ChordQuiz({ chords, onComplete }: { chords: string[]; onComplete: () =>
   const [passed, setPassed] = useState<string[]>([]);
   const listener = useListener('chord');
   const target = chords[idx];
-  const correct = listener.listening && !!target && matchesTarget(listener.scores, target);
+  const correct = listener.listening && !!target && matchesTarget(listener.scores, target, listener.notes);
   const held = useHeld(correct, 600);
   const doneRef = useRef(false);
 

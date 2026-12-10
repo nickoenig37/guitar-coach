@@ -309,7 +309,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
   useWakeLock(playing);
   const target = song.steps[step]?.chord;
   // chords the app has no shape for can't be checked, so they pass automatically
-  const correct = mode === 'wait' && listener.listening && !!target && (!getChord(target) || matchesTarget(listener.scores, target));
+  const correct = mode === 'wait' && listener.listening && !!target && (!getChord(target) || matchesTarget(listener.scores, target, listener.notes));
   const held = useHeld(correct, 450);
   useEffect(() => {
     if (mode !== 'wait' || !held) return;

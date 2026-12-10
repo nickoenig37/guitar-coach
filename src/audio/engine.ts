@@ -57,12 +57,13 @@ function pluckBuffer(freq: number): AudioBuffer {
 }
 
 let master: GainNode | null = null;
-function getMaster(): GainNode {
+export function getMaster(): GainNode {
   const ac = getCtx();
   if (!master) {
     master = ac.createGain();
     master.gain.value = 0.6;
     master.connect(ac.destination);
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__gcMaster = master; // tests: "play through a speaker"
   }
   return master;
 }
