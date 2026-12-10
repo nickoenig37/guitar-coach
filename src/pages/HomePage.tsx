@@ -1,4 +1,5 @@
 import { CHORDS, getChord } from '../music/chords';
+import { useFavs } from '../favs';
 import type { PracticeTab } from './PracticePage';
 import { BUILTIN_SONGS } from '../music/songs';
 import { COUNTRY_PICKING, RIFFS } from '../music/riffs';
@@ -32,7 +33,7 @@ const PATH: { title: string; body: string; tab: Tab; song?: string; pair?: strin
 type P = ReturnType<typeof useProgress>[0];
 
 /** A different 10-minute routine every day, matched to what you can already play. */
-function todaysPlan(p: P, learned: number) {
+function todaysPlan(p: P, learned: number, favs: string[]) {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   const maxLevel = learned >= 8 ? 3 : learned >= 4 ? 2 : 1;
   // chord pairs at your level, starting with ones that use a chord you haven't learned yet
@@ -46,7 +47,10 @@ function todaysPlan(p: P, learned: number) {
     ...[...RIFFS, ...COUNTRY_PICKING].filter(r => r.level <= maxLevel && (p.songStages[r.id] ?? 0) < 4)
       .map(r => ({ id: r.id, title: r.title, what: r.group ? 'picking lesson' : 'riff' })),
   ];
-  const song = songs.length ? songs[(day * 7 + 3) % songs.length] : undefined;
+  // every other day, pick one of your favourites (if you've starred any you haven't mastered)
+  const favSongs = songs.filter(s => favs.includes(s.id));
+  const song = favSongs.length && day % 2 === 0 ? { ...favSongs[(day / 2) % favSongs.length], what: 'favourite' }
+    : songs.length ? songs[(day * 7 + 3) % songs.length] : undefined;
   const strumIds = ['down8', 'popular', 'country', 'country2', 'countrywaltz', 'shuffle'].filter(id => STRUM_MAP[id]);
   const strum = STRUM_MAP[strumIds[day % strumIds.length]];
   return { pair, song, strum };
@@ -55,7 +59,8 @@ function todaysPlan(p: P, learned: number) {
 export function HomePage({ go, openSong, openDrill, openStrum, openPractice }: { go: (t: Tab) => void; openSong: (id: string) => void; openDrill: (pair: string[]) => void; openStrum: (id: string) => void; openPractice: (t: PracticeTab) => void }) {
   const [p] = useProgress();
   const learned = CHORDS.filter(c => (p.learned[c.name] ?? 0) >= LEARNED_AFTER).length;
-  const plan = todaysPlan(p, learned);
+  const favs = useFavs();
+  const plan = todaysPlan(p, learned, favs);
   const got = STICKERS.filter(s => s.got(p));
   const firstOpen = PATH.findIndex(s => !s.done?.(p));
   return (
