@@ -21,7 +21,7 @@ export const STRUMS: StrumPattern[] = [
   { id: 'waltz', name: 'Waltz (3/4 time)', slots: 'D-DUDU', beatsPerBar: 3, level: 1,
     tip: 'Counted "1 2 3". Strong down strum on 1. For songs like Amazing Grace.' },
   { id: 'shuffle', name: 'Blues shuffle', slots: 'D-DUD-DU', beatsPerBar: 4, level: 2,
-    tip: 'A loose, swinging feel. Hit beats 1 and 3 a little harder.' },
+    tip: 'A loose, swinging feel: long-short, long-short, so every "&" comes a little late. Lean on beats 2 and 4.' },
   { id: 'country', name: 'Country boom-chick', slots: 'B-D-B-D-', beatsPerBar: 4, level: 1,
     tip: 'The classic country sound. Pick the bass note on 1 ("boom"), strum on 2 ("chick"), pick the next bass string on 3, strum on 4. Johnny Cash built a career on this.' },
   { id: 'country2', name: 'Country boom-chick-a', slots: 'B-DUB-DU', beatsPerBar: 4, level: 2,
@@ -33,6 +33,9 @@ export const STRUMS: StrumPattern[] = [
 ];
 
 export const STRUM_MAP: Record<string, StrumPattern> = Object.fromEntries(STRUMS.map(s => [s.id, s]));
+
+/** How late the "&"s are played, in beats. In a shuffle the beat splits 2/3 + 1/3 instead of half and half. */
+export const swingOf = (strumId: string) => (strumId === 'shuffle' ? 1 / 6 : 0);
 
 export function countLabels(beatsPerBar: number): string[] {
   const out: string[] = [];

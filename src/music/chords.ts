@@ -50,12 +50,12 @@ export const CHORDS: Chord[] = [
   { name: 'Em7', fullName: 'E minor 7', frets: [0, 2, 2, 0, 3, 3], fingers: [0, 1, 2, 0, 3, 4], level: 2,
     tip: 'E minor plus two pinky-and-ring notes on top. The modern-country sound: it slides nicely to G and Cadd9.' },
   { name: 'Cadd9', fullName: 'C add 9', frets: [-1, 3, 2, 0, 3, 3], fingers: [0, 2, 1, 0, 3, 4], level: 2,
-    tip: 'Like C, but your ring and pinky stay on fret 3 of the B and high E strings, just like in G. Super easy to switch from G.' },
+    tip: 'Like C, but your ring and pinky stay on fret 3 of the B and high E strings, just like in the four-finger "country" G. Super easy to switch between the two.' },
   { name: 'Cmaj7', fullName: 'C major 7', frets: [-1, 3, 2, 0, 0, 0], fingers: [0, 3, 2, 0, 0, 0], level: 1,
     tip: 'C major with your index finger lifted off. A dreamy sound, and the "Fast Car" chord.' },
   { name: 'Am7', fullName: 'A minor 7', frets: [-1, 0, 2, 0, 1, 0], fingers: [0, 0, 2, 0, 1, 0], level: 1,
     tip: 'A minor with your ring finger lifted so the G string rings open. Only two fingers!' },
-  { name: 'Dsus4', fullName: 'D suspended 4', frets: [-1, -1, 0, 2, 3, 3], fingers: [0, 0, 0, 1, 2, 3], level: 2,
+  { name: 'Dsus4', fullName: 'D suspended 4', frets: [-1, -1, 0, 2, 3, 3], fingers: [0, 0, 0, 1, 3, 4], level: 2,
     tip: 'D with your pinky added on the high E string, fret 3. Flick it on and off a D chord for that country sparkle.' },
   { name: 'Dsus2', fullName: 'D suspended 2', frets: [-1, -1, 0, 2, 3, 0], fingers: [0, 0, 0, 1, 3, 0], level: 2,
     tip: 'D with the high E string left open. Lift and drop your middle finger to decorate a D chord.' },
@@ -76,6 +76,15 @@ export const CHORDS: Chord[] = [
     tip: 'Barre at fret 2 from the A string down. Skip the low E.' },
 ];
 
+/**
+ * The four-finger "country" G. It's a different fingering of the same chord (same three notes), so it keeps the
+ * name G and is NOT in CHORDS: the listener, "chords learned" and the band all just see a G.
+ */
+export const COUNTRY_G: Chord = {
+  name: 'G', fullName: 'G major (country, 4 fingers)', frets: [3, 2, 0, 0, 3, 3], fingers: [2, 1, 0, 0, 3, 4], level: 2,
+  tip: 'Your ring finger and pinky sit on fret 3 of the B and high E strings, and stay there when you change to Cadd9, Em7 or Dsus4.',
+};
+
 export const CHORD_MAP: Record<string, Chord> = Object.fromEntries(CHORDS.map(c => [c.name, c]));
 
 /**
@@ -88,6 +97,15 @@ export function getChord(name: string): Chord | undefined {
   if (CHORD_MAP[slashless]) return CHORD_MAP[slashless];
   const m = slashless.match(/^([A-G][#b]?)(m(?!aj))?/);
   return m ? CHORD_MAP[m[1] + (m[2] ?? '')] : undefined;
+}
+
+/**
+ * The shape to show for a chord among the other chords it's played with. Next to a Cadd9, G is shown as the
+ * four-finger "country" G, so two fingers never have to move. Everywhere else it's the usual three-finger G.
+ */
+export function shapeFor(name: string, playedWith: readonly string[]): Chord | undefined {
+  const chord = getChord(name);
+  return chord?.name === 'G' && playedWith.includes('Cadd9') ? COUNTRY_G : chord;
 }
 
 /** MIDI notes that sound when this chord is strummed. */

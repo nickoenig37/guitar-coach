@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Song } from '../music/songs';
-import { getChord } from '../music/chords';
+import { COUNTRY_G, getChord, shapeFor } from '../music/chords';
 import { STRUM_MAP } from '../music/strums';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { strumChord } from '../audio/engine';
@@ -45,9 +45,9 @@ export function SongBuildUp({ song, onWaitMode }: { song: Song; onWaitMode: () =
         <button className="back" onClick={() => setOpen(null)}>‹ All steps</button>
         <h2>Step {open + 1}: {st.title}</h2>
         <p className="muted small">{st.body}</p>
-        {st.kind === 'chords' && <ChordQuiz chords={[...new Set(song.chords.map(c => getChord(c)?.name).filter((c): c is string => !!c))]} onComplete={() => { complete(open); }} />}
+        {st.kind === 'chords' && <ChordQuiz key={song.chords.join()} chords={[...new Set(song.chords.map(c => getChord(c)?.name).filter((c): c is string => !!c))]} onComplete={() => { complete(open); }} />}
         {st.kind === 'game' && (
-          <RhythmGame key={open} song={song} density={st.density!} speed={st.speed!} passMark={open === 5 ? 75 : 70}
+          <RhythmGame key={`${open} ${song.chords.join()}`} song={song} density={st.density!} speed={st.speed!} passMark={open === 5 ? 75 : 70}
             onFinish={(r) => {
               if (r.passed) complete(open);
               update(p => {
@@ -111,7 +111,7 @@ function ChordQuiz({ chords, onComplete }: { chords: string[]; onComplete: () =>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [held]);
 
-  const chord = getChord(target);
+  const chord = target ? shapeFor(target, chords) : undefined;
   const allDone = passed.length === chords.length;
   return (
     <div className="card">
@@ -125,6 +125,7 @@ function ChordQuiz({ chords, onComplete }: { chords: string[]; onComplete: () =>
       {allDone ? <p className="verdict good">✅ All {chords.length} chords played correctly. On to the next step!</p> : (
         <div className="center">
           {chord ? <ChordDiagram chord={chord} width={200} /> : <div className="big-name">{target}</div>}
+          {chord === COUNTRY_G && <p className="small muted">🤠 {chord.tip} The three-finger G you know counts too.</p>}
           <div className="btn-row">
             {chord && <button className="btn" onClick={() => strumChord(chord)}>🔊 Hear it</button>}
             <MicButton {...listener} />

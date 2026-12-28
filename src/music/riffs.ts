@@ -26,6 +26,7 @@ export interface Riff {
   youtube: string;
   group?: 'country'; // country picking lessons get their own list
   sections: string[];
+  sectionBeats: number[]; // where each section starts (it may begin with a rest)
   notes: RiffNote[];
   totalBeats: number;
 }
@@ -55,11 +56,13 @@ export function placeNote(midi: number): { string: number; fret: number } {
   return best;
 }
 
-function parseRiff(def: Omit<Riff, 'notes' | 'sections' | 'totalBeats'> & { parts: [string, string][] }): Riff {
+function parseRiff(def: Omit<Riff, 'notes' | 'sections' | 'sectionBeats' | 'totalBeats'> & { parts: [string, string][] }): Riff {
   const notes: RiffNote[] = [];
+  const sectionBeats: number[] = [];
   let beat = 0;
   let chord: string | undefined;
   def.parts.forEach(([, body], si) => {
+    sectionBeats.push(beat);
     for (const tok of body.trim().split(/\s+/)) {
       if (!tok || tok === '|') continue;
       if (tok.startsWith('[')) { chord = tok.slice(1, -1); continue; } // [G] = hold a G chord from here
@@ -75,7 +78,7 @@ function parseRiff(def: Omit<Riff, 'notes' | 'sections' | 'totalBeats'> & { part
     }
   });
   const { parts, ...rest } = def;
-  return { ...rest, sections: parts.map(p => p[0]), notes, totalBeats: beat };
+  return { ...rest, sections: parts.map(p => p[0]), sectionBeats, notes, totalBeats: beat };
 }
 
 const NOTE_COPY = 'Single notes: pick one string at a time. Tab shows the string and fret for each note.';
@@ -180,7 +183,7 @@ export const RIFFS: Riff[] = [
     id: 'star-wars', title: 'Star Wars (Main Theme)', artist: 'John Williams', bpm: 100, beatsPerBar: 4, level: 2, youtube: '',
     note: 'The fanfare! The quick three-note pickups are triplets: three notes squeezed into one beat. ' + NOTE_COPY,
     parts: [
-      ['Fanfare', 'D3:.34 D3:.33 D3:.33 G3:2 D4:2'],
+      ['Fanfare', 'r:3 D3:.34 D3:.33 D3:.33 G3:2 D4:2'],
       ['Answer', 'C4:.34 B3:.33 A3:.33 G4:2 D4:1 C4:.34 B3:.33 A3:.33 G4:2 D4:1'],
       ['Ending', 'C4:.34 B3:.33 C4:.33 A3:3'],
     ],
@@ -195,7 +198,7 @@ export const RIFFS: Riff[] = [
   }),
   parseRiff({
     id: 'jingle-bells', title: 'Jingle Bells', artist: 'James Lord Pierpont (1857)', bpm: 120, beatsPerBar: 4, level: 1, youtube: '',
-    note: 'Perfect for December! The chorus, on the top three strings. ' + NOTE_COPY,
+    note: 'Perfect for December! The chorus, all on the two thinnest strings. ' + NOTE_COPY,
     parts: [
       ['Jingle bells', 'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4'],
       ['Oh what fun', 'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2'],
@@ -255,8 +258,8 @@ export const COUNTRY_PICKING: Riff[] = [
     parts: [
       ['Hammer-on in Em', '[Em] E2@6:1 D3@4:.5 E3@4:.5 B2@5:1 D3@4:.5 E3@4:.5 [Em] E2@6:1 D3@4:.5 E3@4:.5 B2@5:1 D3@4:.5 E3@4:.5'],
       ['Hammer-on in C', '[C] C3@5:1 D3@4:.5 E3@4:.5 G2@6:1 D3@4:.5 E3@4:.5 [C] C3@5:1 D3@4:.5 E3@4:.5 G2@6:1 D3@4:.5 E3@4:.5'],
-      ['G run up', '[G] G2@6:.5 A2@5:.5 B2@5:.5 C3@5:.5 D3@4:.5 E3@4:.5 F#3@4:.5 G3@3:2.5'],
-      ['G run down', '[G] G3@3:.5 F#3@4:.5 E3@4:.5 D3@4:.5 C3@5:.5 B2@5:.5 A2@5:.5 G2@6:2.5'],
+      ['G run up', '[G] G2@6:.5 A2@5:.5 B2@5:.5 C3@5:.5 D3@4:.5 E3@4:.5 F#3@4:.5 G3@3:2.5 r:2'],
+      ['G run down', '[G] G3@3:.5 F#3@4:.5 E3@4:.5 D3@4:.5 C3@5:.5 B2@5:.5 A2@5:.5 G2@6:2.5 r:2'],
       ['Put it together', '[C] C3@5:1 D3@4:.5 E3@4:.5 G2@6:1 D3@4:.5 E3@4:.5 [G] G2@6:.5 A2@5:.5 B2@5:.5 C3@5:.5 D3@4:.5 E3@4:.5 F#3@4:.5 G3@3:.5 [G] G3@3:4'],
     ],
   }),

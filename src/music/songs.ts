@@ -27,6 +27,7 @@ export interface Song {
 // This turns that layout into ChordPro so it can be pasted straight in.
 const CHORD_TOKEN = /^\(?[A-G][#b]?(m|maj|min|dim|aug|sus|add|M)?\d*(sus\d|add\d+|maj\d*|b\d|#\d)*(\/[A-G][#b]?)?\)?$/;
 const SECTION = /^\s*\[?\s*(intro|verse|pre-?chorus|chorus|bridge|outro|instrumental|interlude|solo|hook|refrain|tag|post-?chorus)[^\]]*\]?\s*:?\s*$/i;
+const SECTION_TAG = /^\s*\[\s*((?:intro|verse|pre-?chorus|chorus|bridge|outro|instrumental|interlude|solo|hook|refrain|tag|post-?chorus)\b[^\]]*)\]\s*:?/i;
 
 function isChordLine(line: string): boolean {
   const toks = line.trim().split(/\s+/).filter(t => t && t !== '|' && t !== '-' && !/^x\d+$/i.test(t));
@@ -63,12 +64,19 @@ export function chordsOverLyricsToChordPro(src: string): string {
   return out.join('\n');
 }
 
+/** The capo the recording uses, from the song's note: "Capo on fret 2 …" is 2, "tuned a half step down" is -1, else 0. */
+export function recordingCapo(note: string): number {
+  if (/half step down/i.test(note)) return -1;
+  return parseInt(note.match(/capo on (?:the )?(?:fret )?(\d)/i)?.[1] ?? '0', 10);
+}
+
 /** Barre chords and the easy chords that can stand in for them. */
 export const EASY_SWAPS: Record<string, string> = { F: 'Fmaj7', Bm: 'Bm7' };
 /** The song with its barre chords swapped for easier ones, or null if it has none. */
 export function easySwap(song: Song): Song | null {
   if (!song.chords.some(c => EASY_SWAPS[c])) return null;
-  const src = song.source.replace(/\[(F|Bm)(?=[\]*\s])/g, (_m, c: string) => '[' + EASY_SWAPS[c]);
+  // (a song pasted as chords-over-lyrics has no [brackets] until it's converted)
+  const src = chordsOverLyricsToChordPro(song.source).replace(/\[(F|Bm)(?=[\]*\s])/g, (_m, c: string) => '[' + EASY_SWAPS[c]);
   return parseChordPro(src, song.id);
 }
 
@@ -78,7 +86,7 @@ export function parseChordPro(rawSrc: string, id: string): Song {
   const lines: SongLine[] = [];
   let pendingSection: string | undefined;
   for (const raw of src.split('\n')) {
-    const line = raw.trimEnd();
+    let line = raw.trimEnd();
     const dir = line.match(/^\{\s*(\w+)\s*:?\s*(.*?)\s*\}$/);
     if (dir) {
       const key = dir[1].toLowerCase();
@@ -86,6 +94,9 @@ export function parseChordPro(rawSrc: string, id: string): Song {
       else meta[key] = dir[2];
       continue;
     }
+    // "[Verse 1]" in ChordPro text is a heading, not a chord
+    const head = line.match(SECTION_TAG);
+    if (head) { pendingSection = head[1].trim(); line = line.slice(head[0].length).trimStart(); }
     if (!line.trim()) continue;
     const parts = line.split(/\[([^\]]+)\]/);
     const segments: Segment[] = [];
@@ -580,17 +591,16 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
   'amarillo': `{genre: country}
 {title: Amarillo by Morning (chord chart)}
 {artist: George Strait}
-{tempo: 130}
+{tempo: 122}
 {level: 3}
-{strum: countrywaltz}
-{time: 3/4}
-{note: A George Strait waltz in D. It uses F#m, a barre chord, so it's a goal song. The last verses of the record move up to E; this chart stays in D. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{strum: country}
+{note: A George Strait classic in D, with the boom-chick strum. It uses F#m, a barre chord, so it's a goal song. The last verses of the record move up to E; this chart stays in D. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
 {comment: Verse}
-[D*2]  [F#m*2]  [G*2]  [A*2]
-[D*2]  [F#m*2]  [G*2]  [A*2]
+[D]  [F#m]  [G]  [A]
+[D]  [F#m]  [G]  [A]
 {comment: Chorus}
-[G*2]  [A*2]  [D*2]  [Bm*2]
-[G*2]  [A*2]  [D*4]`,
+[G]  [A]  [D]  [Bm]
+[G]  [A]  [D*2]`,
 
   'friends-low-places': `{genre: country}
 {title: Friends in Low Places (chord chart)}
@@ -996,7 +1006,7 @@ If we'll [G]keep on the [D]sunny side of [G*2]life.`,
 {tempo: 100}
 {level: 2}
 {strum: popular}
-{note: No capo. The verses rock between Cmaj7 and Fmaj7 (keep your pinky and ring finger off, it's easier than it looks); the chorus adds G and Am7. Dm stands in for Dm7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
+{note: No capo. The verses rock between Cmaj7 and Fmaj7 (your ring and middle fingers keep the same shape and just move over one string, then your index finger joins in); the chorus adds G and Am7. Dm stands in for Dm7. Chords only (the lyrics are copyrighted). Based on fan transcriptions, simplified for beginners, so check it against the recording. The tempo is approximate; use the speed slider.}
 {comment: Verse}
 [Cmaj7]  [Fmaj7]  [Cmaj7]  [Fmaj7]
 [Cmaj7]  [Fmaj7]  [Cmaj7]  [Fmaj7]

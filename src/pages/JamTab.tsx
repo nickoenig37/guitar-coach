@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RecordTake } from '../components/RecordTake';
 import { useWakeLock } from '../useWakeLock';
 import { BeatClock, drum, drumStep, getCapo, getCtx, playNote, strumChord, tick } from '../audio/engine';
-import { CHORD_MAP, CHORDS, chordMidiNotes, getChord } from '../music/chords';
+import { CHORD_MAP, CHORDS, chordMidiNotes, getChord, shapeFor } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { updateProgress } from '../progress';
 
@@ -89,7 +89,9 @@ export function JamTab() {
 
   useEffect(() => { localStorage.setItem(SAVE, JSON.stringify(s)); }, [s]);
   useEffect(() => { if (clock.current) clock.current.opts.bpm = s.bpm; }, [s.bpm]);
-  useEffect(() => () => clock.current?.stop(), []);
+  // a jam of two minutes or more counts, also when you leave without pressing Stop
+  const countJam = () => { if (performance.now() - startedAt.current >= 120_000) updateProgress(p => ({ ...p, jams: (p.jams ?? 0) + 1 })); };
+  useEffect(() => () => { if (clock.current) { clock.current.stop(); clock.current = null; countJam(); } }, []);
   const set = (p: Partial<Saved>) => setS(v => ({ ...v, ...p }));
 
   const start = () => {
@@ -135,7 +137,7 @@ export function JamTab() {
   };
   const stop = () => {
     clock.current?.stop(); clock.current = null; setPlaying(false); setPos({ beat: 0, chord: 0 });
-    if (performance.now() - startedAt.current >= 120_000) updateProgress(p => ({ ...p, jams: (p.jams ?? 0) + 1 }));
+    countJam();
   };
 
   const tap = () => {
@@ -149,8 +151,8 @@ export function JamTab() {
   };
 
   const counting = playing && pos.beat < 0;
-  const cur = getChord(s.loop[pos.chord]);
-  const next = getChord(s.loop[(pos.chord + 1) % s.loop.length]);
+  const cur = shapeFor(s.loop[pos.chord], s.loop);
+  const next = shapeFor(s.loop[(pos.chord + 1) % s.loop.length], s.loop);
 
   return (
     <div className="jam">

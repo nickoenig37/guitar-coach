@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CHORDS, STRING_NAMES, chordMidiNotes, getChord, type Chord } from '../music/chords';
+import { CHORDS, COUNTRY_G, STRING_NAMES, chordMidiNotes, getChord, type Chord } from '../music/chords';
 import { CapoCalc } from '../components/CapoCalc';
 import { ChordDiagram, FingerLegend, FINGER_NAMES } from '../components/ChordDiagram';
 import { getCtx, playNote, strumChord } from '../audio/engine';
@@ -92,6 +92,15 @@ function ChordDetail({ chord, onBack }: { chord: Chord; onBack: () => void }) {
             <button className="btn" onClick={() => strumChord(chord)}>🔊 Hear it</button>
             <button className="btn" onClick={arpeggio}>🎵 String by string</button>
           </div>
+          {chord.name === 'G' && (
+            <details className="card">
+              <summary>🤠 Another way: the four-finger "country" G</summary>
+              <div className="alt-shape">
+                <ChordDiagram chord={COUNTRY_G} width={110} showStringNames={false} />
+                <p className="small">{COUNTRY_G.tip} Songs with a Cadd9 show this one. Both are a G: the app accepts either.</p>
+              </div>
+            </details>
+          )}
 
           <div className="card checker">
             <h3>Check me</h3>
