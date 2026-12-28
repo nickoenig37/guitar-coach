@@ -30,6 +30,7 @@ test('first visit: welcome, first chord, then the first thing to practise', asyn
   await page.getByRole('button', { name: /See today's practice/ }).click();
   await expect(page).toHaveURL(/#\/today$/);
   expect(await liveMics(page)).toBe(0);
+  await expect(page.locator('.plan li').filter({ hasText: 'Learn E minor' })).not.toHaveClass(/done/); // one strum isn't learned yet
   await page.getByRole('button', { name: 'Start practice' }).click();
   await expect(page).toHaveURL(/#\/lesson\/hold$/);
   await expect(page.locator('.session-bar')).toContainText('Hold the guitar and pick');
@@ -141,6 +142,34 @@ test('going to the background pauses the game without scoring it', async ({ page
   expect(await liveMics(page)).toBe(0);
   expect(await newSounds(page, 600)).toBe(0);
   expect(await progress(page)).toBeNull();
+});
+
+const BAND_OFF = /I could hear the band through your microphone/;
+test('through a speaker, the band switches itself off', async ({ page }) => {
+  await page.addInitScript(() => { window.lab.speaker = 0.3; });
+  await openApp(page, 'song/country-four/3', { 'gc.band': 'on' });
+  await startGame(page).click();
+  await expect(page.getByText(BAND_OFF)).toBeVisible({ timeout: 15_000 });
+});
+
+test('strumming along with the count-in, headphones on: the band stays', async ({ page }) => {
+  await openApp(page, 'song/country-four/3', { 'gc.band': 'on' });
+  await startGame(page).click();
+  await expect(stopGame(page)).toBeVisible();
+  await page.evaluate(async notes => { // strum exactly on the count-in's stick clicks
+    const { sounds } = window.lab;
+    while (!sounds.length) await new Promise(r => setTimeout(r, 20));
+    const first = sounds[0].at;
+    for (let next = first + 1.2, n = 0; n < 4; await new Promise(r => setTimeout(r, 20))) {
+      const click = sounds.find(s => s.at >= next);
+      if (!click) continue;
+      setTimeout(() => window.lab.strum(notes, 0.8), (click.at - click.ctx.currentTime) * 1000);
+      next = click.at + 1; n++;
+    }
+  }, COUNTRY_G);
+  await expect(page.getByText('Hearing G')).toBeVisible();
+  await page.waitForTimeout(3000); // into the song
+  await expect(page.getByText(BAND_OFF)).toHaveCount(0);
 });
 
 test('a frozen page does not play the missed beats all at once', async ({ page }) => {

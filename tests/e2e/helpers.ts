@@ -4,6 +4,7 @@ import { test as base, type Page } from '@playwright/test';
 interface Lab {
   gumDelay: number; // how long opening the mic takes, ms
   deny: boolean; // refuse the mic
+  speaker: number; // 0 = headphones; above 0 the mic also hears the app, this loud (set it before the page loads)
   streams: MediaStream[];
   sounds: { at: number; ctx: BaseAudioContext; cut: boolean }[]; // every sound the app has started (cut: stopped before it sounded)
   strum(midi: number[], seconds?: number): void; // play into the fake mic
@@ -11,7 +12,7 @@ interface Lab {
 declare global { interface Window { lab: Lab } }
 
 function install() {
-  const lab: Lab = { gumDelay: 0, deny: false, streams: [], sounds: [], strum: () => {} };
+  const lab: Lab = { gumDelay: 0, deny: false, speaker: 0, streams: [], sounds: [], strum: () => {} };
   window.lab = lab;
   const wrap = (proto: AudioScheduledSourceNode) => {
     const start = proto.start, stop = proto.stop;
@@ -45,6 +46,19 @@ function install() {
       }
     });
   };
+  // Through a speaker: what the app plays also reaches the mic, a little later and without the lowest bass
+  const connect = AudioNode.prototype.connect as (...a: unknown[]) => unknown;
+  AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
+    if (lab.speaker && a[0] instanceof AudioDestinationNode && this.context !== mic) {
+      const ac = this.context as AudioContext, to = ac.createMediaStreamDestination();
+      const air = ac.createDelay(1), small = ac.createBiquadFilter(), loud = ac.createGain();
+      air.delayTime.value = 0.05; small.type = 'highpass'; small.frequency.value = 150; loud.gain.value = lab.speaker;
+      for (const [x, y] of [[this, air], [air, small], [small, loud], [loud, to]]) connect.call(x, y);
+      const into = open();
+      connect.call(into.mic.createMediaStreamSource(to.stream), into.out);
+    }
+    return connect.apply(this, a);
+  } as typeof AudioNode.prototype.connect;
   navigator.mediaDevices.getUserMedia = async () => {
     await new Promise(r => setTimeout(r, lab.gumDelay));
     if (lab.deny) throw new DOMException('Permission denied', 'NotAllowedError');
