@@ -47,7 +47,7 @@ export const LESSONS: Lesson[] = [
     { title: 'A clamp for all six strings', body: 'Say "KAY-po". It shortens the strings, so everything sounds higher while you play the same easy shapes.', art: <CapoOnArt /> },
     { title: 'Right next to the metal', body: 'Clamp it straight across, close to the strip on the body side. Then play each string once: if one buzzes, nudge the capo and try again.', art: <CapoPlaceArt /> },
     { title: '"Capo 2" means fret 2', body: 'It helps a song fit the singer\'s voice. No capo? You can still play every song here; it just won\'t match the recording.', art: <CapoFretArt /> },
-    { title: 'Tell the app', body: 'On a song\'s page, set "My capo" to the fret you used. Then I still hear your chords correctly.', art: <TellAppArt /> },
+    { title: 'Tell the app', body: 'On a song\'s page, open "Capo and easier chords" and set "My capo" to the fret you used. Then I still hear your chords correctly.', art: <TellAppArt /> },
   ] },
   { id: 'boom-chick', title: 'Boom-chick', mins: 1, group: 'country', cards: [
     { title: 'Bass note, then strum', body: 'Pick one thick string: boom. Then brush the thin strings: chick. That\'s the train-track sound of old country songs.', art: <BoomArt /> },
