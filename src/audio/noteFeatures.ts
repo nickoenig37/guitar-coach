@@ -1,0 +1,120 @@
+// The first half of "which strings are ringing?": turns a short piece of sound into numbers that describe each
+// possible note. (The second half, noteModel.ts, weighs those numbers up.) No DOM or Web Audio in here, so the
+// benchmark in bench/ runs exactly the same code as the app.
+
+export const NOTE_LO = 38, NOTE_HI = 79; // MIDI range looked at: a guitar tuned down to D up to capo-9 open chords
+export const NOTE_COUNT = NOTE_HI - NOTE_LO + 1;
+
+const PER = 3; // spectrum resolution: 3 steps per semitone
+const GRID_LO = 24, GRID_HI = 115; // MIDI range of that spectrum (33 Hz to 6.3 kHz)
+const GRID_N = (GRID_HI - GRID_LO) * PER + 1;
+
+// For each note we look at its own overtones (1, 2, 3...) and at places that tell us whether it's really just an
+// overtone of a lower string (1/3, 1/2, and the lower string's odd overtones at 3/2 and 5/2).
+const RATIOS = [1 / 3, 1 / 2, 1, 3 / 2, 2, 5 / 2, 3, 4, 5, 6, 8];
+const RATIO_STEPS = RATIOS.map(r => Math.round(12 * Math.log2(r) * PER));
+const SPREAD = 2; // and two steps either side of each, to see whether it's a peak
+export const FEATURES = RATIOS.length * (2 * SPREAD + 1) * 2 + 1;
+
+// ---- FFT with stored twiddle factors ----
+const twiddles = new Map<number, { cos: Float64Array; sin: Float64Array }>();
+function fft(re: Float64Array, im: Float64Array) {
+  const n = re.length;
+  let tw = twiddles.get(n);
+  if (!tw) {
+    tw = { cos: new Float64Array(n / 2), sin: new Float64Array(n / 2) };
+    for (let i = 0; i < n / 2; i++) { tw.cos[i] = Math.cos((2 * Math.PI * i) / n); tw.sin[i] = -Math.sin((2 * Math.PI * i) / n); }
+    twiddles.set(n, tw);
+  }
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1, step = n / len;
+    for (let i = 0; i < n; i += len) for (let k = 0, w = 0; k < half; k++, w += step) {
+      const a = i + k, b = a + half;
+      const ar = re[b] * tw.cos[w] - im[b] * tw.sin[w], ai = re[b] * tw.sin[w] + im[b] * tw.cos[w];
+      re[b] = re[a] - ar; im[b] = im[a] - ai; re[a] += ar; im[a] += ai;
+    }
+  }
+}
+
+export interface Spectrum { raw: Float32Array; local: Float32Array; tuning: number; rms: number }
+
+/**
+ * Spectrum on a musical (semitone) scale. `tuning` is how far the guitar is off concert pitch in semitones
+ * (-0.5..0.5); it is measured from the sound and corrected for, so a slightly flat guitar still lines up.
+ */
+export function noteSpectrum(x: Float32Array, sampleRate: number): Spectrum {
+  const len = x.length;
+  let n = 16384;
+  while (n < len || sampleRate / n > 1.6) n *= 2; // fine enough to place the low strings
+  const re = new Float64Array(n), im = new Float64Array(n);
+  let mean = 0, power = 0;
+  for (let i = 0; i < len; i++) mean += x[i];
+  mean /= len || 1;
+  for (let i = 0; i < len; i++) {
+    const v = x[i] - mean;
+    power += v * v;
+    re[i] = v * (0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / len));
+  }
+  fft(re, im);
+  const binHz = sampleRate / n, half = n >> 1, mag = new Float32Array(half);
+  for (let k = 0; k < half; k++) mag[k] = Math.hypot(re[k], im[k]);
+
+  const tuning = estimateTuning(mag, binHz);
+  const db = new Float32Array(GRID_N);
+  let max = -Infinity;
+  for (let g = 0; g < GRID_N; g++) {
+    const midi = GRID_LO + g / PER + tuning;
+    const f = 440 * Math.pow(2, (midi - 69) / 12) / binHz, w = f * 0.0098; // half a step either side
+    let m = 0;
+    const lo = Math.ceil(f - w), hi = Math.min(half - 2, Math.floor(f + w));
+    for (let k = lo; k <= hi; k++) if (mag[k] > m) m = mag[k];
+    const k0 = Math.min(half - 2, Math.floor(f)), at = mag[k0] + (mag[k0 + 1] - mag[k0]) * (f - k0);
+    db[g] = 20 * Math.log10(Math.max(m, at) + 1e-9);
+    if (db[g] > max) max = db[g];
+  }
+  // Two views: how loud compared with the loudest thing, and how much it stands out from its neighbourhood
+  // (which doesn't care that a phone microphone hears hardly any bass).
+  const raw = new Float32Array(GRID_N), local = new Float32Array(GRID_N), R = 8 * PER;
+  for (let g = 0; g < GRID_N; g++) {
+    raw[g] = Math.max(0, 1 + (db[g] - max) / 60);
+    let s = 0, c = 0;
+    for (let j = Math.max(0, g - R); j <= Math.min(GRID_N - 1, g + R); j++) { s += Math.max(db[j], max - 70); c++; }
+    local[g] = Math.max(-1, Math.min(1.5, (Math.max(db[g], max - 70) - s / c) / 20));
+  }
+  return { raw, local, tuning, rms: Math.sqrt(power / (len || 1)) };
+}
+
+/** Average distance of the clear peaks from the nearest semitone (a circular mean, so +49 and -49 cents agree). */
+function estimateTuning(mag: Float32Array, binHz: number): number {
+  const lo = Math.ceil(140 / binHz), hi = Math.min(mag.length - 2, Math.floor(1400 / binHz));
+  let top = 0;
+  for (let k = lo; k <= hi; k++) if (mag[k] > top) top = mag[k];
+  let c = 0, s = 0, tot = 0;
+  for (let k = lo; k <= hi; k++) {
+    const m = mag[k];
+    if (m < top * 0.05 || m < mag[k - 1] || m < mag[k + 1]) continue;
+    const den = mag[k - 1] - 2 * m + mag[k + 1], f = (k + (den ? (0.5 * (mag[k - 1] - mag[k + 1])) / den : 0)) * binHz;
+    const midi = 69 + 12 * Math.log2(f / 440), a = 2 * Math.PI * (midi - Math.round(midi)), w = Math.sqrt(m);
+    c += w * Math.cos(a); s += w * Math.sin(a); tot += w;
+  }
+  if (!tot || Math.hypot(c, s) / tot < 0.35) return 0; // the peaks don't agree: probably not a tuned instrument
+  return Math.atan2(s, c) / (2 * Math.PI);
+}
+
+/** The numbers describing one note, written into `out` starting at `at`. */
+export function noteFeatures(sp: Spectrum, midi: number, out: Float32Array, at = 0) {
+  const g0 = (midi - GRID_LO) * PER;
+  let o = at;
+  for (const st of RATIO_STEPS) for (let d = -SPREAD; d <= SPREAD; d++) {
+    const g = g0 + st + d, inside = g >= 0 && g < GRID_N;
+    out[o++] = inside ? sp.raw[g] : 0;
+    out[o++] = inside ? sp.local[g] : 0;
+  }
+  out[o] = (midi - 58) / 20;
+}
