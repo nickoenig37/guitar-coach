@@ -1,35 +1,55 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { Icon } from './components/Icon';
+import { CapoCalc } from './components/CapoCalc';
+import { back, nav, navReplace, tabOf, useRoute, type Tab } from './nav';
+import { saveProfile, useDay, useProfile } from './coach';
 import { useProgress } from './progress';
 import { STICKERS, markSeen, seenStickers, type Sticker } from './stickers';
-import { Mascot } from './components/Mascot';
-import { HomePage, type Tab } from './pages/HomePage';
 import { ChordsPage } from './pages/ChordsPage';
 import { SongsPage } from './pages/SongsPage';
 import { StrumPage } from './pages/StrumPage';
 import { TunerPage } from './pages/TunerPage';
-import { PracticePage, type PracticeTab } from './pages/PracticePage';
+import { ChangesPage, FreeListen } from './pages/PracticePage';
+import { JamTab } from './pages/JamTab';
+import { EarTab } from './pages/EarTab';
+import { NotesTab } from './pages/NotesTab';
+import { TodayPage, SessionBar, SessionDone } from './pages/TodayPage';
+import { LearnPage } from './pages/LearnPage';
+import { LessonPage } from './pages/LessonPage';
+import { WarmupPage } from './pages/WarmupPage';
+import { ProgressPage } from './pages/ProgressPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { WelcomePage } from './pages/WelcomePage';
 
-const TABS: { id: Tab; icon: string; label: string }[] = [
-  { id: 'home', icon: '🏠', label: 'Home' },
-  { id: 'chords', icon: '✋', label: 'Chords' },
-  { id: 'songs', icon: '🎵', label: 'Songs' },
-  { id: 'strum', icon: '↕️', label: 'Strum' },
-  { id: 'practice', icon: '🎯', label: 'Practice' },
-  { id: 'tuner', icon: '🎚️', label: 'Tuner' },
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'today', label: 'Today' }, { id: 'learn', label: 'Learn' }, { id: 'songs', label: 'Songs' }, { id: 'tuner', label: 'Tuner' },
 ];
 
+const TOOLS: Record<string, { title: string; el: ReactNode }> = {
+  free: { title: 'What chord is this?', el: <FreeListen openSong={id => nav('song', id)} /> },
+  jam: { title: 'Jam along', el: <JamTab /> },
+  ear: { title: 'Ear trainer', el: <EarTab /> },
+  notes: { title: 'Notes on the neck', el: <NotesTab /> },
+  capo: { title: 'Capo helper', el: <CapoCalc /> },
+};
+
 export default function App() {
-  const [tab, setTab] = useState<Tab>('home');
-  const [chordToOpen, setChordToOpen] = useState<string | undefined>();
-  const [songToOpen, setSongToOpen] = useState<string | undefined>();
-  const [drillPair, setDrillPair] = useState<string[] | undefined>();
-  const [strumToOpen, setStrumToOpen] = useState<string | undefined>();
-  const [practiceTab, setPracticeTab] = useState<PracticeTab | undefined>();
-  const go = (t: Tab) => { setTab(t); setChordToOpen(undefined); setSongToOpen(undefined); setDrillPair(undefined); setStrumToOpen(undefined); setPracticeTab(undefined); window.scrollTo(0, 0); };
+  const route = useRoute();
+  const [p] = useProgress();
+  const profile = useProfile();
+  const day = useDay();
+  const [page, arg] = route;
+  const tab = tabOf(route);
+
+  // Brand new here? Start with the welcome. People who already have progress go straight in.
+  const beginner = !profile && !Object.keys(p.learned).length && !p.practiceDays.length;
+  useEffect(() => {
+    if (!profile && !beginner) saveProfile({ level: 'some' });
+    if (!page) navReplace(beginner ? 'welcome' : 'today');
+  }, [profile, beginner, page]);
 
   // New sticker pop-up
-  const [p] = useProgress();
   const [toast, setToast] = useState<{ s: Sticker; more: number } | null>(null);
   const gotIds = STICKERS.filter(s => s.got(p)).map(s => s.id).join(',');
   useEffect(() => {
@@ -41,40 +61,57 @@ export default function App() {
   }, [gotIds]);
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 4500);
+    const t = window.setTimeout(() => setToast(null), 4000);
     return () => window.clearTimeout(t);
   }, [toast]);
+
+  let screen: ReactNode;
+  switch (page) {
+    case 'welcome': screen = <WelcomePage />; break;
+    case 'learn': screen = <LearnPage profile={profile} />; break;
+    case 'chords': screen = <ChordsPage onOpen={n => nav('chord', n)} />; break;
+    case 'chord': screen = <ChordsPage initial={arg} onOpen={n => nav('chord', n)} />; break;
+    case 'strum': screen = <StrumPage initial={arg} />; break;
+    case 'changes': screen = <ChangesPage initial={arg?.split('-')} />; break;
+    case 'lesson': screen = <LessonPage id={arg} />; break;
+    case 'warmup': screen = <WarmupPage names={(arg ?? '').split(',').filter(Boolean)} />; break;
+    case 'tools': screen = TOOLS[arg] && (
+      <div className="page">
+        <button className="back" onClick={() => back('learn')}><Icon name="back" /> Back</button>
+        <h1>{TOOLS[arg].title}</h1>
+        {TOOLS[arg].el}
+      </div>
+    ); break;
+    case 'songs': screen = <SongsPage />; break;
+    case 'song': screen = <SongsPage initial={arg} />; break;
+    case 'tuner': screen = <TunerPage />; break;
+    case 'progress': screen = <ProgressPage />; break;
+    case 'settings': screen = <SettingsPage profile={profile} />; break;
+    case 'today': screen = arg === 'done' ? <SessionDone /> : <TodayPage profile={profile} />; break;
+  }
+  screen ??= <TodayPage profile={profile} />;
+  const inSession = day !== null && day.at !== null && page !== 'today' && page !== 'welcome';
 
   return (
     <div className="app">
       <main>
-        <ErrorBoundary key={tab} onReset={() => go('home')}>
-        {tab === 'home' && <HomePage go={go}
-          openSong={id => { go('songs'); setSongToOpen(id); }}
-          openDrill={pair => { go('practice'); setDrillPair(pair); }}
-          openStrum={id => { go('strum'); setStrumToOpen(id); }}
-          openPractice={t => { go('practice'); setPracticeTab(t); }} />}
-        {tab === 'chords' && <ChordsPage key={chordToOpen ?? 'list'} initial={chordToOpen} />}
-        {tab === 'songs' && <SongsPage key={songToOpen ?? 'list'} initial={songToOpen} onOpenChord={n => { setChordToOpen(n); setTab('chords'); }} />}
-        {tab === 'strum' && <StrumPage key={strumToOpen ?? 's'} initial={strumToOpen} />}
-        {tab === 'practice' && <PracticePage key={(drillPair?.join('-') ?? 'p') + (practiceTab ?? '')} initialPair={drillPair} initialTab={practiceTab} openSong={id => { go('songs'); setSongToOpen(id); }} />}
-        {tab === 'tuner' && <TunerPage />}
-        </ErrorBoundary>
+        <ErrorBoundary key={route.join('/')} onReset={() => navReplace('today')}>{screen}</ErrorBoundary>
       </main>
       {toast && (
-        <div className="sticker-toast" onClick={() => setToast(null)}>
-          <Mascot mood="cheer" size={54} />
-          <div className="sticker big">{toast.s.emoji}</div>
-          <div><small>New sticker!</small><b>{toast.s.title}</b>{toast.more > 0 && <small>+{toast.more} more in your sticker book</small>}</div>
-        </div>
+        <button className="sticker-toast" onClick={() => setToast(null)}>
+          <span className="sticker big">{toast.s.emoji}</span>
+          <span><small>New sticker</small><b>{toast.s.title}</b>{toast.more > 0 && <small>and {toast.more} more</small>}</span>
+        </button>
       )}
-      <nav className="tabbar">
-        {TABS.map(t => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)}>
-            <span>{t.icon}</span>{t.label}
-          </button>
-        ))}
-      </nav>
+      {inSession ? <SessionBar day={day} p={p} /> : page !== 'welcome' && (
+        <nav className="tabbar" aria-label="Main">
+          {TABS.map(t => (
+            <button key={t.id} className={tab === t.id ? 'on' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => nav(t.id)}>
+              <Icon name={t.id} />{t.label}
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

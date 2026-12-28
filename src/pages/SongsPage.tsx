@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { RecordTake } from '../components/RecordTake';
 import { useWakeLock } from '../useWakeLock';
 import { useFavs } from '../favs';
+import { back, nav } from '../nav';
 import { FavStar } from '../components/FavStar';
 import { BUILTIN_SONGS, deleteUserSong, EASY_SWAPS, easySwap, loadUserSongs, parseChordPro, saveUserSong, type Song } from '../music/songs';
 import { getChord } from '../music/chords';
@@ -19,9 +20,12 @@ import { matchesTarget } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
 import { useProgress } from '../progress';
 
-export function SongsPage({ onOpenChord, initial }: { onOpenChord: (name: string) => void; initial?: string }) {
+const onOpenChord = (name: string) => nav('chord', name);
+const setOpenId = (id: string | null) => (id ? nav('song', id) : back('songs'));
+
+export function SongsPage({ initial }: { initial?: string }) {
   const [userSongs, setUserSongs] = useState(loadUserSongs);
-  const [openId, setOpenId] = useState<string | null>(initial ?? null);
+  const openId = initial ?? null;
   const [editing, setEditing] = useState<{ id: string; src: string } | null>(null);
   const all = [...BUILTIN_SONGS, ...userSongs];
   const [query, setQuery] = useState('');

@@ -121,6 +121,35 @@ export function parseChordPro(rawSrc: string, id: string): Song {
 }
 
 const RAW: Record<string, string> = {
+  'parked-two': `{genre: practice}
+{title: Your First Song: Em7 and G}
+{artist: Practice song}
+{tempo: 60}
+{level: 1}
+{strum: down4}
+{note: Keep your ring finger and pinky parked on fret 3 the whole time. Only the other two fingers move.}
+{comment: Two bars each. Strum once per beat.}
+[Em7*2]  [G*2]
+[Em7*2]  [G*2]
+{comment: One bar each}
+[Em7]  [G]  [Em7]  [G]
+[Em7*2]  [G*2]`,
+
+  'country-four': `{genre: practice}
+{title: The Four Country Chords}
+{artist: Practice song}
+{tempo: 70}
+{level: 1}
+{strum: down4}
+{note: G, D, Em7 and Cadd9. Learn this loop and you can play a huge part of modern country.}
+{comment: Two bars each}
+[G*2]  [D*2]  [Em7*2]  [Cadd9*2]
+[G*2]  [D*2]  [Em7*2]  [Cadd9*2]
+{comment: One bar each}
+[G]  [D]  [Em7]  [Cadd9]
+[G]  [D]  [Em7]  [Cadd9]
+[G*2]`,
+
   'two-chord': `{genre: practice}
 {title: Your First Song: Em and Am}
 {artist: Practice progression}
