@@ -153,7 +153,7 @@ export function FreeListen({ openSong }: { openSong?: (id: string) => void }) {
         <div className="card center">
           <LevelMeter level={listener.level} />
           {chord ? <ChordDiagram chord={chord} width={200} /> : <div className="big-name">…</div>}
-          <p className="small muted">{top.map(s => `${s.name} ${Math.round(s.score * 100)}%`).join(' · ')}</p>
+          <p className="small muted">{chord ? `That's ${chord.fullName}.` : 'Strum and let it ring…'}</p>
           <NoteBars chroma={listener.chroma} target={chord?.name} />
         </div>
       )}
@@ -165,7 +165,7 @@ export function FreeListen({ openSong }: { openSong?: (id: string) => void }) {
           {played.length < 2 ? <p className="muted small">Play a few more chords and I'll find songs you can already play!</p>
             : playable.length ? (
               <>
-                <p className="small"><b>🎉 Songs you can play with just these chords:</b></p>
+                <p className="small"><b>Songs you can play with just these chords:</b></p>
                 <div className="part-chips">
                   {playable.slice(0, 12).map(s => <button key={s.id} className="chip-btn" onClick={() => openSong?.(s.id)}>{s.title.replace(/\s*\(chord chart\)/i, '')}</button>)}
                 </div>

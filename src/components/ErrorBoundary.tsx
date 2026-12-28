@@ -12,10 +12,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode; onReset?: ()
     return (
       <div className="page">
         <div className="card">
-          <h2>😵 Oops, this page tripped over a cable</h2>
+          <h2>Something went wrong on this page</h2>
           <p>Something went wrong. Your progress is safe.</p>
           <div className="btn-row">
-            <button className="btn btn-primary" onClick={() => { this.setState({ error: null }); this.props.onReset?.(); }}>🏠 Back to Home</button>
+            <button className="btn btn-primary" onClick={() => { this.setState({ error: null }); this.props.onReset?.(); }}>Back to Today</button>
             <button className="btn" onClick={() => location.reload()}>↻ Reload the app</button>
           </div>
           <p className="muted small">Details: {this.state.error.message}</p>

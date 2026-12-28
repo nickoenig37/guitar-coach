@@ -80,7 +80,7 @@ export default function App() {
     case 'lesson': screen = <LessonPage id={arg} />; break;
     case 'warmup': screen = <WarmupPage names={(arg ?? '').split(',').filter(Boolean)} />; break;
     case 'tools': screen = TOOLS[arg] && (
-      <div className="page">
+      <div className="page narrow tools">
         <button className="back" onClick={() => back('learn')}><Icon name="back" /> Back</button>
         <h1>{TOOLS[arg].title}</h1>
         {TOOLS[arg].el}

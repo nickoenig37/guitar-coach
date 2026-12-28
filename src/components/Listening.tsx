@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { NOTE_NAMES, chordMidiNotes, getChord } from '../music/chords';
 
 /** 12 bars showing which notes the microphone hears. Notes that belong to the target chord are outlined. */
@@ -26,8 +27,8 @@ export function LevelMeter({ level }: { level: number }) {
 export function MicButton({ listening, start, stop, error }: { listening: boolean; start: () => void; stop: () => void; error: string | null }) {
   return (
     <div className="mic-row">
-      <button className={'btn ' + (listening ? 'btn-danger' : 'btn-primary')} onClick={listening ? stop : start}>
-        {listening ? '■ Stop listening' : '🎤 Listen to me play'}
+      <button className={'btn btn-wide ' + (listening ? 'btn-danger' : 'btn-primary')} onClick={listening ? stop : start}>
+        <Icon name={listening ? 'stop' : 'mic'} /> {listening ? 'Stop listening' : 'Listen to me play'}
       </button>
       {error && <p className="error">{error}</p>}
     </div>

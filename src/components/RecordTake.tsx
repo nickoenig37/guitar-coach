@@ -68,7 +68,7 @@ export function RecordTake({ name }: { name: string }) {
 
   return (
     <details className="card record-take">
-      <summary>🎙 Record yourself {takes.length > 0 && <span className="muted small">({takes.length} take{takes.length > 1 ? 's' : ''})</span>}</summary>
+      <summary>Record yourself {takes.length > 0 && <span className="muted small">({takes.length} take{takes.length > 1 ? 's' : ''})</span>}</summary>
       <p className="muted small">Record a take, then listen back. You'll hear things you can't notice while playing: rushing, buzzing strings, missed changes.</p>
       <div className="btn-row">
         {rec

@@ -1,4 +1,5 @@
 // Fretboard notes trainer: learn the note names on the low strings (the key to barre chords and bass walks).
+import { Icon } from '../components/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { NOTE_NAMES, OPEN_MIDI, STRING_NAMES } from '../music/chords';
 import { getCtx, playNote } from '../audio/engine';
@@ -110,15 +111,15 @@ export function NotesTab() {
   return (
     <div className="notes-trainer">
       <div className="tabs filter-tabs">
-        <button className={mode === 'name' ? 'on' : ''} onClick={() => { setMode('name'); next(); }}>🔤 Name the note</button>
-        <button className={mode === 'find' ? 'on' : ''} onClick={() => { setMode('find'); next(); }}>🎤 Find & play it</button>
+        <button className={mode === 'name' ? 'on' : ''} onClick={() => { setMode('name'); next(); }}>Name the note</button>
+        <button className={mode === 'find' ? 'on' : ''} onClick={() => { setMode('find'); next(); }}>Find and play it</button>
       </div>
       <div className="part-chips">
         {(Object.keys(SETS) as Set_[]).map(k => <button key={k} className={'chip-btn' + (set === k ? ' on' : '')} onClick={() => { setSet(k); next(k); }}>{SETS[k].label}</button>)}
         <label className="check small"><input type="checkbox" checked={!naturals} onChange={e => { setNaturals(!e.target.checked); next(set, !e.target.checked); }} /> Include sharps/flats</label>
       </div>
       <div className="ear-score">
-        <span>✅ {score.right}/{score.total}</span><span>🔥 Streak {score.streak}</span><span>🏆 Best {best}</span>
+        <span>{score.right} of {score.total} right</span><span>Streak {score.streak}</span><span>Best {best}</span>
       </div>
 
       {mode === 'name' ? (
@@ -132,7 +133,7 @@ export function NotesTab() {
           </div>
           {picked !== null && (
             <div className="ear-result">
-              <p className="big">{ok ? '🎉 Yes!' : `It's ${NICE[pc(q)]}.`}</p>
+              <p className="big">{ok ? 'Yes!' : `It's ${NICE[pc(q)]}.`}</p>
               <button className="btn btn-primary" onClick={() => next()}>Next ▶</button>
             </div>
           )}
@@ -148,16 +149,16 @@ export function NotesTab() {
               <p className="muted">{heardMidi !== null ? `Hearing ${NOTE_NAMES[((heardMidi % 12) + 12) % 12]}${heardMidi % 12 === pc(q) && heardMidi !== midiOf(q) ? ' (right note, wrong place: stay on the ' + STRING_NAMES[q.string] + ' string, frets 0–12)' : ''}` : 'Listening…'}</p>
             </div>
           )}
-          {picked !== null && <p className="big center-text">{picked === -1 ? `It's at ${q.fret === 0 ? 'the open string' : 'fret ' + q.fret}. Try the next one!` : `🎉 Found it! (fret ${q.fret})`}</p>}
+          {picked !== null && <p className="big center-text">{picked === -1 ? `It's at ${q.fret === 0 ? 'the open string' : 'fret ' + q.fret}. Try the next one!` : `Found it! (fret ${q.fret})`}</p>}
           <div className="btn-row center-row">
-            <button className="btn" onClick={() => { getCtx(); playNote(midiOf(q), 0, 0.6); }}>🔊 Hear it</button>
-            <button className="btn" disabled={picked !== null} onClick={() => { setPicked(-1); record(false); }}>🙈 Show me</button>
+            <button className="btn" onClick={() => { getCtx(); playNote(midiOf(q), 0, 0.6); }}><Icon name="speaker" /> Hear it</button>
+            <button className="btn" disabled={picked !== null} onClick={() => { setPicked(-1); record(false); }}>Show me</button>
             <button className="btn" onClick={() => next()}>Skip ▶</button>
           </div>
         </div>
       )}
       <div className="card tip-card">
-        <b>💡 The trick:</b> learn the <b>natural notes</b> first: E F G A B C D E. Every pair is 2 frets apart, except <b>E→F</b> and <b>B→C</b>, which sit right next to each other. A sharp (#) is one fret up, a flat (b) one fret down. At fret 12 everything starts over.
+        <b>The trick:</b> learn the <b>natural notes</b> first: E F G A B C D E. Every pair is 2 frets apart, except <b>E→F</b> and <b>B→C</b>, which sit right next to each other. A sharp (#) is one fret up, a flat (b) one fret down. At fret 12 everything starts over.
       </div>
     </div>
   );

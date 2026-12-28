@@ -119,7 +119,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
     const differsFromPrev = !prev || Math.abs((((m - prev.midi) % 12) + 18) % 12 - 6) > 0.5;
     if (Math.abs(d12) < 0.5 && (fresh || differsFromPrev)) {
       onsetAt.current = 0;
-      setMsg('✅ Yes!');
+      setMsg('Yes!');
       if (cur + 1 >= notes.length) { setFinished(true); listener.stop(); onComplete?.(); }
       else setCur(cur + 1);
     } else if (fresh && Math.abs(d12) >= 0.5 && performance.now() - onsetAt.current > 250) {
@@ -169,14 +169,14 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
 
       {learnMode ? (
         <>
-          {finished ? <div className="center"><Mascot mood="rock" size={90} /><p className="verdict good">You played every note! On to the next step. 🤘</p></div> : (
+          {finished ? <div className="center"><Mascot mood="rock" size={90} /><p className="verdict good">You played every note! On to the next step.</p></div> : (
             <>
               <p className="verdict">{msg || `Play: ${STRING_LABEL[target.string]} string, ${target.fret === 0 ? 'open' : `fret ${target.fret}`}`}</p>
               <div className="btn-row">
                 <button className={'btn ' + (listener.listening ? 'btn-danger' : 'btn-primary')} onClick={() => listener.listening ? listener.stop() : void listener.start()}>
-                  {listener.listening ? '■ Stop listening' : '🎤 Start listening'}
+                  <Icon name={listener.listening ? 'stop' : 'mic'} /> {listener.listening ? 'Stop listening' : 'Start listening'}
                 </button>
-                <button className="btn" onClick={() => playNote(target.midi, 0, 0.6)}>🔊 Hear this note</button>
+                <button className="btn" onClick={() => playNote(target.midi, 0, 0.6)}><Icon name="speaker" /> Hear this note</button>
                 <button className="btn" onClick={() => { setCur(0); setMsg(''); }}>⟲ Restart</button>
               </div>
               {listener.listening && <LevelMeter level={listener.level} />}

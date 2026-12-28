@@ -654,3 +654,8 @@ details .row-list { border: 0; background: none; border-radius: 0; }
   background: var(--panel); border: 3px solid var(--ink); border-radius: 18px; box-shadow: var(--pop); font-weight: 700;
 }
 .immersive .update-bar { display: none; }
+/* Extra tools: same width and button style as the rest */
+.tools .jam-now svg { width: 170px; }
+.tools .jam-stage { justify-content: center; }
+.tools .controls { display: block; }
+.tools .center-row { justify-content: center; }

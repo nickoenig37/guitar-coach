@@ -95,7 +95,7 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
       {offline && <p className="error small">Couldn't reach YouTube. Are you offline? Close this box and open it again to retry.</p>}
       {bad && <p className="error small">That video couldn't be played here (some uploads block embedding) or the link wasn't recognised. Try another upload.</p>}
       <div className="yt-pick">
-        <a className="btn" href={search} target="_blank" rel="noreferrer">🔎 Find on YouTube</a>
+        <a className="btn" href={search} target="_blank" rel="noreferrer">Find it on YouTube</a>
         <input placeholder={videoId ? 'Paste a different YouTube link…' : 'Paste a YouTube link…'} value={link}
           onChange={e => setLink(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
         <button className="btn btn-primary" onClick={save} disabled={!link.trim()}>Use this video</button>

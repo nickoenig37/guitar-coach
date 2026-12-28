@@ -1,5 +1,6 @@
 // Jam along: a metronome / backing band. Pick a tempo, a beat and a chord loop; the app plays drums
 // (and optionally bass and chords) while showing which chord is coming next.
+import { Icon } from '../components/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { RecordTake } from '../components/RecordTake';
 import { useWakeLock } from '../useWakeLock';
@@ -10,10 +11,10 @@ import { updateProgress } from '../progress';
 
 type Beat = 'rock' | 'country' | 'waltz' | 'click';
 const BEATS: { id: Beat; label: string; perBar: number }[] = [
-  { id: 'rock', label: '🥁 Rock 4/4', perBar: 4 },
-  { id: 'country', label: '🤠 Train beat', perBar: 4 },
-  { id: 'waltz', label: '💃 Waltz 3/4', perBar: 3 },
-  { id: 'click', label: '⏱ Click only', perBar: 4 },
+  { id: 'rock', label: 'Rock', perBar: 4 },
+  { id: 'country', label: 'Country train beat', perBar: 4 },
+  { id: 'waltz', label: 'Waltz (3 beats)', perBar: 3 },
+  { id: 'click', label: 'Just a click', perBar: 4 },
 ];
 const LOOPS = [
   ['G', 'C', 'D', 'G'], ['G', 'D', 'Em', 'C'], ['Em', 'C', 'G', 'D'], ['C', 'G', 'Am', 'F'],
@@ -175,43 +176,44 @@ export function JamTab() {
 
       <div className="controls">
         {playing
-          ? <button className="btn btn-danger btn-big" onClick={stop}>■ Stop</button>
-          : <button className="btn btn-primary btn-big" onClick={start}>▶ Jam! ({s.bpm} BPM)</button>}
+          ? <button className="btn btn-wide" onClick={stop}><Icon name="stop" /> Stop</button>
+          : <button className="btn btn-primary btn-wide" onClick={start}><Icon name="play" /> Start the band</button>}
       </div>
 
-      <div className="card">
-        <label className="slider">Tempo: <b>{s.bpm} BPM</b>
+      <details className="card">
+        <summary>Speed and beat</summary>
+        <label className="slider">Speed: {s.bpm} beats a minute
           <input type="range" min={40} max={200} step={1} value={s.bpm} onChange={e => set({ bpm: +e.target.value })} />
         </label>
         <div className="btn-row">
           <button className="btn" onClick={() => set({ bpm: Math.max(40, s.bpm - 5) })}>−5</button>
           <button className="btn" onClick={() => set({ bpm: Math.min(200, s.bpm + 5) })}>+5</button>
-          <button className="btn" onClick={tap}>👆 Tap tempo</button>
+          <button className="btn" onClick={tap}>Tap the speed</button>
         </div>
         <div className="part-chips">
           {BEATS.map(b => <button key={b.id} className={'chip-btn' + (s.beat === b.id ? ' on' : '')} onClick={() => { set({ beat: b.id }); if (playing) stop(); }}>{b.label}</button>)}
         </div>
-        <label className="check"><input type="checkbox" checked={s.bass} onChange={e => set({ bass: e.target.checked })} /> 🎸 Bass notes</label>
+        <label className="check"><input type="checkbox" checked={s.bass} onChange={e => set({ bass: e.target.checked })} /> Bass notes</label>
         <label className="check"><input type="checkbox" checked={s.strum} onChange={e => set({ strum: e.target.checked })} /> App strums the chord on beat 1</label>
         <div className="part-loops">
           Each chord lasts
           {[1, 2, 4].map(n => <button key={n} className={'chip-btn' + (s.bars === n ? ' on' : '')} onClick={() => set({ bars: n })}>{n} bar{n > 1 ? 's' : ''}</button>)}
         </div>
-      </div>
+      </details>
 
       <div className="card">
-        <h3>Chord loop</h3>
+        <h2>Pick some chords</h2>
         <div className="part-chips">
           {LOOPS.map(l => (
             <button key={l.join()} className={'chip-btn' + (l.join() === s.loop.join() ? ' on' : '')} onClick={() => set({ loop: l })}>{l.join(' → ')}</button>
           ))}
-          <button className={'chip-btn' + (editing ? ' on' : '')} onClick={() => setEditing(v => !v)}>✏️ Make my own</button>
+          <button className={'chip-btn' + (editing ? ' on' : '')} onClick={() => setEditing(v => !v)}>Make my own</button>
         </div>
         <div className="btn-row">
-          <button className="btn" onClick={() => { const r = surprise(hard ? 3 : 2); set({ loop: r.loop }); setIdea(r.label); }}>🎲 Surprise me: a song idea</button>
+          <button className="btn" onClick={() => { const r = surprise(hard ? 3 : 2); set({ loop: r.loop }); setIdea(r.label); }}>Surprise me</button>
           <label className="check small"><input type="checkbox" checked={hard} onChange={e => setHard(e.target.checked)} /> Allow barre chords</label>
         </div>
-        {idea && <p className="muted small">🎵 <b>{idea}</b>: {s.loop.join(' → ')}. Hum a melody over it and you're writing a song!</p>}
+        {idea && <p className="muted small"><b>{idea}</b>: {s.loop.join(' → ')}. Hum a melody over it and you're writing a song!</p>}
         {editing && (
           <div className="jam-edit">
             <p className="muted small">Tap chords to add them to the loop (up to 8). Tap one in the loop to remove it.</p>
@@ -225,7 +227,7 @@ export function JamTab() {
         )}
       </div>
       <RecordTake name={`Jam ${s.loop.join('-')} ${s.bpm}bpm`} />
-      <p className="muted small">Tip: start slow enough that you never stop strumming, even if a chord isn't perfect. Speed up 5 BPM at a time.</p>
+      <p className="muted small">Go slowly enough that you never stop strumming, even if a chord isn't perfect.</p>
     </div>
   );
 }

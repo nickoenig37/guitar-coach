@@ -36,7 +36,7 @@ function showUpdateBar() {
   const bar = document.createElement('div');
   bar.className = 'update-bar';
   bar.setAttribute('role', 'status');
-  bar.append('✨ A new version is ready');
+  bar.append('A new version is ready');
   const button = (label: string, cls: string, onClick: () => void) => {
     const b = document.createElement('button');
     b.className = cls; b.textContent = label; b.onclick = onClick;
