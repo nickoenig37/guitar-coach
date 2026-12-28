@@ -24,9 +24,10 @@ describe('chords', () => {
       if (at.length > 1) expect(c.barre?.fret).toBe(at[0]);
     }
   });
-  it('shows the country G next to Cadd9 only, and it is still called G', () => {
+  it('shows the country G next to Cadd9 or Em7, and it is still called G', () => {
     expect(shapeFor('G', ['G', 'Cadd9'])).toBe(COUNTRY_G);
-    expect(shapeFor('G', ['G', 'C', 'D'])).toBe(CHORD_MAP.G);
+    expect(shapeFor('G', ['Em7', 'G'])).toBe(COUNTRY_G);
+    expect(shapeFor('G', ['G', 'C', 'D', 'Em'])).toBe(CHORD_MAP.G);
     expect(COUNTRY_G.name).toBe('G');
     expect(CHORDS).not.toContain(COUNTRY_G);
     // the promise in the tips: fret 3 of the B and high E strings, same fingers, in all four shapes

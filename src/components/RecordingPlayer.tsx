@@ -78,7 +78,7 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
 
   return (
     <details className="card recording" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary>🎧 Listen to the original recording</summary>
+      <summary>Listen to the original recording</summary>
       {videoId && (
         <>
           <div className="yt-frame" ref={holder} />

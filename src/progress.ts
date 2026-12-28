@@ -15,6 +15,9 @@ export interface Progress {
   jams?: number; // jam-along sessions of 2+ minutes
   notesBest?: number; // longest streak in the fretboard notes trainer
   takes?: number; // recordings made
+  chordDays?: Record<string, string[]>; // chord name → days it was played correctly (for spaced review)
+  doneOn?: Record<string, string>; // activity ("tune", "chord:G", "changes:G-C", "strum:down4", "lesson:hold", "song:<id>") → last day done
+  sessions?: number; // guided sessions finished
 }
 
 const KEY = 'gc.progress';
@@ -40,6 +43,10 @@ function load(): Progress {
     p.history = Object.fromEntries(Object.entries(isObj(p.history) ? p.history : {}).filter(e => Array.isArray(e[1]))
       .map(([id, runs]) => [id, (runs as unknown[]).filter((r): r is { d: string; a: number } => isObj(r) && typeof r.d === 'string' && Number.isFinite(r.a))]));
   }
+  // days a chord was played right, and when each activity was last done
+  if (p.chordDays !== undefined) p.chordDays = Object.fromEntries(Object.entries(isObj(p.chordDays) ? p.chordDays : {}).filter(e => Array.isArray(e[1]))
+    .map(([c, days]) => [c, (days as unknown[]).filter(d => typeof d === 'string')]));
+  if (p.doneOn !== undefined) p.doneOn = Object.fromEntries(Object.entries(isObj(p.doneOn) ? p.doneOn : {}).filter(e => typeof e[1] === 'string'));
   return p;
 }
 
@@ -53,10 +60,34 @@ const saved = () => { try { return localStorage.getItem(KEY) !== null; } catch {
 let unsaved = false; // the last save failed, so what's in memory is newer
 const listeners = new Set<(p: Progress) => void>();
 
+/** Work out what was just done by comparing before and after, so every screen feeds the daily plan without extra code. */
+function noteActivity(was: Progress, now: Progress, today: string): Progress {
+  if (was === now) return now;
+  const did: string[] = [];
+  let chordDays = now.chordDays;
+  for (const [c, n] of Object.entries(now.learned)) {
+    if (n <= (was.learned[c] ?? 0)) continue;
+    did.push('chord:' + c);
+    const days = chordDays?.[c] ?? [];
+    if (!days.includes(today)) chordDays = { ...chordDays, [c]: [...days, today].slice(-20) };
+  }
+  for (const k of ['songsPlayed', 'songStages'] as const)
+    for (const [id, n] of Object.entries(now[k])) if (n > (was[k][id] ?? 0)) did.push('song:' + id);
+  for (const [id, h] of Object.entries(now.history ?? {})) if (h !== was.history?.[id]) did.push('song:' + id);
+  if (!did.length) return now;
+  return { ...now, chordDays, doneOn: { ...now.doneOn, ...Object.fromEntries(did.map(k => [k, today])) } };
+}
+
+/** Tick off something that has no score of its own: tuning, a lesson, a strum pattern, a chord-change drill. */
+export function markDone(key: string) {
+  updateProgress(p => ({ ...p, doneOn: { ...p.doneOn, [key]: dayKey() } }));
+}
+
 export function updateProgress(fn: (p: Progress) => Progress) {
   const today = dayKey();
   // Start from what's saved: the app may be open in another tab too, and must not undo what was learned there
-  current = fn(unsaved || !saved() ? current : load());
+  const was = unsaved || !saved() ? current : load();
+  current = noteActivity(was, fn(was), today);
   if (!current.practiceDays.includes(today)) current = { ...current, practiceDays: [...current.practiceDays, today].slice(-400) };
   try { localStorage.setItem(KEY, JSON.stringify(current)); unsaved = false; } catch { unsaved = true; } // storage full or blocked
   listeners.forEach(l => l(current));

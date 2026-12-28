@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { writeServiceWorker } from '../../scripts/service-worker';
-import { expect, test as base } from './helpers';
+import { expect, KNOWN_PLAYER, test as base } from './helpers';
 
 const DIST = join(import.meta.dirname, '../../dist');
 const LEGACY_SW = join(import.meta.dirname, '../fixtures/legacy-sw.js');
@@ -49,6 +49,7 @@ const test = base.extend<{ site: { url: string; dir: (v: string) => string; depl
   },
 });
 test.use({ serviceWorkers: 'allow' });
+test.beforeEach(({ page }) => page.addInitScript(p => localStorage.setItem('gc.profile', p), JSON.stringify(KNOWN_PLAYER['gc.profile'])));
 
 const version = (p: Page) => expect.poll(() => p.evaluate(() => document.querySelector('nav') ? document.documentElement.dataset.version : 'blank').catch(() => 'loading'), { timeout: 10_000 });
 const caches = (p: Page) => p.evaluate(async () => Object.fromEntries(await Promise.all((await window.caches.keys()).map(async k => [k, (await (await window.caches.open(k)).keys()).map(r => new URL(r.url).pathname)] as const))));

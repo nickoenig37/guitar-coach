@@ -19,7 +19,7 @@ export function Backup() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    setMsg('✅ Backup saved. Keep the file somewhere safe (Files, iCloud Drive, email it to yourself).');
+    setMsg('Backup saved. Keep the file somewhere safe (Files, iCloud Drive, email it to yourself).');
   };
 
   const restore = async (f: File) => {
@@ -37,17 +37,17 @@ export function Backup() {
       try { replace(entries); } catch (e) { replace(before); throw e; }
       location.reload();
     } catch (e) {
-      setMsg(`❌ Couldn't restore: ${(e as Error).message}`);
+      setMsg(`Couldn't restore: ${(e as Error).message}`);
     }
   };
 
   return (
     <details className="card">
-      <summary>💾 Back up my progress</summary>
+      <summary>Back up my progress</summary>
       <p>Your progress is saved in this browser only. Safari can clear it if you don't use the app for a few weeks (adding it to your Home Screen helps). Save a backup now and then, or to move to another device.</p>
       <div className="btn-row">
-        <button className="btn btn-primary" onClick={save}>⬇ Save a backup</button>
-        <button className="btn" onClick={() => file.current?.click()}>⬆ Restore from a backup</button>
+        <button className="btn btn-primary" onClick={save}>Save a backup</button>
+        <button className="btn" onClick={() => file.current?.click()}>Restore from a backup</button>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void restore(f); e.target.value = ''; }} />
       </div>
       {msg && <p className="small">{msg}</p>}

@@ -75,15 +75,14 @@ export async function newSounds(p: Page, ms = 1500) {
   await p.waitForTimeout(ms);
   return await p.evaluate(n => window.lab.sounds.length - n, before);
 }
-/** Open the app with some saved data (key → value; objects are stored as JSON). */
-export async function openApp(p: Page, saved: Record<string, unknown> = {}) {
+/** Someone who has been through the welcome. */
+export const KNOWN_PLAYER = { 'gc.profile': { level: 'some', goal: 'whiskey-glasses' } };
+/** Open the app at an address like 'song/wagon-wheel/3', with some saved data (key → value; objects are stored as JSON). */
+export async function openApp(p: Page, route = 'today', saved: Record<string, unknown> = {}) {
   await p.addInitScript(d => { for (const [k, v] of Object.entries(d)) if (localStorage.getItem(k) === null) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); },
-    { 'gc.whatsnew.3': '1', 'gc.band': 'off', ...saved });
-  await p.goto('/');
+    { 'gc.band': 'off', ...KNOWN_PLAYER, ...saved });
+  await p.goto('/#/' + route);
 }
+/** Go to another screen inside the app (no reload). */
+export const go = (p: Page, route: string) => p.evaluate(r => { location.hash = '#/' + r; }, route);
 export const mySong = (src: string) => ({ 'gc.userSongs': [{ id: 'user-1', src: '{title: Zed}\n' + src }] });
-export async function openSong(p: Page, title: string) {
-  await p.locator('nav').getByRole('button', { name: /Songs/ }).click();
-  await p.getByPlaceholder(/Search songs/).fill(title);
-  await p.locator('button', { hasText: title }).filter({ has: p.locator('.stars') }).first().click();
-}

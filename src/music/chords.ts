@@ -100,12 +100,12 @@ export function getChord(name: string): Chord | undefined {
 }
 
 /**
- * The shape to show for a chord among the other chords it's played with. Next to a Cadd9, G is shown as the
+ * The shape to show for a chord among the other chords it's played with. Next to a Cadd9 or Em7, G is shown as the
  * four-finger "country" G, so two fingers never have to move. Everywhere else it's the usual three-finger G.
  */
 export function shapeFor(name: string, playedWith: readonly string[]): Chord | undefined {
   const chord = getChord(name);
-  return chord?.name === 'G' && playedWith.includes('Cadd9') ? COUNTRY_G : chord;
+  return chord?.name === 'G' && playedWith.some(c => c === 'Cadd9' || c === 'Em7') ? COUNTRY_G : chord;
 }
 
 /** MIDI notes that sound when this chord is strummed. */

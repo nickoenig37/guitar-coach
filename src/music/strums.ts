@@ -12,9 +12,9 @@ export interface StrumPattern {
 }
 
 export const STRUMS: StrumPattern[] = [
-  { id: 'down4', name: 'Quarter notes (all down)', slots: 'D-D-D-D-', beatsPerBar: 4, level: 1,
+  { id: 'down4', name: 'Four downs', slots: 'D-D-D-D-', beatsPerBar: 4, level: 1,
     tip: 'One down strum on every beat. Focus on clean chord changes, not rhythm.' },
-  { id: 'down8', name: 'Eighth notes (down-up)', slots: 'DUDUDUDU', beatsPerBar: 4, level: 1,
+  { id: 'down8', name: 'Down-up', slots: 'DUDUDUDU', beatsPerBar: 4, level: 1,
     tip: 'Your hand goes down on the numbers and up on the "&"s. Like a pendulum.' },
   { id: 'popular', name: 'The pop strum', slots: 'D-DU-UDU', beatsPerBar: 4, level: 2,
     tip: 'Down, down-up, up-down-up. Keep your hand moving even on the missed strums. This one pattern fits thousands of songs.' },
