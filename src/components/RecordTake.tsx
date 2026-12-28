@@ -13,6 +13,8 @@ export function RecordTake({ name }: { name: string }) {
   const count = useRef(0);
   const started = useRef(0);
   const urls = useRef<string[]>([]);
+  const gone = useRef(false); // the page was left
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     if (!rec) return;
@@ -22,14 +24,16 @@ export function RecordTake({ name }: { name: string }) {
   // stop recording and free the takes when leaving the page
   const recRef = useRef(rec);
   recRef.current = rec;
-  useEffect(() => () => {
+  useEffect(() => { gone.current = false; return () => {
+    gone.current = true;
     if (recRef.current?.state === 'recording') recRef.current.stop();
     urls.current.forEach(u => URL.revokeObjectURL(u));
-  }, []);
+  }; }, []);
 
   const start = async () => {
     setError(null);
     if (typeof MediaRecorder === 'undefined') { setError("This browser can't record audio."); return; }
+    setOpening(true);
     micSessionOpen();
     let stream: MediaStream;
     try {
@@ -38,7 +42,8 @@ export function RecordTake({ name }: { name: string }) {
       micSessionClose();
       setError('Allow the microphone to record yourself.');
       return;
-    }
+    } finally { setOpening(false); }
+    if (gone.current) { stream.getTracks().forEach(t => t.stop()); micSessionClose(); return; }
     const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t));
     const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
     const chunks: Blob[] = [];
@@ -68,7 +73,7 @@ export function RecordTake({ name }: { name: string }) {
       <div className="btn-row">
         {rec
           ? <button className="btn btn-danger" onClick={() => rec.stop()}>■ Stop recording ({Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')})</button>
-          : <button className="btn btn-primary" onClick={start}>● Record</button>}
+          : <button className="btn btn-primary" onClick={start} disabled={opening}>● Record</button>}
         {rec && <span className="rec-dot" aria-hidden>●</span>}
       </div>
       {error && <p className="error">{error}</p>}

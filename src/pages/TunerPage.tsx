@@ -25,11 +25,14 @@ export function TunerPage() {
       history.current = [...history.current.slice(-4), listener.pitch];
       const sorted = [...history.current].sort((a, b) => a - b);
       setShown(sorted[Math.floor(sorted.length / 2)]);
-    } else if (history.current.length) {
-      history.current = history.current.slice(1);
-      if (!history.current.length) setShown(null);
+      return;
     }
-  }, [listener.pitch]);
+    // Quiet: keep the reading up for a moment, then clear it, so an old "In tune!" isn't left standing
+    const clear = () => { history.current = []; setShown(null); };
+    if (!listener.listening) { clear(); return; }
+    const id = window.setTimeout(clear, 1500);
+    return () => window.clearTimeout(id);
+  }, [listener.pitch, listener.listening]);
 
   const midiFloat = shown ? 69 + 12 * Math.log2(shown / 440) : null;
   // Which string are they tuning? Either the chosen one, or the closest open string.

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWakeLock } from '../useWakeLock';
-import { getChord } from '../music/chords';
+import { getChord, shapeFor } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { BeatClock, cheer, drumStep, getCapo, getCtx, getLatency, playNote, playSlot, setLatency, tick } from '../audio/engine';
-import { bandFinale, bandStep, countInStick, loadBand, setBandVolume, STYLE_LABEL, type BandCtx } from '../audio/band';
+import { bandFinale, bandStep, countInStick, loadBand, probeHit, setBandVolume, STYLE_LABEL, type BandCtx } from '../audio/band';
 import { notePower, useListener } from '../audio/useListener';
 import { dayKey, updateProgress } from '../progress';
 import { matchesTarget, type ChordScore } from '../audio/detect';
 import { LevelMeter } from '../components/Listening';
 import { Mascot } from '../components/Mascot';
 import { STRING_LABEL } from '../music/riffs';
-import type { Chart, ChartNote } from './chart';
+import { hearsBand, PROBE_LEAD, PROBE_TIMES } from './bleed';
+import { practiceChart, type Chart, type ChartNote } from './chart';
 
 export interface GameResult { accuracy: number; passed: boolean }
 
@@ -65,29 +66,6 @@ function weakestSection(sections: Chart['sections'], notes: { beat: number; stat
   return worst && (worst as { acc: number }).acc < 90 ? worst : null;
 }
 
-/** Just one section of a chart, repeated `loops` times: for practising the tricky part. */
-function practiceChart(c: Chart, idx: number, loops: number): Chart {
-  const from = c.sections[idx].beat, to = c.sections[idx + 1]?.beat ?? c.totalBeats, len = to - from;
-  const name = c.sections[idx].name;
-  const notes: ChartNote[] = [];
-  const sections: Chart['sections'] = [];
-  for (let k = 0; k < loops; k++) {
-    sections.push({ beat: k * len, name: loops > 1 ? `${name} ${k + 1}/${loops}` : name });
-    for (const n of c.notes) if (n.beat >= from && n.beat < to) notes.push({ ...n, beat: n.beat - from + k * len });
-  }
-  // the band's chords for the part: whatever is playing when the part starts, then the changes inside it
-  let band = c.band;
-  if (band) {
-    const at = [...band.chords].reverse().find(x => x.beat <= from);
-    const inside = band.chords.filter(x => x.beat > from && x.beat < to);
-    const one = [...(at ? [{ beat: from, chord: at.chord }] : []), ...inside];
-    const chords: NonNullable<Chart['band']>['chords'] = [];
-    for (let k = 0; k < loops; k++) for (const x of one) chords.push({ beat: x.beat - from + k * len, chord: x.chord });
-    band = { ...band, chords };
-  }
-  return { ...c, notes, sections, totalBeats: len * loops, band };
-}
-
 export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId }: Props) {
   const [part, setPart] = useState<number | null>(null);
   const [loops, setLoops] = useState(3);
@@ -107,6 +85,10 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
   const pluck = chart.mode === 'pluck';
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready');
   useWakeLock(phase === 'playing');
+  const [starting, setStarting] = useState(false); // opening the mic / loading the band
+  const runRef = useRef(0); // goes up on every start, stop and exit: a start that was overtaken gives up
+  const [micFailed, setMicFailed] = useState(false);
+  const [paused, setPaused] = useState(false); // the app went to the background mid-song
   const [useMic, setUseMic] = useState(true);
   // Tap mode: no guitar handy? Tap the screen (or press Space) on each note: timing only
   const [tap, setTap] = useState(false);
@@ -121,8 +103,9 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
   const [bandState, setBandState] = useState<'idle' | 'loading' | 'failed'>('idle');
   const [bleed, setBleed] = useState(false); // the mic heard the band: we turned it off for this run
   const bandMutedRef = useRef(false);
+  const bandPlayingRef = useRef(false); // the band is playing while the mic is scoring
   const countInOnsets = useRef<number[]>([]);
-  const bleedCheck = useRef<null | { sticks: number[] }>(null);
+  const bleedCheck = useRef<null | { probes: number[]; sticks: number[] }>(null);
   // fetch the band's samples while the player reads the screen, so "Rock out!" starts straight away
   useEffect(() => { if (bandOn && fullChart.band) void loadBand(); }, [bandOn, fullChart.band]);
   const [showCal, setShowCal] = useState(false);
@@ -160,20 +143,27 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
   practicingRef.current = practicing;
   const geomRef = useRef<{ laneX: (i: number, d: number) => number; yS: number } | null>(null);
 
-  // Did the mic hear the band's count-in clicks? Then it would hear the whole band as "you". Decided right
+  const bandOff = () => {
+    bandMutedRef.current = true;
+    setBandVolume(0); // (also what's still ringing; the next start turns it up again)
+    setBleed(true);
+    fx.current.popup = { text: 'BAND OFF: USE HEADPHONES', at: performance.now() };
+  };
+  // Did the mic hear the drummer's test hits? Then it would hear the whole band as "you". Decided right
   // before the song's first beat is scheduled, so the band never plays a note the mic could mistake for you.
-  const checkBleed = (now: number) => {
+  const checkBleed = () => {
     const bc = bleedCheck.current;
     if (!bc) return;
     bleedCheck.current = null;
-    const sticks = bc.sticks.filter(st => st + 0.35 <= now);
-    const heard = sticks.filter(st => countInOnsets.current.some(o => o >= st - 0.03 && o <= st + 0.35)).length;
-    if (sticks.length >= 2 && heard >= sticks.length - 1) {
-      bandMutedRef.current = true;
-      setBleed(true);
-      fx.current.popup = { text: 'BAND OFF: USE HEADPHONES', at: performance.now() };
-    }
+    if (hearsBand(bc.probes, bc.sticks, countInOnsets.current)) bandOff();
   };
+  // Headphones unplugged (or a speaker connected) mid-song: the mic may hear the band from now on
+  useEffect(() => {
+    if (phase !== 'playing' || !navigator.mediaDevices?.addEventListener) return;
+    const onDevices = () => { if (bandPlayingRef.current && !bandMutedRef.current) bandOff(); };
+    navigator.mediaDevices.addEventListener('devicechange', onDevices);
+    return () => navigator.mediaDevices.removeEventListener('devicechange', onDevices);
+  }, [phase]);
 
   const onOnset = useCallback((t: number) => {
     if (!t0Ref.current) return;
@@ -221,6 +211,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
   pitchRef.current = listener.pitch;
 
   const stopAll = useCallback(() => {
+    runRef.current++;
     clockRef.current?.stop();
     clockRef.current = null;
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
@@ -228,6 +219,20 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
     t0Ref.current = 0;
   }, []);
   useEffect(() => stopAll, [stopAll]);
+  // Leaving the app mid-song (another tab, a call, the lock screen) would count everything you miss as mistakes:
+  // stop the run instead, without scoring it. The mic is closed too: iPhones cut it off in the background.
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const onHide = () => {
+      if (document.visibilityState !== 'hidden') return;
+      stopAll();
+      listenerRef.current?.stop();
+      setPhase('ready');
+      setPaused(true);
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [phase, stopAll]);
 
   const finish = useCallback(() => {
     stopAll();
@@ -260,8 +265,11 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
     } else setSpeedUp(null);
     if (r.passed && r.stars >= 3) cheer(0.35);
     if (judged) updateProgress(p => {
-      const next = { ...p, bestStreak: Math.max(p.bestStreak ?? 0, r.best), fiveStars: (p.fiveStars ?? 0) + (r.stars === 5 ? 1 : 0) };
-      if (!historyId || practicingRef.current || tapRef.current) return next;
+      if (tapRef.current) return p; // tapping isn't guitar playing: it only counts as a practice day
+      const next = { ...p, bestStreak: Math.max(p.bestStreak ?? 0, r.best) };
+      if (practicingRef.current) return next;
+      if (r.stars === 5) next.fiveStars = (p.fiveStars ?? 0) + 1;
+      if (!historyId) return next;
       const runs = p.history?.[historyId] ?? [];
       setPrevRuns(runs);
       return { ...next, history: { ...p.history, [historyId]: [...runs, { d: dayKey(), a: r.accuracy }].slice(-30) } };
@@ -567,13 +575,14 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
       ? h : { pos, cur, countIn: Math.ceil(Math.max(0, toStart) / beat) });
 
     const last = notes[notes.length - 1];
-    if (!last || now > last.abs + Math.max(1.2, last.beats * beat)) { finish(); return; }
+    // the end: the last note has rung, and the song's last bar (with the band's big final chord) has played
+    if (!last || now > Math.max(last.abs + Math.max(1.2, last.beats * beat), t0 + chart.totalBeats * beat + 1)) { finish(); return; }
     rafRef.current = requestAnimationFrame(frame);
   }, [chart, beat, pluck, finish]);
   // Before starting, show the highway with the first notes waiting at the top
   useEffect(() => {
     if (phase !== 'ready') return;
-    const id = requestAnimationFrame(() => {
+    const preview = () => {
       const now = getCtx().currentTime - (getCtx().outputLatency || 0);
       t0Ref.current = 0;
       notesRef.current = chart.notes.map(n => ({ ...n, abs: now + (n.beat + chart.beatsPerBar) * beat, state: 'pending' as const }));
@@ -582,29 +591,44 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
       previewRef.current = true;
       draw();
       previewRef.current = false;
-    });
-    return () => cancelAnimationFrame(id);
+    };
+    let id = requestAnimationFrame(preview);
+    // turning the phone or tablet changes the canvas size: draw it again
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(id); id = requestAnimationFrame(preview); });
+    if (canvasRef.current) ro.observe(canvasRef.current);
+    return () => { ro.disconnect(); cancelAnimationFrame(id); };
   }, [phase, chart, beat, draw]);
 
-  const start = async () => {
+  const start = async (tap: boolean) => {
     const ac = getCtx();
     stopAll();
+    const my = runRef.current;
+    setMicFailed(false);
+    setPaused(false);
+    setStarting(true);
     micOnRef.current = useMic || tap;
     tapRef.current = tap;
     latencyRef.current = getLatency();
-    if (useMic && !tap && !listener.listening) await listener.start();
-    if ((!useMic || tap) && listener.listening) listener.stop();
+    if (useMic && !tap) {
+      const ok = await listener.start();
+      if (my !== runRef.current) return; // left the page, or started again
+      if (!ok) { setStarting(false); setMicFailed(true); setPhase('ready'); return; }
+    }
+    if (!useMic || tap) listener.stop();
     let band = bandOn && !!chart.band;
     if (band) {
       setBandState('loading');
       setBandVolume(bandVol);
       band = await loadBand();
+      if (my !== runRef.current) return;
       setBandState(band ? 'idle' : 'failed');
     }
     bandMutedRef.current = false;
     setBleed(false);
     countInOnsets.current = [];
-    const startAt = ac.currentTime + 0.4;
+    const testBleed = band && !!chart.band && useMic && !tap;
+    bandPlayingRef.current = testBleed;
+    const startAt = ac.currentTime + 0.4 + (testBleed ? PROBE_LEAD : 0);
     const t0 = startAt + chart.beatsPerBar * beat;
     notesRef.current = chart.notes.map(n => ({ ...n, abs: t0 + n.beat * beat, state: 'pending' as const }));
     S.current = { score: 0, streak: 0, best: 0, rock: 0.5, base: 0, judged: 0 };
@@ -616,15 +640,16 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
     const bandCtx: BandCtx | null = band && chart.band ? {
       beatsPerBar: chart.beatsPerBar, totalBeats: chart.totalBeats, beatSec: beat, sections: chart.sections, part: chart.band, guitarAlso: playAlong,
     } : null;
-    // listen for the count-in clicks coming back through the mic (only matters when the mic is scoring you)
-    bleedCheck.current = bandCtx && useMic && !tap
-      ? { sticks: Array.from({ length: chart.beatsPerBar }, (_, i) => startAt + i * beat) } : null;
+    // the drummer's test hits: do they come back through the mic? (only matters when the mic is scoring you)
+    const probes = PROBE_TIMES.map(t => startAt - PROBE_LEAD + t);
+    if (testBleed) probes.forEach(probeHit);
+    bleedCheck.current = testBleed ? { probes, sticks: Array.from({ length: chart.beatsPerBar }, (_, i) => startAt + i * beat) } : null;
     const clock = new BeatClock({
       bpm: chart.bpm, subdivisions: 4,
       onTick: (k, time) => {
         const countIn = chart.beatsPerBar * 4;
         const lastBeat = chart.totalBeats * 4 + countIn;
-        if (k === countIn) checkBleed(getCtx().currentTime);
+        if (k >= countIn) checkBleed();
         const bandNow = bandCtx && !bandMutedRef.current;
         if (bandNow && k < countIn) { if (k % 4 === 0) countInStick(time); }
         else if (bandNow && k < lastBeat) bandStep(bandCtx, k - countIn, time);
@@ -646,6 +671,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
     t0Ref.current = t0;
     if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__game = { t0, notes: notesRef.current }; // for automated tests
     clock.start(startAt - ac.currentTime);
+    setStarting(false);
     setPhase('playing');
     rafRef.current = requestAnimationFrame(draw);
     window.setTimeout(() => gameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
@@ -653,10 +679,11 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
 
   const curNote = chart.notes[hud.cur];
   const nextNote = chart.notes[hud.cur + 1];
-  const curChord = !pluck ? getChord(curNote?.chord ?? '') : undefined;
+  const songChords = useMemo(() => fullChart.notes.map(n => n.chord ?? ''), [fullChart]);
+  const curChord = !pluck ? shapeFor(curNote?.chord ?? '', songChords) : undefined;
   const heldChord = pluck ? getChord((phase === 'playing' ? curNote : chart.notes[0])?.chord ?? '') : undefined;
   const nextChordName = !pluck ? chart.notes.slice(hud.cur).find(x => x.chord !== curNote?.chord)?.chord : undefined;
-  const nextChord = nextChordName ? getChord(nextChordName) : undefined;
+  const nextChord = nextChordName ? shapeFor(nextChordName, songChords) : undefined;
 
   return (
     <div className="game" ref={gameRef}>
@@ -756,14 +783,14 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
             </>
           ) : <h2>Run-through finished</h2>}
           <div className="btn-row center-row">
-            <button className="btn btn-primary" onClick={start}>↻ Play again</button>
+            <button className="btn btn-primary" onClick={() => void start(tap)} disabled={starting}>{starting ? 'Getting ready…' : '↻ Play again'}</button>
           </div>
         </div>
       )}
 
       <div className="controls">
         {phase !== 'playing'
-          ? phase === 'ready' && <button className="btn btn-primary btn-big" onClick={start} disabled={bandState === 'loading'}>{bandState === 'loading' ? '🎸 The band is tuning up…' : `🤘 Rock out! (${chart.bpm} BPM)`}</button>
+          ? phase === 'ready' && <button className="btn btn-primary btn-big" onClick={() => void start(tap)} disabled={starting}>{starting ? (bandState === 'loading' ? '🎸 The band is tuning up…' : '🎤 Getting ready…') : `🤘 Rock out! (${chart.bpm} BPM)`}</button>
           : <button className="btn btn-danger" onClick={() => { stopAll(); setPhase('ready'); }}>■ Stop</button>}
         {phase !== 'playing' && (
           <>
@@ -784,6 +811,13 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId 
           </>
         )}
         {listener.error && <p className="error">{listener.error}</p>}
+        {micFailed && phase !== 'playing' && (
+          <div className="tip">
+            I can't score your playing without the microphone. No problem: tap along to learn the rhythm instead.
+            <div className="btn-row"><button className="btn btn-small" disabled={starting} onClick={() => { setTap(true); void start(true); }}>👆 Play in tap mode</button></div>
+          </div>
+        )}
+        {paused && phase === 'ready' && <p className="tip">⏸ Paused, because you left the app. That run doesn't count: start again when you're ready.</p>}
         {bleed && <p className="tip">🎧 The microphone could hear the band, so I switched the band off for that run (otherwise it would think the band was you playing). Put headphones on to play with the band.</p>}
         {bandState === 'failed' && <p className="tip">The band couldn't load (are you offline?). Playing with plain drums instead.</p>}
       </div>
@@ -986,10 +1020,12 @@ export function Calibration({ onDone }: { onDone: (v: number) => void }) {
   const ticks = useRef<number[]>([]);
   const onsets = useRef<number[]>([]);
   const listener = useListener('chord', undefined, (t) => { onsets.current.push(t); });
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const run = async () => {
     const ac = getCtx();
-    if (!listener.listening) await listener.start();
+    if (!await listener.start()) { setStatus(''); return; }
     onsets.current = [];
     ticks.current = [];
     setRunning(true);
@@ -1001,7 +1037,7 @@ export function Calibration({ onDone }: { onDone: (v: number) => void }) {
       if (i >= 4) ticks.current.push(t);
     }
     setStatus('Listen to the first 4 ticks, then strum on every tick…');
-    window.setTimeout(() => {
+    timer.current = window.setTimeout(() => {
       const offs: number[] = [];
       for (const tk of ticks.current) {
         const near = onsets.current.filter(o => Math.abs(o - tk) < 0.35).sort((a, c) => Math.abs(a - tk) - Math.abs(c - tk))[0];
@@ -1028,6 +1064,7 @@ export function Calibration({ onDone }: { onDone: (v: number) => void }) {
         <button className="btn btn-primary" disabled={running} onClick={run}>{running ? 'Strum on the ticks…' : '▶ Calibrate'}</button>
       </div>
       {status && <p className="small">{status}</p>}
+      {listener.error && <p className="error">{listener.error}</p>}
       <label className="slider">Delay: {Math.round(latency * 1000)} ms
         <input type="range" min={-100} max={400} step={5} value={Math.round(latency * 1000)}
           onChange={e => { const v = +e.target.value / 1000; setLat(v); setLatency(v); onDone(v); }} />

@@ -3,9 +3,9 @@ import { RecordTake } from '../components/RecordTake';
 import { useWakeLock } from '../useWakeLock';
 import { useFavs } from '../favs';
 import { FavStar } from '../components/FavStar';
-import { BUILTIN_SONGS, deleteUserSong, EASY_SWAPS, easySwap, loadUserSongs, parseChordPro, saveUserSong, type Song } from '../music/songs';
-import { getChord } from '../music/chords';
-import { STRUM_MAP } from '../music/strums';
+import { BUILTIN_SONGS, deleteUserSong, EASY_SWAPS, easySwap, loadUserSongs, parseChordPro, recordingCapo, saveUserSong, type Song } from '../music/songs';
+import { getChord, shapeFor } from '../music/chords';
+import { STRUM_MAP, swingOf } from '../music/strums';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { BeatClock, click, getCtx, playSlot, setCapo } from '../audio/engine';
 import { RhythmGame, DENSITY_LABEL, type Density } from './RhythmGame';
@@ -211,7 +211,7 @@ function EasySongPlayer(props: PlayerProps) {
   const [easy, setEasy] = useState(() => localStorage.getItem(key) === '1');
   const swapped = useMemo(() => easySwap(props.song), [props.song]);
   const toggle = (on: boolean) => { setEasy(on); localStorage.setItem(key, on ? '1' : '0'); };
-  return <SongPlayer key={String(easy && !!swapped)} {...props} song={easy && swapped ? swapped : props.song}
+  return <SongPlayer {...props} song={easy && swapped ? swapped : props.song}
     easy={swapped ? { on: easy, set: toggle, swaps: props.song.chords.filter(c => EASY_SWAPS[c]) } : undefined} />;
 }
 
@@ -240,8 +240,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
   const toggleTall = () => setTall(v => { localStorage.setItem('gc.sheet.tall', v ? '0' : '1'); return !v; });
   const bpm = Math.round(song.bpm * speed);
   const pattern = STRUM_MAP[song.strum];
-  // Capo: the recording's capo is mentioned in the song note ("Capo on fret 2 …")
-  const recCapo = /half step down/i.test(song.note) ? -1 : parseInt(song.note.match(/capo on (?:the )?(?:fret )?(\d)/i)?.[1] ?? '0', 10);
+  const recCapo = recordingCapo(song.note);
   const [capo, setCapoState] = useState(() => parseInt(localStorage.getItem('gc.capo.' + song.id) ?? '0', 10) || 0);
   useEffect(() => { setCapo(capo); return () => setCapo(0); }, [capo]);
   const changeCapo = (k: number) => { setCapoState(k); localStorage.setItem('gc.capo.' + song.id, String(k)); };
@@ -278,7 +277,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
           const slots = pattern.slots;
           for (let h = 0; h < 2; h++) {
             const c = slots[(beatInBar * 2 + h) % slots.length];
-            playSlot(chord, c, beatInBar * 2 + h, time + h * (30 / bpm), 0.16);
+            playSlot(chord, c, beatInBar * 2 + h, time + h * (30 + 60 * swingOf(pattern.id)) / bpm, 0.16);
           }
         }
       },
@@ -302,6 +301,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
   };
 
   useEffect(() => () => clockRef.current?.stop(), []);
+  useEffect(() => stop, [song]); // switched to or from the easy chords: stop playing the old ones
   useEffect(() => { if (clockRef.current) clockRef.current.opts.bpm = bpm; }, [bpm]);
 
   // ---- Wait-for-me mode: the mic listens and moves on when you play the right chord ----
@@ -314,7 +314,8 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
   useEffect(() => {
     if (mode !== 'wait' || !held) return;
     let next = step + 1;
-    while (next < song.steps.length && song.steps[next].chord === song.steps[step].chord) next++;
+    // (chords the app has no shape for can't be heard, so walk past them)
+    while (next < song.steps.length && (song.steps[next].chord === song.steps[step].chord || !getChord(song.steps[next].chord))) next++;
     if (next >= song.steps.length) {
       update(p => ({
         ...p,
@@ -335,9 +336,9 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [step]);
 
-  const cur = getChord(song.steps[step]?.chord ?? '');
+  const cur = shapeFor(song.steps[step]?.chord ?? '', song.chords);
   const nextStep = song.steps.slice(step + 1).find(s => s.chord !== song.steps[step]?.chord);
-  const nxt = nextStep ? getChord(nextStep.chord) : undefined;
+  const nxt = nextStep ? shapeFor(nextStep.chord, song.chords) : undefined;
 
   return (
     <div className="page player">
@@ -386,7 +387,7 @@ function SongPlayer({ song, onBack, onOpenChord, onEdit, isUser, easy }: PlayerP
           <label className="slider">Speed {Math.round(gameSpeed * 100)}% ({Math.round(song.bpm * gameSpeed)} BPM)
             <input type="range" min={0.4} max={1.2} step={0.05} value={gameSpeed} onChange={e => setGameSpeed(+e.target.value)} />
           </label>
-          <RhythmGame key={density + gameSpeed} song={song} density={density} speed={gameSpeed} />
+          <RhythmGame key={density + gameSpeed + song.chords.join()} song={song} density={density} speed={gameSpeed} />
         </>
       )}
 

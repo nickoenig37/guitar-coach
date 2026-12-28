@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BUILTIN_SONGS, EASY_SWAPS } from '../music/songs';
-import { getChord } from '../music/chords';
+import { getChord, shapeFor } from '../music/chords';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { useHeld, useListener } from '../audio/useListener';
 import { matchesTarget, plainChord } from '../audio/detect';
@@ -43,6 +43,7 @@ function SwitchDrill({ initial }: { initial?: string[] }) {
   const held = useHeld(correct, 300);
   const key = pair.join('-');
   const best = progress.drillBest[key] ?? 0;
+  const [bestBefore, setBestBefore] = useState(0); // the record when this run started
 
   useEffect(() => { if (held) setCount(c => c + 1); }, [held]);
 
@@ -63,11 +64,11 @@ function SwitchDrill({ initial }: { initial?: string[] }) {
   const go = async () => {
     setCount(0);
     setTimeLeft(DRILL_SECONDS);
-    if (!listener.listening) await listener.start();
-    setRunning(true);
+    setBestBefore(best);
+    if (await listener.start()) setRunning(true);
   };
 
-  const a = getChord(target)!, b = getChord(pair[(count + 1) % 2])!;
+  const a = shapeFor(target, pair)!, b = shapeFor(pair[(count + 1) % 2], pair)!;
   const finished = !running && timeLeft <= 0;
 
   return (
@@ -98,7 +99,7 @@ function SwitchDrill({ initial }: { initial?: string[] }) {
         <div><b>{Math.max(0, timeLeft)}</b><span>seconds</span></div>
         <div><b>{Math.max(best, finished ? count : 0)}</b><span>best</span></div>
       </div>
-      {finished && <p className="verdict good">{count > best ? '🏆 New personal best!' : `Done! ${count} changes. Keep going, you'll beat ${best}.`}</p>}
+      {finished && <p className="verdict good">{count > bestBefore ? '🏆 New personal best!' : `Done! ${count} changes. Keep going, you'll beat ${bestBefore}.`}</p>}
       <div className="controls">
         {!running
           ? <button className="btn btn-primary" onClick={go}>▶ Start {DRILL_SECONDS}s drill</button>
