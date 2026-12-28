@@ -9,7 +9,7 @@ import { STICKERS, markSeen, seenStickers, type Sticker } from './stickers';
 import { ChordsPage } from './pages/ChordsPage';
 import { SongsPage } from './pages/SongsPage';
 import { SongPage } from './pages/SongPage';
-import { StrumPage } from './pages/StrumPage';
+import { StrumList, StrumPage } from './pages/StrumPage';
 import { TunerPage } from './pages/TunerPage';
 import { ChangesPage, FreeListen } from './pages/PracticePage';
 import { JamTab } from './pages/JamTab';
@@ -72,7 +72,7 @@ export default function App() {
     case 'learn': screen = <LearnPage profile={profile} />; break;
     case 'chords': screen = <ChordsPage onOpen={n => nav('chord', n)} />; break;
     case 'chord': screen = <ChordsPage initial={arg} onOpen={n => nav('chord', n)} />; break;
-    case 'strum': screen = <StrumPage initial={arg} />; break;
+    case 'strum': screen = arg ? <StrumPage key={arg} initial={arg} /> : <StrumList />; break;
     case 'changes': screen = <ChangesPage initial={arg?.split('-')} />; break;
     case 'lesson': screen = <LessonPage id={arg} />; break;
     case 'warmup': screen = <WarmupPage names={(arg ?? '').split(',').filter(Boolean)} />; break;

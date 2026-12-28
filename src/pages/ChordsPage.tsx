@@ -51,13 +51,13 @@ function ChordDetail({ chord }: { chord: Chord }) {
   return (
     <div className="page">
       <button className="back" onClick={() => back('chords')}><Icon name="back" /> Back</button>
+      <h1>{chord.fullName}</h1>
       <div className="detail">
         <div className="detail-diagram">
-          <ChordDiagram chord={chord} width={240} />
+          <ChordDiagram chord={chord} width={240} title={false} />
           <FingerLegend />
         </div>
         <div className="detail-info">
-          <h1>{chord.fullName}</h1>
           <p className="tip">{chord.tip}</p>
           <ol className="steps">
             {chord.frets.map((f, s) => f > 0 && (!chord.barre || chord.fingers[s] !== 1 || s === chord.barre.fromString) ? (
