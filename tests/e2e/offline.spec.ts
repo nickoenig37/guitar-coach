@@ -26,7 +26,6 @@ function makeVersion(dir: string, name: string, legacy = false) {
 }
 
 const test = base.extend<{ site: { url: string; dir: (v: string) => string; deploy: (v: string) => void; mode: (m: Mode) => void } }>({
-  // eslint-disable-next-line no-empty-pattern
   site: async ({}, use) => {
     const root = mkdtempSync(join(tmpdir(), 'gc-')), dir = (v: string) => join(root, v);
     makeVersion(dir('v0'), 'v0', true);
