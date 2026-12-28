@@ -24,9 +24,12 @@ Push to GitHub. In the repo, go to **Settings → Pages** and set **Source: GitH
 Open that address in Safari, tap **Share → Add to Home Screen**, and allow the microphone when asked.
 
 ## How chord detection works
-`src/audio/detect.ts`: the mic's frequency spectrum is folded into 12 note "buckets" (a chroma vector), then compared with what each chord shape should sound like, including the overtones of each string. The closest match wins. Similar chords (C/Am, G/Em) share most of their notes, so the app is slightly forgiving when checking you against a target chord.
+Each strum is judged once, not many times a second. When the app hears a strum start (`src/audio/engine.ts`), it takes the next quarter of a second of sound, and a slightly longer piece if that isn't a clear yes. A very small neural network (`src/audio/noteModel.ts`, 24 KB, trained on real guitar recordings) says how likely each separate note is to be ringing. `src/audio/chordCheck.ts` compares those notes with the chord:
 
-It also checks that a chord is really being strummed. A sung, hummed or whistled note is one note plus overtones at 2×, 3×, 4×... its frequency, and those overtones happen to spell a major chord. So the app looks for **separate notes**: sharp spectral peaks that aren't overtones of a lower peak. A chord has three or more, a voice has one, and hiss or mouth noises have none (they don't make sharp peaks). Only then does the chord count.
+- `strumMatches` is the game's yes or no. Muted strums, open strings, single notes, voices and noise are turned down.
+- `diagnose` also says what each string did (rang, didn't ring, played a different note, or can't tell), which colours the chord picture. `src/components/advice.ts` turns that into one thing to fix, and only names a string when the evidence is good.
+
+It all runs on the device, offline. How often it's right, on what recordings, and how the model was trained: `bench/README.md`. The tuner (`src/audio/detect.ts`) measures how the sound wave repeats itself.
 
 ## Backing band
 `src/audio/band.ts` plays the song's chords with a groove picked from its strum pattern and tempo (country-pop, slow ballad, train beat, waltz, shuffle, rock, or stomp-and-clap folk), busier in choruses, with a crash at each new part, a drum fill before it, and a big last chord. While the microphone is scoring you it needs **headphones**: the drummer plays three quick, unevenly spaced hits before the count-in, and if they come back through the mic with one exact delay (`src/game/bleed.ts`), the band switches itself off so it can't be mistaken for your guitar.

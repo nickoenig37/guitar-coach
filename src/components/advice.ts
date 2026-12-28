@@ -15,7 +15,7 @@ export function adviceFor(d: ChordDiagnosis, chord: Chord): Advice | null {
   switch (d.heard) {
     case 'nothing': return null;
     case 'right': return { text: `Yes, that's ${chord.name}!` };
-    case 'muffled': return { text: 'I heard you, but the strings sound muted. Press with your fingertips, close to the fret.' };
+    case 'muffled': return { text: 'I heard a short thud, not ringing strings. Press with your fingertips, close to the fret, and strum again.' };
     case 'unclear': return { text: `I couldn't make out a chord there. Strum all the strings of ${chord.name} once and let them ring.`, pick: true };
     case 'other-chord': return { text: `That sounded more like ${d.other}. Check each finger against the picture, then strum again.` };
   }

@@ -25,7 +25,7 @@ for (const cond of ['clean', 'phone', 'hard'] as Condition[]) {
     if (h.r.looks[0] && ['Em', 'Am', 'C', 'G', 'D', 'E', 'A', 'Dm', 'F', 'Bm', 'F#m'].includes(c.shape!.name)) { total++; if (rankChords(h.r.looks[0])[0]?.name === c.shape!.name) named++; }
   }
   say.push(`${cond}: names a real plain major/minor strum exactly right (out of ${CHORDS.length} chords): ${pct(named, total)}`);
-  for (const [kind, clips] of [['REAL single strings', realSingles(split)], ['REAL speech and noises', speechFiles(split, 5)], ['REAL sung notes', sungNotes()]] as [string, Iterable<Clip>][]) for (const c of clips) {
+  for (const [kind, clips] of [['REAL single strings', realSingles(split)], ['REAL speech and noises', speechFiles(split, 5)], ['REAL sung notes (also trained on)', sungNotes()]] as [string, Iterable<Clip>][]) for (const c of clips) {
     const h = hear(c), names = ['Em', 'Am', 'C', 'G', 'D', 'E', 'A', 'Dm', 'F'];
     add(`${cond}|${kind}|accepted as any of 9 chords`, names.some(h.old), names.some(n => strumMatches(h.r, n)));
   }

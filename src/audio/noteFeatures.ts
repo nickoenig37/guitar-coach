@@ -18,14 +18,17 @@ export const FEATURES = RATIOS.length * (2 * SPREAD + 1) * 2 + 1;
 
 // ---- FFT with stored twiddle factors ----
 const twiddles = new Map<number, { cos: Float64Array; sin: Float64Array }>();
-function fft(re: Float64Array, im: Float64Array) {
-  const n = re.length;
+function twiddle(n: number) {
   let tw = twiddles.get(n);
   if (!tw) {
     tw = { cos: new Float64Array(n / 2), sin: new Float64Array(n / 2) };
     for (let i = 0; i < n / 2; i++) { tw.cos[i] = Math.cos((2 * Math.PI * i) / n); tw.sin[i] = -Math.sin((2 * Math.PI * i) / n); }
     twiddles.set(n, tw);
   }
+  return tw;
+}
+function fft(re: Float64Array, im: Float64Array) {
+  const n = re.length, { cos, sin } = twiddle(n);
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
     for (; j & bit; bit >>= 1) j ^= bit;
@@ -36,7 +39,7 @@ function fft(re: Float64Array, im: Float64Array) {
     const half = len >> 1, step = n / len;
     for (let i = 0; i < n; i += len) for (let k = 0, w = 0; k < half; k++, w += step) {
       const a = i + k, b = a + half;
-      const ar = re[b] * tw.cos[w] - im[b] * tw.sin[w], ai = re[b] * tw.sin[w] + im[b] * tw.cos[w];
+      const ar = re[b] * cos[w] - im[b] * sin[w], ai = re[b] * sin[w] + im[b] * cos[w];
       re[b] = re[a] - ar; im[b] = im[a] - ai; re[a] += ar; im[a] += ai;
     }
   }
@@ -47,10 +50,10 @@ function magnitudes(x: Float64Array): Float32Array {
   const n = x.length, h = n >> 1, re = new Float64Array(h), im = new Float64Array(h);
   for (let i = 0; i < h; i++) { re[i] = x[2 * i]; im[i] = x[2 * i + 1]; }
   fft(re, im);
-  const mag = new Float32Array(h), step = (2 * Math.PI) / n;
+  const mag = new Float32Array(h), { cos, sin } = twiddle(n);
   for (let k = 0; k < h; k++) {
     const j = (h - k) % h, er = (re[k] + re[j]) / 2, ei = (im[k] - im[j]) / 2, or = (im[k] + im[j]) / 2, oi = (re[j] - re[k]) / 2;
-    const c = Math.cos(step * k), s = -Math.sin(step * k), a = er + or * c - oi * s, b = ei + or * s + oi * c;
+    const c = cos[k], s = sin[k], a = er + or * c - oi * s, b = ei + or * s + oi * c;
     mag[k] = Math.sqrt(a * a + b * b);
   }
   return mag;
@@ -96,10 +99,14 @@ export function noteSpectrum(sound: Float32Array, soundRate: number): Spectrum {
   let mean = 0, power = 0;
   for (let i = 0; i < len; i++) mean += x[i];
   mean /= len || 1;
+  // (a Hann window; its cosine is stepped round a circle instead of worked out 5,000 times)
+  const turn = (2 * Math.PI) / (len || 1), tc = Math.cos(turn), ts = Math.sin(turn);
+  let c = Math.cos(turn / 2), s = Math.sin(turn / 2);
   for (let i = 0; i < len; i++) {
     const v = x[i] - mean;
     power += v * v;
-    buf[i] = v * (0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / len));
+    buf[i] = v * (0.5 - 0.5 * c);
+    const next = c * tc - s * ts; s = s * tc + c * ts; c = next;
   }
   const mag = magnitudes(buf), binHz = sampleRate / n, half = n >> 1;
 
@@ -119,11 +126,12 @@ export function noteSpectrum(sound: Float32Array, soundRate: number): Spectrum {
   // Two views: how loud compared with the loudest thing, and how much it stands out from its neighbourhood
   // (which doesn't care that a phone microphone hears hardly any bass).
   const raw = new Float32Array(GRID_N), local = new Float32Array(GRID_N), R = 8 * PER;
+  const sum = new Float64Array(GRID_N + 1); // running total, for the averages
+  for (let g = 0; g < GRID_N; g++) sum[g + 1] = sum[g] + Math.max(db[g], max - 70);
   for (let g = 0; g < GRID_N; g++) {
     raw[g] = Math.max(0, 1 + (db[g] - max) / 60);
-    let s = 0, c = 0;
-    for (let j = Math.max(0, g - R); j <= Math.min(GRID_N - 1, g + R); j++) { s += Math.max(db[j], max - 70); c++; }
-    local[g] = Math.max(-1, Math.min(1.5, (Math.max(db[g], max - 70) - s / c) / 20));
+    const a = Math.max(0, g - R), b = Math.min(GRID_N, g + R + 1);
+    local[g] = Math.max(-1, Math.min(1.5, (Math.max(db[g], max - 70) - (sum[b] - sum[a]) / (b - a)) / 20));
   }
   return { raw, local, tuning, rms: Math.sqrt(power / (len || 1)) };
 }

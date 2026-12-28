@@ -244,3 +244,36 @@ test("two open tabs keep each other's progress", async ({ page, context }) => {
   await page.evaluate(() => localStorage.setItem('gc.progress', JSON.stringify({ learned: { Em: 3 } })));
   await expect(other.locator('.chord-card .badge')).toHaveCount(1);
 });
+
+test('a string that did not ring: says which finger to check, shows it, and offers the string check', async ({ page }) => {
+  await openApp(page, 'chord/Am');
+  await page.getByRole('button', { name: /Turn on microphone/ }).click();
+  await expect(page.getByText(/Listening/)).toBeVisible();
+  const quietB = AM.filter(n => n !== 60);
+  await page.evaluate(n => window.lab.strum(n), quietB);
+  await expect(page.getByText("Almost! The B string didn't ring. Check your index finger.")).toBeVisible();
+  await expect(page.getByRole('img', { name: /B did not ring/ })).toBeVisible();
+  await expect(page.locator('.hits .on')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Pick the strings one at a time' })).toHaveCount(0);
+  await page.waitForTimeout(1300);
+  await page.evaluate(n => window.lab.strum(n), quietB); // second miss in a row
+  await page.getByRole('button', { name: 'Pick the strings one at a time' }).click();
+  await page.getByRole('button', { name: 'Check the whole chord' }).click();
+  await expect(page.getByText(/Listening/)).toBeVisible();
+  await page.evaluate(n => window.lab.strum(n), AM);
+  await expect(page.locator('.hits .on')).toHaveCount(1);
+  expect(await liveMics(page)).toBe(1);
+});
+
+test('the example chord the app plays itself is not judged', async ({ page }) => {
+  await page.addInitScript(() => { window.lab.speaker = 0.8; });
+  await openApp(page, 'chord/Am');
+  await page.getByRole('button', { name: /Turn on microphone/ }).click();
+  await expect(page.getByText(/Listening/)).toBeVisible();
+  await page.getByRole('button', { name: 'Hear it' }).click();
+  await page.waitForTimeout(3500);
+  await expect(page.locator('.hits .on')).toHaveCount(0);
+  await expect(page.getByText(/Listening/)).toBeVisible(); // nothing said about it either
+  await page.evaluate(n => window.lab.strum(n), AM);
+  await expect(page.locator('.hits .on')).toHaveCount(1);
+});

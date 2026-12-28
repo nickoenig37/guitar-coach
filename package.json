@@ -9,6 +9,10 @@
     "lint": "oxlint",
     "test": "vitest run",
     "e2e": "playwright test",
+    "bench:data": "node bench/fetch.mjs",
+    "bench": "node --import ./bench/hooks.mjs bench/run.ts",
+    "bench:strings": "node --import ./bench/hooks.mjs bench/strings.ts",
+    "bench:onsets": "node --import ./bench/hooks.mjs bench/onsets.ts",
     "preview": "vite preview"
   },
   "dependencies": {
