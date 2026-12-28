@@ -4,6 +4,7 @@
 // README); the drums are synthesised.
 import { getCapo, getCtx, getMaster } from './engine';
 import { getChord, chordMidiNotes } from '../music/chords';
+import { swingOf } from '../music/strums';
 
 export type BandStyle = 'pop' | 'ballad' | 'train' | 'waltz' | 'shuffle' | 'rock' | 'folk';
 
@@ -195,6 +196,9 @@ function hit(kind: Hit, when: number, v: number) {
 /** One count-in click ("1, 2, 3, 4" on the drummer's sticks). */
 export function countInStick(when: number) { busses(); hit('stick', when, 0.9); }
 
+/** A loud kick + snare, to test whether the mic can hear the band (see game/bleed.ts). */
+export function probeHit(when: number) { busses(); hit('kick', when, 1); hit('snare', when, 1); }
+
 // ---------------- the arrangement ----------------
 const ROOT: Record<string, number> = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 function chordInfo(name: string) {
@@ -253,7 +257,7 @@ export function bandStep(c: BandCtx, step: number, when: number) {
   const chordStart = c.part.chords.some(x => Math.abs(x.beat - beat) < 1e-6);
   const info = name ? chordInfo(name) : null;
   // swing: the off-beat eighth comes late in a shuffle
-  const swing = style === 'shuffle' && pos % 4 === 2 ? sx * 0.66 : 0;
+  const swing = style === 'shuffle' && pos % 4 === 2 ? c.beatSec * swingOf('shuffle') : 0;
   const t = when + swing + (Math.random() - 0.5) * 0.006;
 
   // ---- drums ----

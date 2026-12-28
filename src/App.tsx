@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Icon } from './components/Icon';
 import { CapoCalc } from './components/CapoCalc';
@@ -8,20 +8,23 @@ import { useProgress } from './progress';
 import { STICKERS, markSeen, seenStickers, type Sticker } from './stickers';
 import { ChordsPage } from './pages/ChordsPage';
 import { SongsPage } from './pages/SongsPage';
-import { SongPage } from './pages/SongPage';
-import { StrumList, StrumPage } from './pages/StrumPage';
 import { TunerPage } from './pages/TunerPage';
 import { ChangesPage, FreeListen } from './pages/PracticePage';
-import { JamTab } from './pages/JamTab';
-import { EarTab } from './pages/EarTab';
-import { NotesTab } from './pages/NotesTab';
 import { TodayPage, SessionBar, SessionDone } from './pages/TodayPage';
 import { LearnPage } from './pages/LearnPage';
-import { LessonPage } from './pages/LessonPage';
 import { WarmupPage } from './pages/WarmupPage';
-import { ProgressPage } from './pages/ProgressPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { WelcomePage } from './pages/WelcomePage';
+
+// The first screen loads fast; the rest arrives when it's opened (and is saved for offline use in the background)
+const SongPage = lazy(() => import('./pages/SongPage').then(m => ({ default: m.SongPage })));
+const StrumPage = lazy(() => import('./pages/StrumPage').then(m => ({ default: m.StrumPage })));
+const StrumList = lazy(() => import('./pages/StrumPage').then(m => ({ default: m.StrumList })));
+const LessonPage = lazy(() => import('./pages/LessonPage').then(m => ({ default: m.LessonPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const WelcomePage = lazy(() => import('./pages/WelcomePage').then(m => ({ default: m.WelcomePage })));
+const ProgressPage = lazy(() => import('./pages/ProgressPage').then(m => ({ default: m.ProgressPage })));
+const JamTab = lazy(() => import('./pages/JamTab').then(m => ({ default: m.JamTab })));
+const EarTab = lazy(() => import('./pages/EarTab').then(m => ({ default: m.EarTab })));
+const NotesTab = lazy(() => import('./pages/NotesTab').then(m => ({ default: m.NotesTab })));
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' }, { id: 'learn', label: 'Learn' }, { id: 'songs', label: 'Songs' }, { id: 'tuner', label: 'Tuner' },
@@ -96,7 +99,7 @@ export default function App() {
   return (
     <div className="app">
       <main>
-        <ErrorBoundary key={route.join('/')} onReset={() => navReplace('today')}>{screen}</ErrorBoundary>
+        <ErrorBoundary key={route.join('/')} onReset={() => navReplace('today')}><Suspense fallback={<div className="page loading" aria-busy="true" />}>{screen}</Suspense></ErrorBoundary>
       </main>
       {toast && (
         <button className="sticker-toast" onClick={() => setToast(null)}>

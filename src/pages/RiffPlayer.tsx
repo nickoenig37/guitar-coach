@@ -80,6 +80,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
   const [msg, setMsg] = useState('');
   const [finished, setFinished] = useState(false);
   const timers = useRef<number[]>([]);
+  const silence = useRef<(() => void)[]>([]); // stops each note we've scheduled
   const scroller = useRef<HTMLDivElement>(null);
   const onsetAt = useRef(0);
   const listener = useListener('pitch', undefined, () => { onsetAt.current = performance.now(); });
@@ -87,7 +88,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
   const PX = 46; // pixels per beat
   const target = notes[cur];
 
-  const stopPlay = () => { timers.current.forEach(t => window.clearTimeout(t)); timers.current = []; setPlaying(false); };
+  const stopPlay = () => { timers.current.forEach(t => window.clearTimeout(t)); timers.current = []; silence.current.forEach(f => f()); silence.current = []; setPlaying(false); };
   useEffect(() => () => stopPlay(), []);
 
   const play = () => {
@@ -99,7 +100,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
     notes.forEach((n, i) => {
       if (n.beat < from) return;
       const when = t0 + (n.beat - from) * beat;
-      playNote(n.midi, when, 0.55);
+      silence.current.push(playNote(n.midi, when, 0.55));
       timers.current.push(window.setTimeout(() => setCur(i), (when - ac.currentTime) * 1000));
     });
     const last = notes[notes.length - 1];
@@ -135,7 +136,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
 
   const width = riff.totalBeats * PX + 60;
   const rowY = (s: number) => 22 + (s - 1) * 22;
-  const sectionStarts = riff.sections.map((name, i) => ({ name, beat: notes.find(n => n.section === i)?.beat ?? 0 }));
+  const sectionStarts = riff.sections.map((name, i) => ({ name, beat: riff.sectionBeats[i] }));
 
   return (
     <div className="card">

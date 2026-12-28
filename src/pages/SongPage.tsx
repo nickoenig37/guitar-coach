@@ -9,11 +9,11 @@ import { Icon } from '../components/Icon';
 import { LevelMeter } from '../components/Listening';
 import { knows, songTitle } from '../coach';
 import { useFavs } from '../favs';
-import { EASY_SWAPS, easySwap, loadUserSongs, BUILTIN_SONGS, type Song } from '../music/songs';
-import { getChord } from '../music/chords';
+import { EASY_SWAPS, easySwap, loadUserSongs, BUILTIN_SONGS, recordingCapo, type Song } from '../music/songs';
+import { getChord, shapeFor } from '../music/chords';
 import { COUNTRY_PICKING, RIFFS } from '../music/riffs';
 import { ROUNDS, STEPS } from '../music/stages';
-import { STRUM_MAP } from '../music/strums';
+import { STRUM_MAP, swingOf } from '../music/strums';
 import { BeatClock, click, getCtx, playSlot, setCapo } from '../audio/engine';
 import { useHeld, useListener } from '../audio/useListener';
 import { matchesTarget } from '../audio/detect';
@@ -65,8 +65,7 @@ function Overview({ song, original, capo, setCapo: changeCapo, easy }: { song: S
   const favs = useFavs();
   const done = Math.min(6, p.songStages[song.id] ?? 0);
   const next = ROUNDS[done];
-  // The recording's capo is mentioned in the song note ("Capo on fret 2 …")
-  const recCapo = /half step down/i.test(song.note) ? -1 : parseInt(song.note.match(/capo on (?:the )?(?:fret )?(\d)/i)?.[1] ?? '0', 10);
+  const recCapo = recordingCapo(song.note);
   const swaps = original.chords.filter(c => EASY_SWAPS[c]);
   return (
     <div className="page narrow">
@@ -177,7 +176,7 @@ function ChordRound({ song, onDone }: { song: Song; onDone: () => void }) {
     const next = names.findIndex(c => !now.includes(c));
     if (next === -1) onDone(); else window.setTimeout(() => setIdx(next), 900);
   }, [passed, name, names, onDone]);
-  const chord = getChord(name);
+  const chord = name ? shapeFor(name, song.chords) : undefined;
   if (!chord) return <p className="muted">I don't have pictures for this song's chords, so you can go straight on. <button className="link-btn" onClick={onDone}>Skip this step</button></p>;
   return (
     <>
@@ -195,9 +194,9 @@ function ChordRound({ song, onDone }: { song: Song; onDone: () => void }) {
 }
 
 function NowNext({ song, step, good, extra, label = 'Play' }: { song: Song; step: number; good?: boolean; extra?: React.ReactNode; label?: string }) {
-  const cur = getChord(song.steps[step]?.chord ?? '');
+  const cur = shapeFor(song.steps[step]?.chord ?? '', song.chords);
   const nextStep = song.steps.slice(step + 1).find(s => s.chord !== song.steps[step]?.chord);
-  const nxt = nextStep && getChord(nextStep.chord);
+  const nxt = nextStep && shapeFor(nextStep.chord, song.chords);
   return (
     <div className="stage">
       <div className={'now' + (good ? ' good' : '')}><div className="label">{label}</div>{cur ? <ChordDiagram chord={cur} width={170} /> : <div className="big-name">{song.steps[step]?.chord}</div>}{extra}</div>
@@ -252,19 +251,22 @@ function WaitRound({ song, onDone }: { song: Song; onDone: () => void }) {
   const target = song.steps[step]?.chord;
   const known = !!target && !!getChord(target);
   const correct = listening && known && matchesTarget(scores, target, notes);
-  const held = useHeld(correct, 400);
   const wrong = useHeld(listening && !!scores[0] && !correct, 1500);
   useEffect(() => {
-    if (!listening || finished || (known && !held)) return;
-    let next = step + 1;
-    while (next < song.steps.length && song.steps[next].chord === target) next++;
-    if (next >= song.steps.length) { stop(); setFinished(true); onDone(); } else setStep(next);
+    if (!listening || finished || (known && !correct)) return;
+    // Heard for a moment (timed from the start of each step): go on. Chords I have no shape for are walked past.
+    const id = window.setTimeout(() => {
+      let next = step + 1;
+      while (next < song.steps.length && (song.steps[next].chord === target || !getChord(song.steps[next].chord))) next++;
+      if (next >= song.steps.length) { stop(); setFinished(true); onDone(); } else setStep(next);
+    }, known ? 400 : 0);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [held, known, listening, step]);
+  }, [correct, known, listening, finished, step]);
   if (finished) return <p className="verdict good" role="status">You played the whole song at your own pace. Now let's add the beat.</p>;
   return (
     <>
-      <NowNext song={song} step={step} good={held} />
+      <NowNext song={song} step={step} good={correct} />
       {listening
         ? <><p className={'verdict center' + (wrong ? ' try' : '')} aria-live="polite">{wrong ? `I hear ${scores[0].name}. Looking for ${target}.` : `Strum ${target}`}</p><LevelMeter level={level} /></>
         : <button className="btn btn-primary btn-wide" onClick={() => void start()}><Icon name="mic" /> Start</button>}
@@ -339,7 +341,7 @@ function SheetPage({ song }: { song: Song }) {
         const chord = getChord(song.steps[at.step].chord);
         if (!live.current || !chord || !pattern) return;
         const now = clock.current?.opts.bpm ?? bpm;
-        for (let h = 0; h < 2; h++) playSlot(chord, pattern.slots[(at.beatInBar * 2 + h) % pattern.slots.length], at.beatInBar * 2 + h, time + h * (30 / now), 0.16);
+        for (let h = 0; h < 2; h++) playSlot(chord, pattern.slots[(at.beatInBar * 2 + h) % pattern.slots.length], at.beatInBar * 2 + h, time + h * (30 + 60 * swingOf(pattern.id)) / now, 0.16);
       },
       onVisual: tick => {
         if (tick < bpb) { setCountIn(bpb - tick); return; }

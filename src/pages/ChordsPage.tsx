@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CHORDS, STRING_NAMES, chordMidiNotes, getChord, type Chord } from '../music/chords';
+import { CHORDS, COUNTRY_G, STRING_NAMES, chordMidiNotes, getChord, shapeFor, type Chord } from '../music/chords';
 import { ChordCoach } from '../components/ChordCoach';
 import { Icon } from '../components/Icon';
 import { back } from '../nav';
@@ -40,7 +40,11 @@ export function ChordsPage({ initial, onOpen }: { initial?: string; onOpen: (nam
   );
 }
 
-function ChordDetail({ chord }: { chord: Chord }) {
+function ChordDetail({ chord: main }: { chord: Chord }) {
+  const [p] = useProgress();
+  // G has two common shapes. Once they've started on Em7 or Cadd9, show the one those two change to without moving the top fingers
+  const [country, setCountry] = useState(() => shapeFor(main.name, Object.keys(p.learned)) === COUNTRY_G);
+  const chord = main.name === 'G' && country ? COUNTRY_G : main;
   const [strings, setStrings] = useState(false);
   const [done, setDone] = useState(false);
   const arpeggio = () => {
@@ -51,7 +55,16 @@ function ChordDetail({ chord }: { chord: Chord }) {
   return (
     <div className="page">
       <button className="back" onClick={() => back('chords')}><Icon name="back" /> Back</button>
-      <h1>{chord.fullName}</h1>
+      <h1>{main.fullName}</h1>
+      {main.name === 'G' && (
+        <>
+          <div className="tabs" role="group" aria-label="Which G">
+            <button className={country ? '' : 'on'} aria-pressed={!country} onClick={() => setCountry(false)}>Three fingers</button>
+            <button className={country ? 'on' : ''} aria-pressed={country} onClick={() => setCountry(true)}>Country G</button>
+          </div>
+          <p className="muted small">Both are a real G and I'll accept either. The country one is quickest next to Em7 and Cadd9.</p>
+        </>
+      )}
       <div className="detail">
         <div className="detail-diagram">
           <ChordDiagram chord={chord} width={240} title={false} />

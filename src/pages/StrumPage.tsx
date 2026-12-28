@@ -4,7 +4,7 @@ import { markDone, useProgress } from '../progress';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseChordPro } from '../music/songs';
 import { RhythmGame } from './RhythmGame';
-import { STRUMS, countLabels } from '../music/strums';
+import { STRUMS, countLabels, swingOf } from '../music/strums';
 import { CHORDS, getChord } from '../music/chords';
 import { BeatClock, click, playSlot } from '../audio/engine';
 
@@ -42,7 +42,8 @@ export function StrumPage({ initial }: { initial: string }) {
         if (s % 2 === 0) click(time, s === 0);
         const c = p.slots[s];
         const chord = getChord(cn);
-        if (g && chord) playSlot(chord, c, s, time, s === 0 ? 0.3 : 0.22);
+        const late = s % 2 ? swingOf(p.id) * (60 / clock.opts.bpm) : 0;
+        if (g && chord) playSlot(chord, c, s, time + late, s === 0 ? 0.3 : 0.22);
       },
       onVisual: (tick) => {
         const n = live.current.pattern.slots.length;

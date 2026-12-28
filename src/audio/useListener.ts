@@ -32,8 +32,12 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
   const onsetRef = useRef(onOnset);
   onsetRef.current = onOnset;
   const wantsOnsets = !!onOnset;
+  const run = useRef(0); // goes up on every stop: a mic that finishes opening after that is closed again
+  const opening = useRef<Promise<boolean> | null>(null);
 
   const stop = useCallback(() => {
+    run.current++;
+    opening.current = null;
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     rafRef.current = null;
     micRef.current?.stop();
@@ -42,10 +46,12 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
     setState(EMPTY);
   }, []);
 
-  const start = useCallback(async () => {
+  const open = useCallback(async (): Promise<boolean> => {
+    const my = run.current;
     setError(null);
     try {
       const mic = await openMic(8192, wantsOnsets ? (t) => onsetRef.current?.(t) : undefined);
+      if (my !== run.current) { mic.stop(); return false; }
       micRef.current = mic;
       setListening(true);
       const an = mic.analyser;
@@ -83,15 +89,25 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
         setState({ level, chroma: smooth.current, scores: chordLike ? scoreChords(smooth.current, candRef.current) : [], notes, pitch: null });
       };
       loop();
+      return true;
     } catch (e) {
+      if (my !== run.current) return false;
       setError(
         e instanceof Error && e.name === 'NotAllowedError'
           ? 'Microphone access was blocked. Allow it in your browser settings and try again.'
           : 'Could not open the microphone. ' + (e instanceof Error ? e.message : ''),
       );
       setListening(false);
+      return false;
+    } finally {
+      if (my === run.current) opening.current = null;
     }
   }, [mode, wantsOnsets]);
+  /** Resolves to true once the mic is on; false if it couldn't be opened, or was stopped (or the page left) meanwhile. */
+  const start = useCallback((): Promise<boolean> => {
+    if (micRef.current) return Promise.resolve(true);
+    return (opening.current ??= open()); // tapped twice: share the first one
+  }, [open]);
 
   useEffect(() => stop, [stop]);
 

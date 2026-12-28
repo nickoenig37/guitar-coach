@@ -26,7 +26,12 @@ export function saveProfile(p: Profile) {
 }
 export function useProfile(): Profile | null {
   const [p, setP] = useState(loadProfile);
-  useEffect(() => { profileListeners.add(setP); return () => { profileListeners.delete(setP); }; }, []);
+  useEffect(() => {
+    profileListeners.add(setP);
+    const onStorage = (e: StorageEvent) => { if (e.key === PROFILE_KEY || e.key === null) setP(loadProfile()); };
+    window.addEventListener('storage', onStorage);
+    return () => { profileListeners.delete(setP); window.removeEventListener('storage', onStorage); };
+  }, []);
   return p;
 }
 
@@ -79,8 +84,10 @@ export interface Step { id: string; kind: Kind; title: string; body: string; rou
 export interface Unit { title: string; blurb: string; steps: Step[] }
 
 const BASICS = new Set(['parts', 'hold', 'diagram', 'clean', 'press']); // skipped once you know four chords
-const chord = (c: string, body: string): Step =>
-  ({ id: 'chord:' + c, kind: 'chords', title: `Learn ${getChord(c)?.fullName ?? c}`, body, route: ['chord', c], done: p => knows(p, c) });
+/** `standIn`: knowing a chord that can replace it is enough (for a goal song). Otherwise it's about this very shape: Em doesn't teach you Em7. */
+const chord = (c: string, body: string, standIn = false): Step =>
+  ({ id: 'chord:' + c, kind: 'chords', title: `Learn ${getChord(c)?.fullName ?? c}`, body, route: ['chord', c],
+    done: p => (standIn ? knows(p, c) : count(p, c) >= LEARNED_AFTER) });
 const lesson = (id: string, title: string, body: string): Step =>
   ({ id: 'lesson:' + id, kind: 'lesson', title, body, route: ['lesson', id], done: p => !!p.doneOn?.['lesson:' + id] || (BASICS.has(id) && Object.values(p.learned).filter(n => n >= LEARNED_AFTER).length >= 4) });
 const strum = (id: string, title: string, body: string): Step =>
@@ -124,7 +131,7 @@ export function pathFor(goalId?: string): Unit[] {
     { title: `Your goal: ${songTitle(goal)}`, blurb: goal.artist, steps: [
       strum('down8', 'Add up strums', 'Your hand is already going up. Now let it touch the strings.'),
       strum('popular', 'The strum that fits everything', 'Down, down-up, up-down-up.'),
-      ...goal.chords.filter(c => !['Em', 'Em7', 'G', 'C', 'Cadd9', 'D'].includes(c)).map(c => chord(c, `You need this one for ${songTitle(goal)}.`)),
+      ...goal.chords.filter(c => !['Em', 'Em7', 'G', 'C', 'Cadd9', 'D'].includes(c)).map(c => chord(c, `You need this one for ${songTitle(goal)}.`, true)),
       { ...song(goal.id, `Play ${songTitle(goal)}`, 'Learn it one layer at a time, then play it with the band.', 4), done: p => (p.songStages[goal.id] ?? 0) >= 4, goalSong: true },
     ] },
     { title: 'Pick some notes', blurb: 'Single strings and a famous riff.', steps: [
@@ -182,7 +189,7 @@ export function planToday(p: Progress, profile: Profile | null, favs: string[], 
   const items: Item[] = p.doneOn?.tune === today ? [] : [tuneItem];
 
   // Brand new: just walk the first steps of the path
-  if (known.length < 2) return [...items, ...todo.slice(0, 4).map(stepItem)];
+  if (known.length < 2) return [...items, ...todo.filter(s => { const g = s.kind === 'song' ? findSong(s.route[1]) : undefined; return !g || !missingChords(p, g).length; }).slice(0, 4).map(stepItem)];
 
   const warm = dueChords(p, today).slice(0, 3);
   if (warm.length) items.push({ key: 'warmup', kind: 'chords', title: `Warm up: ${warm.join(', ')}`, sub: 'Quick check on chords you know', mins: 1, route: ['warmup', warm.join(',')], keys: warm.map(c => 'chord:' + c) });
@@ -200,13 +207,17 @@ export function planToday(p: Progress, profile: Profile | null, favs: string[], 
 
   // A song they can play right now: the goal first, then the path, then favourites, then anything ready
   const ready = (s?: Song) => !!s && missingChords(p, s).length === 0 && (p.songStages[s.id] ?? 0) < 6;
-  const pathSong = todo.map(s => s.kind === 'song' ? findSong(s.route[1]) : undefined).find(ready);
+  // the next song or riff on the path that they have the chords for
+  const step = todo.find(s => s.kind === 'song' && s.route[1] !== goal?.id && (ready(findSong(s.route[1])) || !!findRiff(s.route[1])));
+  const pathPick = step && (findSong(step.route[1]) ?? findRiff(step.route[1]));
   const dayNo = Math.floor(Date.parse(today) / 86400000);
-  const pool = BUILTIN_SONGS.filter(s => (s.genre === 'hits' || s.genre === 'modern' || s.genre === 'country') && ready(s));
+  const pool = BUILTIN_SONGS.filter(s => (s.genre === 'hits' || s.genre === 'modern' || s.genre === 'country') && s !== goal && ready(s));
   const favPool = pool.filter(s => favs.includes(s.id));
-  const pick = ready(goal) ? goal : pathSong ?? (favPool.length ? favPool[dayNo % favPool.length] : pool[dayNo % (pool.length || 1)])
-    ?? ['parked-two', 'two-chord'].map(findSong).find(s => s && missingChords(p, s).length === 0); // nothing new is ready: enjoy one they know
-  if (pick) items.push({ key: 'song', kind: 'song', title: songTitle(pick), sub: pick === goal ? 'Your goal song' : pick.genre === 'practice' ? 'Practice song' : pick.artist, mins: 4, route: ['song', pick.id], keys: ['song:' + pick.id] });
+  const other = pathPick ?? (favPool.length ? favPool[dayNo % favPool.length] : pool[dayNo % (pool.length || 1)]);
+  // Once the goal song is going well, take turns with something new
+  const goalDay = ready(goal) && ((p.songStages[goal!.id] ?? 0) < 4 || dayNo % 2 === 0 || !other);
+  const pick = goalDay ? goal : other ?? ['parked-two', 'two-chord'].map(findSong).find(s => s && missingChords(p, s).length === 0); // nothing new is ready: enjoy one they know
+  if (pick) items.push({ key: 'song', kind: 'song', title: songTitle(pick), sub: pick === goal ? 'Your goal song' : 'notes' in pick ? 'A riff: single notes' : pick.genre === 'practice' ? 'Practice song' : pick.artist, mins: 4, route: ['song', pick.id], keys: ['song:' + pick.id] });
   return items.slice(0, 5);
 }
 
@@ -218,7 +229,8 @@ const dayListeners = new Set<(d: Day | null) => void>();
 function loadDay(): Day | null {
   try {
     const d = JSON.parse(localStorage.getItem(DAY_KEY) ?? 'null') as Day | null;
-    return d && d.day === dayKey() && Array.isArray(d.items) && Array.isArray(d.skipped) ? d : null;
+    return d && d.day === dayKey() && Array.isArray(d.items) && d.items.length && Array.isArray(d.skipped)
+      ? { ...d, at: d.at !== null && d.items[d.at] ? d.at : null } : null;
   } catch { return null; }
 }
 export function saveDay(d: Day | null) {
@@ -227,8 +239,16 @@ export function saveDay(d: Day | null) {
 }
 export function useDay(): Day | null {
   const [d, setD] = useState(loadDay);
-  useEffect(() => { dayListeners.add(setD); return () => { dayListeners.delete(setD); }; }, []);
-  return d;
+  useEffect(() => {
+    dayListeners.add(setD);
+    // the app can stay open overnight (or in two tabs): look again when the player comes back to it
+    const again = () => { if (document.visibilityState === 'visible') setD(loadDay()); };
+    const onStorage = (e: StorageEvent) => { if (e.key === DAY_KEY || e.key === null) setD(loadDay()); };
+    document.addEventListener('visibilitychange', again);
+    window.addEventListener('storage', onStorage);
+    return () => { dayListeners.delete(setD); document.removeEventListener('visibilitychange', again); window.removeEventListener('storage', onStorage); };
+  }, []);
+  return d?.day === dayKey() ? d : null;
 }
 
 /** Index of the first thing not yet done or skipped, or -1 when the session is finished. */

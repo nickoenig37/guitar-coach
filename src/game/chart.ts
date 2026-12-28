@@ -1,6 +1,6 @@
 // A "chart" is what the Rock Band-style game plays: lanes, timed notes, and song sections.
 import type { Song } from '../music/songs';
-import { STRUM_MAP, STRUMS } from '../music/strums';
+import { STRUM_MAP, STRUMS, swingOf } from '../music/strums';
 import { STRING_COLORS, STRING_LABEL, type Riff } from '../music/riffs';
 import { bandStyle, type BandPart } from '../audio/band';
 
@@ -40,6 +40,7 @@ export interface Chart {
 export function chartFromSong(song: Song, density: Density, bpm: number): Chart {
   const p = STRUM_MAP[song.strum];
   const pattern = p && p.beatsPerBar === song.beatsPerBar ? p : (STRUMS.find(s => s.beatsPerBar === song.beatsPerBar) ?? STRUMS[0]);
+  const swing = density === 'pattern' ? swingOf(pattern.id) : 0; // the "&"s swing together with the band
   const notes: ChartNote[] = [];
   const sections: Chart['sections'] = [];
   let beat = 0;
@@ -58,7 +59,7 @@ export function chartFromSong(song: Song, density: Density, bpm: number): Chart 
         if (c === 'D' || c === 'U' || c === 'B') {
           kinds.add(c);
           notes.push({
-            beat: beat + s / 2, beats: 0.5, lane: -1, label: c === 'D' ? '↓' : c === 'U' ? '↑' : '●',
+            beat: beat + s / 2 + (s % 2 ? swing : 0), beats: 0.5, lane: -1, label: c === 'D' ? '↓' : c === 'U' ? '↑' : '●',
             check: c === 'B' ? { kind: 'timing' } : { kind: 'chord', chord: step.chord },
             chord: step.chord, play: { kind: 'strum', c, slot: s, chord: step.chord },
           });
@@ -80,10 +81,7 @@ export function chartFromSong(song: Song, density: Density, bpm: number): Chart 
 /** Pluck charts have one lane per string, thick low E on the left (like looking down at your guitar). */
 export function chartFromRiff(riff: Riff, bpm: number): Chart {
   const lanes: Lane[] = [6, 5, 4, 3, 2, 1].map(s => ({ label: STRING_LABEL[s], color: STRING_COLORS[s] }));
-  const sectionStarts = new Map<number, number>();
-  riff.notes.forEach(n => { if (!sectionStarts.has(n.section)) sectionStarts.set(n.section, n.beat); });
-  const sections = riff.sections.map((name, i) => ({ beat: sectionStarts.get(i) ?? 0, name }));
-  sections[0].beat = 0;
+  const sections = riff.sections.map((name, i) => ({ beat: riff.sectionBeats[i], name }));
   return {
     mode: 'pluck', title: riff.title, bpm, beatsPerBar: riff.beatsPerBar,
     totalBeats: Math.ceil(riff.totalBeats / riff.beatsPerBar) * riff.beatsPerBar,
@@ -100,4 +98,33 @@ export function chartFromRiff(riff: Riff, bpm: number): Chart {
       play: { kind: 'note', midi: n.midi },
     })),
   };
+}
+
+/**
+ * Just one section of a chart, repeated `loops` times: for practising the tricky part. Every repeat is a whole
+ * number of bars and starts at the same place in the bar as in the song (some parts begin with a pickup), so the
+ * notes stay on the beat of the drums.
+ */
+export function practiceChart(c: Chart, idx: number, loops: number): Chart {
+  const from = c.sections[idx].beat, to = c.sections[idx + 1]?.beat ?? c.totalBeats, bar = c.beatsPerBar;
+  const lead = from % bar, every = Math.ceil((to - from) / bar) * bar;
+  const at = (beat: number, k: number) => beat - from + lead + k * every;
+  const name = c.sections[idx].name;
+  const notes: ChartNote[] = [];
+  const sections: Chart['sections'] = [];
+  for (let k = 0; k < loops; k++) {
+    sections.push({ beat: k ? at(from, k) : 0, name: loops > 1 ? `${name} ${k + 1}/${loops}` : name });
+    for (const n of c.notes) if (n.beat >= from && n.beat < to) notes.push({ ...n, beat: at(n.beat, k) });
+  }
+  // the band's chords for the part: whatever is playing when the part starts, then the changes inside it
+  let band = c.band;
+  if (band) {
+    const start = [...band.chords].reverse().find(x => x.beat <= from);
+    const inside = band.chords.filter(x => x.beat > from && x.beat < to);
+    const one = [...(start ? [{ beat: from, chord: start.chord }] : []), ...inside];
+    const chords: BandPart['chords'] = [];
+    for (let k = 0; k < loops; k++) for (const x of one) chords.push({ beat: at(x.beat, k), chord: x.chord });
+    band = { ...band, chords };
+  }
+  return { ...c, notes, sections, totalBeats: Math.ceil((lead + loops * every) / bar) * bar, band };
 }

@@ -17,11 +17,13 @@ export function ChordCoach({ chord, times = LEARNED_AFTER, onDone }: { chord: Ch
   const deaf = performance.now() < deafUntil.current;
   const correct = listening && !deaf && matchesTarget(scores, chord.name, notes);
   const held = useHeld(correct, 500);
-  const [hits, setHits] = useState(0);
+  // (kept together with the chord, so one chord's strums can never count for the next)
+  const [tally, setTally] = useState({ chord: chord.name, n: 0 });
+  const hits = tally.chord === chord.name ? tally.n : 0;
   const counted = useRef(false);
   const finished = useRef(false);
 
-  useEffect(() => { setHits(0); counted.current = true; finished.current = false; }, [chord.name]);
+  useEffect(() => { counted.current = true; finished.current = false; }, [chord.name]);
   useEffect(() => { if (micUsed) void start(); }, [start]);
   useEffect(() => { if (listening) micUsed = true; }, [listening]);
 
@@ -36,7 +38,7 @@ export function ChordCoach({ chord, times = LEARNED_AFTER, onDone }: { chord: Ch
   useEffect(() => {
     if (!held || counted.current) return;
     counted.current = true;
-    setHits(h => h + 1);
+    setTally(t => ({ chord: chord.name, n: t.chord === chord.name ? t.n + 1 : 1 }));
     updateProgress(p => ({ ...p, learned: { ...p.learned, [chord.name]: (p.learned[chord.name] ?? 0) + 1 } }));
   }, [held, level, chord.name]);
   useEffect(() => {

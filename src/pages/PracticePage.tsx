@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BUILTIN_SONGS, EASY_SWAPS } from '../music/songs';
-import { getChord, type Chord } from '../music/chords';
+import { getChord, shapeFor, type Chord } from '../music/chords';
 import { bestFor, findSong, slowestPair, useProfile } from '../coach';
 import { ChordDiagram, FINGER_NAMES } from '../components/ChordDiagram';
 import { useHeld, useListener } from '../audio/useListener';
@@ -75,12 +75,11 @@ function SwitchDrill({ initial }: { initial?: string[] }) {
     setPhase('starting');
     setCount(0);
     setTimeLeft(DRILL_SECONDS);
-    await start();
-    setPhase('running');
+    setPhase(await start() ? 'running' : 'ready');
   };
   const choose = (p: string[]) => { stop(); setPair(p); setCount(0); setTimeLeft(DRILL_SECONDS); setPhase('ready'); };
 
-  const a = getChord(target)!, b = getChord(pair[(count + 1) % 2])!;
+  const a = shapeFor(target, pair)!, b = shapeFor(pair[(count + 1) % 2], pair)!;
   const tip = anchors(a, b);
   return (
     <>

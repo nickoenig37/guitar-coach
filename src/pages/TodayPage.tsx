@@ -39,7 +39,8 @@ export function TodayPage({ profile }: { profile: Profile | null }) {
   const favs = useFavs();
   const saved = useDay();
   // Until they press Start the plan can still change; after that it's fixed for the day
-  const fresh = useMemo<Day>(() => ({ day: dayKey(), items: planToday(p, profile, favs), skipped: [], at: null }), [p, profile, favs]);
+  const today = dayKey();
+  const fresh = useMemo<Day>(() => ({ day: today, items: planToday(p, profile, favs, today), skipped: [], at: null }), [p, profile, favs, today]);
   const day = saved ?? fresh;
   const left = day.items.filter(i => !itemDone(i, p) && !day.skipped.includes(i.key));
   const started = day.items.length > left.length;

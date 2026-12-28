@@ -29,7 +29,18 @@ Open that address in Safari, tap **Share → Add to Home Screen**, and allow the
 It also checks that a chord is really being strummed. A sung, hummed or whistled note is one note plus overtones at 2×, 3×, 4×... its frequency, and those overtones happen to spell a major chord. So the app looks for **separate notes**: sharp spectral peaks that aren't overtones of a lower peak. A chord has three or more, a voice has one, and hiss or mouth noises have none (they don't make sharp peaks). Only then does the chord count.
 
 ## Backing band
-`src/audio/band.ts` plays the song's chords with a groove picked from its strum pattern and tempo (country-pop, slow ballad, train beat, waltz, shuffle, rock, or stomp-and-clap folk), busier in choruses, with a crash at each new part, a drum fill before it, and a big last chord. While the microphone is scoring you it needs **headphones**: if the mic hears the count-in clicks, the band switches itself off so it can't be mistaken for your guitar.
+`src/audio/band.ts` plays the song's chords with a groove picked from its strum pattern and tempo (country-pop, slow ballad, train beat, waltz, shuffle, rock, or stomp-and-clap folk), busier in choruses, with a crash at each new part, a drum fill before it, and a big last chord. While the microphone is scoring you it needs **headphones**: the drummer plays three quick, unevenly spaced hits before the count-in, and if they come back through the mic with one exact delay (`src/game/bleed.ts`), the band switches itself off so it can't be mistaken for your guitar.
+
+## Offline and updates
+`scripts/service-worker.ts` (a small Vite plugin) writes `dist/sw.js` after each build, with the list of files and a version made from their contents. A new version is saved in full before it takes over, so a failed update always leaves the old one working. If you've just opened the app it switches by itself; if you're busy it shows "A new version is ready". Band samples are saved separately, the first time they're played.
+
+## Tests
+```
+npm test                                # music, charts, daily plan, progress (vitest)
+npx playwright install chromium         # once
+npm run build && npm run e2e            # the built app in a real browser, with a pretend guitar
+```
+GitHub runs lint, both test suites and the build on every pull request and every push to `main`, and only publishes if they pass.
 
 ## Credits
 The band's bass, piano, strings and clean-guitar samples are from the **FluidR3 GM** soundfont by Frank Wen, released under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/), via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (pre-rendered by Benjamin Gleitzman). The drums are synthesised in the app.
