@@ -16,6 +16,11 @@ export function toggleFav(id: string) {
 
 export function useFavs(): string[] {
   const [f, setF] = useState(load);
-  useEffect(() => { listeners.add(setF); return () => { listeners.delete(setF); }; }, []);
+  useEffect(() => {
+    listeners.add(setF);
+    const onStorage = (e: StorageEvent) => { if (e.key === KEY || e.key === null) setF(load()); }; // changed in another tab
+    window.addEventListener('storage', onStorage);
+    return () => { listeners.delete(setF); window.removeEventListener('storage', onStorage); };
+  }, []);
   return f;
 }

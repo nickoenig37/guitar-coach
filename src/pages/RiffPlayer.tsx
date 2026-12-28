@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../components/Icon';
 import { FavStar } from '../components/FavStar';
 import { useFavs } from '../favs';
 import type { Riff } from '../music/riffs';
@@ -12,76 +13,61 @@ import { NoteNeck } from '../game/RockGame';
 import { RiffGame } from './RhythmGame';
 import { useProgress } from '../progress';
 
-type Tab = 'steps' | 'game' | 'tab';
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 const STAGES = [
-  { title: 'Note by note', body: 'Go through the tab at your own pace. The app waits until it hears each note.', speed: 0 },
-  { title: 'Slow jam', body: 'Rock out at 60% speed.', speed: 0.6 },
-  { title: 'Getting there', body: 'Rock out at 80% speed.', speed: 0.8 },
-  { title: 'Full speed!', body: 'The real tempo. Pass this and you own the riff.', speed: 1 },
+  { title: 'Note by note', body: 'In your own time. It waits until you play each note.', speed: 0 },
+  { title: 'Play it slowly', body: 'With the beat, nice and slow.', speed: 0.6 },
+  { title: 'A bit faster', body: 'Nearly there.', speed: 0.8 },
+  { title: 'Full speed', body: 'The real speed. Pass this and the riff is yours.', speed: 1 },
 ];
 
 export function RiffPlayer({ riff, onBack }: { riff: Riff; onBack: () => void }) {
-  const [tab, setTab] = useState<Tab>('steps');
   const favs = useFavs();
-  const [speed, setSpeed] = useState(0.75);
   const [stage, setStage] = useState<number | null>(null);
   const [progress, update] = useProgress();
-  const done = progress.songStages[riff.id] ?? 0;
+  const done = Math.min(STAGES.length, progress.songStages[riff.id] ?? 0);
   const complete = (i: number) => update(p => ({ ...p, songStages: { ...p.songStages, [riff.id]: Math.max(p.songStages[riff.id] ?? 0, i + 1) } }));
+  const open = (i: number | null) => { setStage(i); window.scrollTo(0, 0); };
 
+  if (stage !== null) {
+    const st = STAGES[stage], last = stage === STAGES.length - 1;
+    const next = () => open(last ? null : stage + 1);
+    return (
+      <div className="page play-round">
+        <button className="back" onClick={() => open(null)}><Icon name="back" /> {riff.title}</button>
+        <h1>{st.title}</h1>
+        <p className="muted">Step {stage + 1} of 4. {st.body}</p>
+        {stage === 0
+          ? <><RiffTab riff={riff} learnMode onComplete={() => complete(0)} />{done > 0 && <button className="btn btn-primary btn-wide" onClick={next}>Next: {STAGES[1].title.toLowerCase()} <Icon name="next" /></button>}</>
+          : <RiffGame key={stage} riff={riff} speed={st.speed} passMark={last ? 75 : 70} onFinish={r => { if (r.passed) complete(stage); }}
+              nextLabel={last ? 'Finish' : `Next: ${STAGES[stage + 1].title.toLowerCase()}`} onNext={next} onSlower={() => open(stage - 1)} />}
+      </div>
+    );
+  }
   return (
-    <div className="page player">
+    <div className="page narrow player">
       <div className="player-head">
-        <button className="back" onClick={onBack}>‹ Songs</button>
+        <button className="back" onClick={onBack}><Icon name="back" /> Songs</button>
         <FavStar id={riff.id} on={favs.includes(riff.id)} />
       </div>
       <h1>{riff.title}</h1>
-      <p className="muted small">{riff.artist} · {riff.bpm} BPM · single notes</p>
-      <p className="tip small">{riff.note}</p>
+      <p className="muted">{riff.artist}</p>
+      <button className="btn btn-primary btn-wide" onClick={() => open(Math.min(done, STAGES.length - 1))}><Icon name="play" /> {done >= STAGES.length ? 'Play it again' : done ? `Continue: ${STAGES[done].title.toLowerCase()}` : 'Start learning'}</button>
+      {done >= STAGES.length && <p className="verdict good center">You own this riff!</p>}
+      <ol className="plan card">
+        {STAGES.map((st, i) => (
+          <li key={i} className={done > i ? 'done' : i === done ? 'cur' : ''}>
+            <button onClick={() => open(i)}>
+              <span className="plan-dot">{done > i ? <Icon name="check" size={20} /> : i + 1}</span>
+              <span className="plan-text"><b>{st.title}</b><small>{st.body}</small></span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <details className="card"><summary>Hear it and see the tab</summary><RiffTab riff={riff} /></details>
       <RecordingPlayer song={{ ...riff, note: riff.note }} />
-
-      <div className="tabs">
-        <button className={tab === 'steps' ? 'on' : ''} onClick={() => { setTab('steps'); setStage(null); }}>🪜 Step by step</button>
-        <button className={tab === 'game' ? 'on' : ''} onClick={() => setTab('game')}>🎮 Rock out</button>
-        <button className={tab === 'tab' ? 'on' : ''} onClick={() => setTab('tab')}>📜 Tab</button>
-      </div>
-
-      {tab === 'steps' && stage === null && (
-        <>
-          {done >= STAGES.length && <div className="center"><Mascot mood="rock" size={90} /><p className="verdict good">You own this riff! 🤘</p></div>}
-          <ol className="path">
-            {STAGES.map((st, i) => (
-              <li key={i} className={done > i ? 'done' : i === done ? 'current' : 'locked'} onClick={() => setStage(i)}>
-                <span className="dot">{done > i ? '✓' : i > done ? '🔒' : i + 1}</span>
-                <div><b>{st.title}</b><p>{st.body}</p></div>
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
-      {tab === 'steps' && stage !== null && (
-        <>
-          <button className="back" onClick={() => setStage(null)}>‹ All steps</button>
-          <h2>Step {stage + 1}: {STAGES[stage].title}</h2>
-          {stage === 0
-            ? <RiffTab riff={riff} learnMode onComplete={() => complete(0)} />
-            : <RiffGame key={stage} riff={riff} speed={STAGES[stage].speed} passMark={stage === 3 ? 75 : 70} onFinish={r => { if (r.passed) complete(stage); }} />}
-          {done > stage && stage < STAGES.length - 1 && (
-            <button className="btn btn-primary" onClick={() => setStage(stage + 1)}>Next step: {STAGES[stage + 1].title} ›</button>
-          )}
-        </>
-      )}
-      {tab === 'game' && (
-        <>
-          <label className="slider">Speed {Math.round(speed * 100)}% ({Math.round(riff.bpm * speed)} BPM)
-            <input type="range" min={0.4} max={1.2} step={0.05} value={speed} onChange={e => setSpeed(+e.target.value)} />
-          </label>
-          <RiffGame key={speed} riff={riff} speed={speed} />
-        </>
-      )}
-      {tab === 'tab' && <RiffTab riff={riff} />}
+      {riff.note && <details className="card"><summary>Tips</summary><p>{riff.note}</p></details>}
     </div>
   );
 }
@@ -94,6 +80,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
   const [msg, setMsg] = useState('');
   const [finished, setFinished] = useState(false);
   const timers = useRef<number[]>([]);
+  const silence = useRef<(() => void)[]>([]); // stops each note we've scheduled
   const scroller = useRef<HTMLDivElement>(null);
   const onsetAt = useRef(0);
   const listener = useListener('pitch', undefined, () => { onsetAt.current = performance.now(); });
@@ -101,7 +88,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
   const PX = 46; // pixels per beat
   const target = notes[cur];
 
-  const stopPlay = () => { timers.current.forEach(t => window.clearTimeout(t)); timers.current = []; setPlaying(false); };
+  const stopPlay = () => { timers.current.forEach(t => window.clearTimeout(t)); timers.current = []; silence.current.forEach(f => f()); silence.current = []; setPlaying(false); };
   useEffect(() => () => stopPlay(), []);
 
   const play = () => {
@@ -113,7 +100,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
     notes.forEach((n, i) => {
       if (n.beat < from) return;
       const when = t0 + (n.beat - from) * beat;
-      playNote(n.midi, when, 0.55);
+      silence.current.push(playNote(n.midi, when, 0.55));
       timers.current.push(window.setTimeout(() => setCur(i), (when - ac.currentTime) * 1000));
     });
     const last = notes[notes.length - 1];
@@ -132,7 +119,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
     const differsFromPrev = !prev || Math.abs((((m - prev.midi) % 12) + 18) % 12 - 6) > 0.5;
     if (Math.abs(d12) < 0.5 && (fresh || differsFromPrev)) {
       onsetAt.current = 0;
-      setMsg('✅ Yes!');
+      setMsg('Yes!');
       if (cur + 1 >= notes.length) { setFinished(true); listener.stop(); onComplete?.(); }
       else setCur(cur + 1);
     } else if (fresh && Math.abs(d12) >= 0.5 && performance.now() - onsetAt.current > 250) {
@@ -149,7 +136,7 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
 
   const width = riff.totalBeats * PX + 60;
   const rowY = (s: number) => 22 + (s - 1) * 22;
-  const sectionStarts = riff.sections.map((name, i) => ({ name, beat: notes.find(n => n.section === i)?.beat ?? 0 }));
+  const sectionStarts = riff.sections.map((name, i) => ({ name, beat: riff.sectionBeats[i] }));
 
   return (
     <div className="card">
@@ -182,14 +169,14 @@ function RiffTab({ riff, learnMode = false, onComplete }: { riff: Riff; learnMod
 
       {learnMode ? (
         <>
-          {finished ? <div className="center"><Mascot mood="rock" size={90} /><p className="verdict good">You played every note! On to the next step. 🤘</p></div> : (
+          {finished ? <div className="center"><Mascot mood="rock" size={90} /><p className="verdict good">You played every note! On to the next step.</p></div> : (
             <>
               <p className="verdict">{msg || `Play: ${STRING_LABEL[target.string]} string, ${target.fret === 0 ? 'open' : `fret ${target.fret}`}`}</p>
               <div className="btn-row">
                 <button className={'btn ' + (listener.listening ? 'btn-danger' : 'btn-primary')} onClick={() => listener.listening ? listener.stop() : void listener.start()}>
-                  {listener.listening ? '■ Stop listening' : '🎤 Start listening'}
+                  <Icon name={listener.listening ? 'stop' : 'mic'} /> {listener.listening ? 'Stop listening' : 'Start listening'}
                 </button>
-                <button className="btn" onClick={() => playNote(target.midi, 0, 0.6)}>🔊 Hear this note</button>
+                <button className="btn" onClick={() => playNote(target.midi, 0, 0.6)}><Icon name="speaker" /> Hear this note</button>
                 <button className="btn" onClick={() => { setCur(0); setMsg(''); }}>⟲ Restart</button>
               </div>
               {listener.listening && <LevelMeter level={listener.level} />}

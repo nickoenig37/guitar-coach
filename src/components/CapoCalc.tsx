@@ -48,14 +48,13 @@ export function CapoCalc() {
 
   return (
     <div className="card capo-calc">
-      <h2>🔑 Capo calculator</h2>
       <p className="muted small">Found a chord chart full of scary chords (Bb, Eb, F#…)? Type the chords here and see the easiest way to play them with a capo.</p>
       <div className="capo-input"><input value={text} onChange={e => setText(e.target.value)} placeholder="e.g. Bb Eb F Gm" aria-label="Chords from the chart" /></div>
       {!chords.length && <p className="muted">Type some chord names, like <b>Ab Db Eb Fm</b>.</p>}
       {options.map((o, i) => (
         <div key={o.capo} className={'capo-opt' + (i === 0 ? ' best' : '')}>
           <div className="capo-opt-head">
-            <b>{i === 0 ? '⭐ ' : ''}{o.capo === 0 ? 'No capo' : `Capo on fret ${o.capo}`}</b>
+            <b>{i === 0 ? 'Easiest: ' : ''}{o.capo === 0 ? 'No capo' : `Capo on fret ${o.capo}`}</b>
             {o.missing > 0 && <span className="muted small">({o.missing} chord{o.missing > 1 ? 's' : ''} without an easy shape)</span>}
           </div>
           <div className="capo-shapes">

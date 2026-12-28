@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 bench/.cache
+
+test-results
+playwright-report
+.claude/

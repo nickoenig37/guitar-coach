@@ -22,7 +22,8 @@ export function getCtx(): AudioContext {
     ctx = new AudioContext();
     if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__gcCtx = ctx; // for automated tests
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  // 'suspended', or 'interrupted' on iPhone/iPad (a call, Siri, another app took the sound)
+  if (ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -68,7 +69,8 @@ export function getMaster(): GainNode {
   return master;
 }
 
-export function playNote(midi: number, when = 0, volume = 0.5) {
+/** Pluck a note. Returns a function that silences it, also when it's still waiting to sound. */
+export function playNote(midi: number, when = 0, volume = 0.5): () => void {
   const ac = getCtx();
   const src = ac.createBufferSource();
   src.buffer = pluckBuffer(midiToFreq(midi));
@@ -76,6 +78,10 @@ export function playNote(midi: number, when = 0, volume = 0.5) {
   g.gain.value = volume;
   src.connect(g).connect(getMaster());
   src.start(when || ac.currentTime);
+  return () => {
+    g.gain.setTargetAtTime(0, ac.currentTime, 0.01); // (a quick fade: cutting it dead would click)
+    src.stop(ac.currentTime + 0.08);
+  };
 }
 
 // ---- Capo: shapes stay the same, everything sounds N frets (semitones) higher ----
@@ -240,9 +246,13 @@ export class BeatClock {
     while (this.nextTime < ac.currentTime + 0.12) {
       const t = this.tick;
       const time = this.nextTime;
-      this.opts.onTick(t, time);
-      const delay = Math.max(0, (time - ac.currentTime) * 1000);
-      this.visualTimers.push(window.setTimeout(() => this.opts.onVisual(t), delay));
+      // The page was frozen or in the background: skip what we missed instead of playing it all at once
+      if (time > ac.currentTime - 0.1) {
+        this.opts.onTick(t, time);
+        if (this.timer === null) return; // (stopped from inside onTick)
+        const delay = Math.max(0, (time - ac.currentTime) * 1000);
+        this.visualTimers.push(window.setTimeout(() => this.opts.onVisual(t), delay));
+      }
       this.nextTime += 60 / this.opts.bpm / this.opts.subdivisions;
       this.tick++;
     }
@@ -287,7 +297,14 @@ export async function openMic(fftSize = 8192, onOnset?: (time: number, energy: n
   src.connect(analyser);
   let detach = () => {};
   let closed = false;
-  if (onOnset) detach = await attachOnsetDetector(src, onOnset);
+  if (onOnset) {
+    try { detach = await attachOnsetDetector(src, onOnset); } catch (e) {
+      src.disconnect();
+      stream.getTracks().forEach(t => t.stop());
+      if (--micsOpen === 0) setAudioSession('playback');
+      throw e;
+    }
+  }
   return {
     analyser,
     stop: () => {
@@ -424,6 +441,7 @@ async function attachOnsetDetector(src: AudioNode, onOnset: (time: number, energ
   if (!workletReady) {
     const url = URL.createObjectURL(new Blob([ONSET_WORKLET], { type: 'application/javascript' }));
     workletReady = ac.audioWorklet.addModule(url);
+    workletReady.catch(() => { workletReady = null; }); // try again next time
   }
   await workletReady;
   // Remove low rumble; the detector itself handles the rest (and ignores the metronome tick's frequencies)

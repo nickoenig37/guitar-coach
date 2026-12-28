@@ -1,116 +1,135 @@
 import { useEffect, useRef, useState } from 'react';
 import { BUILTIN_SONGS, EASY_SWAPS } from '../music/songs';
-import { getChord } from '../music/chords';
-import { ChordDiagram } from '../components/ChordDiagram';
+import { getChord, shapeFor, type Chord } from '../music/chords';
+import { bestFor, findSong, slowestPair, useProfile } from '../coach';
+import { ChordDiagram, FINGER_NAMES } from '../components/ChordDiagram';
 import { useHeld, useListener } from '../audio/useListener';
 import { matchesTarget, plainChord } from '../audio/detect';
 import { LevelMeter, MicButton, NoteBars } from '../components/Listening';
-import { useProgress } from '../progress';
-import { JamTab } from './JamTab';
-import { EarTab } from './EarTab';
-import { NotesTab } from './NotesTab';
+import { markDone, useProgress } from '../progress';
+import { Icon } from '../components/Icon';
+import { back } from '../nav';
 
-export const PAIRS = [['Em', 'Am'], ['G', 'C'], ['C', 'D'], ['G', 'D'], ['Am', 'C'], ['D', 'A'], ['E', 'A'], ['Em', 'C'], ['C', 'Fmaj7'], ['G', 'Em'], ['G', 'Cadd9'], ['Cmaj7', 'G'], ['D', 'D7'], ['A', 'E']];
+const PAIRS = [['Em7', 'G'], ['Em', 'Am'], ['G', 'C'], ['C', 'D'], ['G', 'D'], ['Am', 'C'], ['D', 'A'], ['E', 'A'], ['Em', 'C'], ['C', 'Fmaj7'], ['G', 'Em'], ['G', 'Cadd9'], ['Cmaj7', 'G'], ['D', 'D7'], ['A', 'E']];
 const DRILL_SECONDS = 60;
 
-export type PracticeTab = 'drill' | 'free' | 'jam' | 'ear' | 'notes';
-export function PracticePage({ initialPair, initialTab, openSong }: { initialPair?: string[]; initialTab?: PracticeTab; openSong?: (id: string) => void }) {
-  const [tab, setTab] = useState<PracticeTab>(initialTab ?? 'drill');
+/** One-minute chord-change drill. */
+export function ChangesPage({ initial }: { initial?: string[] }) {
   return (
-    <div className="page">
-      <h1>Practice</h1>
-      <div className="tabs">
-        <button className={tab === 'drill' ? 'on' : ''} onClick={() => setTab('drill')}>⏱ Changes</button>
-        <button className={tab === 'free' ? 'on' : ''} onClick={() => setTab('free')}>👂 What chord?</button>
-        <button className={tab === 'jam' ? 'on' : ''} onClick={() => setTab('jam')}>🥁 Jam</button>
-        <button className={tab === 'ear' ? 'on' : ''} onClick={() => setTab('ear')}>🎧 Ear</button>
-        <button className={tab === 'notes' ? 'on' : ''} onClick={() => setTab('notes')}>🎼 Notes</button>
-      </div>
-      {tab === 'drill' ? <SwitchDrill initial={initialPair} /> : tab === 'free' ? <FreeListen openSong={openSong} /> : tab === 'jam' ? <JamTab /> : tab === 'ear' ? <EarTab /> : <NotesTab />}
+    <div className="page narrow">
+      <button className="back" onClick={() => back('learn')}><Icon name="back" /> Back</button>
+      <h1>Chord changes</h1>
+      <SwitchDrill initial={initial} />
     </div>
   );
 }
 
+/** Fingers that don't move between two chords: the secret to quick changes. */
+function anchors(a: Chord, b: Chord): string {
+  const stay = [1, 2, 3, 4].filter(f => a.fingers.some((x, s) => x === f && b.fingers[s] === f && a.frets[s] === b.frets[s]));
+  if (!stay.length) return '';
+  const names = stay.map(f => FINGER_NAMES[f].toLowerCase());
+  return `Keep your ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]} finger${names.length > 1 ? 's' : ''} down the whole time. Only the others move.`;
+}
+
 function SwitchDrill({ initial }: { initial?: string[] }) {
-  const [pair, setPair] = useState(initial ?? PAIRS[0]);
-  const [running, setRunning] = useState(false);
+  const [progress, update] = useProgress();
+  const profile = useProfile();
+  // No pair asked for? Start with the change that holds them back most
+  const [pair, setPair] = useState<string[]>(() => initial?.length === 2 && initial.every(c => getChord(c)) ? initial : slowestPair(progress, findSong(profile?.goal)) ?? ['Em7', 'G']);
+  const [phase, setPhase] = useState<'ready' | 'starting' | 'running' | 'done'>('ready');
   const [timeLeft, setTimeLeft] = useState(DRILL_SECONDS);
   const [count, setCount] = useState(0);
-  const [progress, update] = useProgress();
+  const before = useRef(0); // the best before this go
   const listener = useListener('chord');
-  const target = pair[count % 2];
-  const correct = running && matchesTarget(listener.scores, target, listener.notes);
-  const held = useHeld(correct, 300);
+  const { listening, start, stop, scores, notes, level, error } = listener;
+  const running = phase === 'running';
   const key = pair.join('-');
-  const best = progress.drillBest[key] ?? 0;
+  const best = bestFor(progress, pair[0], pair[1]);
+  const target = pair[count % 2];
+  const held = useHeld(running && matchesTarget(scores, target, notes), 250);
 
-  useEffect(() => { if (held) setCount(c => c + 1); }, [held]);
-
+  useEffect(() => { if (held && running) setCount(c => c + 1); }, [held, running]);
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(() => setTimeLeft(t => t - 1), 1000);
+    const end = performance.now() + DRILL_SECONDS * 1000;
+    const id = window.setInterval(() => setTimeLeft(Math.max(0, Math.ceil((end - performance.now()) / 1000))), 200);
     return () => window.clearInterval(id);
   }, [running]);
-
+  // The first chord doesn't count as a change
+  const made = Math.max(0, count - 1);
   useEffect(() => {
-    if (running && timeLeft <= 0) {
-      setRunning(false);
-      listener.stop();
-      if (count > best) update(p => ({ ...p, drillBest: { ...p.drillBest, [key]: count } }));
-    }
-  }, [timeLeft, running, count, best, key, update, listener]);
+    if (!running || timeLeft > 0) return;
+    setPhase('done');
+    stop();
+    if (!made) return;
+    markDone('changes:' + key);
+    if (made > before.current) update(p => ({ ...p, drillBest: { ...p.drillBest, [key]: made } }));
+  }, [timeLeft, running, made, key, update, stop]);
+  // The microphone was switched off or lost part-way
+  useEffect(() => { if (running && !listening) setPhase('ready'); }, [running, listening]);
 
   const go = async () => {
+    if (phase === 'starting') return;
+    before.current = best;
+    setPhase('starting');
     setCount(0);
     setTimeLeft(DRILL_SECONDS);
-    if (!listener.listening) await listener.start();
-    setRunning(true);
+    setPhase(await start() ? 'running' : 'ready');
   };
+  const choose = (p: string[]) => { stop(); setPair(p); setCount(0); setTimeLeft(DRILL_SECONDS); setPhase('ready'); };
 
-  const a = getChord(target)!, b = getChord(pair[(count + 1) % 2])!;
-  const finished = !running && timeLeft <= 0;
-
+  const a = shapeFor(target, pair)!, b = shapeFor(pair[(count + 1) % 2], pair)!;
+  const tip = anchors(a, b);
   return (
     <>
-      <p className="muted">
-        Switching chords quickly is the #1 skill for playing songs. Play one chord, then the other, back and forth.
-        The app counts every clean change it hears in {DRILL_SECONDS} seconds.
-      </p>
-      <div className="pattern-picker">
-        {PAIRS.map(p => (
-          <button key={p.join()} disabled={running} className={'chip-btn' + (p.join() === pair.join() ? ' on' : '')} onClick={() => { setPair(p); setCount(0); setTimeLeft(DRILL_SECONDS); }}>
-            {p[0]} ↔ {p[1]}{progress.drillBest[p.join('-')] ? <small>best {progress.drillBest[p.join('-')]}</small> : null}
-          </button>
-        ))}
-      </div>
+      {!running && phase !== 'done' && <p className="muted">Strum {pair[0]}, then {pair[1]}, back and forth for a minute. I count every clean change.</p>}
+      {phase === 'done' && (
+        <div className="card center" role="status">
+          <h2>{!made ? "I didn't catch any changes" : made > before.current && before.current > 0 ? `New best: ${made} changes!` : `${made} clean ${made === 1 ? 'change' : 'changes'}`}</h2>
+          <p className="muted">{!made ? 'Move closer to the microphone, strum firmly, and let each chord ring for a moment.'
+            : made >= 30 ? 'That is song speed. Time for a new pair.' : before.current >= made ? `Your best is ${before.current}. Slow and clean wins: speed comes by itself.` : 'Slow and clean wins: speed comes by itself.'}</p>
+        </div>
+      )}
       <div className="stage">
-        <div className={'now' + (held ? ' good' : '')}>
-          <div className="label">Play</div>
-          <ChordDiagram chord={a} width={190} />
-        </div>
-        <div className="next">
-          <div className="label">Then</div>
-          <ChordDiagram chord={b} width={120} />
-        </div>
+        <div className={'now' + (held ? ' good' : '')}><div className="label">Play</div><ChordDiagram chord={a} width={190} /></div>
+        <div className="next"><div className="label">Then</div><ChordDiagram chord={b} width={120} /></div>
       </div>
-      <div className="drill-stats">
-        <div><b>{count}</b><span>changes</span></div>
-        <div><b>{Math.max(0, timeLeft)}</b><span>seconds</span></div>
-        <div><b>{Math.max(best, finished ? count : 0)}</b><span>best</span></div>
-      </div>
-      {finished && <p className="verdict good">{count > best ? '🏆 New personal best!' : `Done! ${count} changes. Keep going, you'll beat ${best}.`}</p>}
-      <div className="controls">
-        {!running
-          ? <button className="btn btn-primary" onClick={go}>▶ Start {DRILL_SECONDS}s drill</button>
-          : <button className="btn btn-danger" onClick={() => { setRunning(false); listener.stop(); }}>■ Stop</button>}
-        {listener.error && <p className="error">{listener.error}</p>}
-        {running && <LevelMeter level={listener.level} />}
-      </div>
+      {tip && <p className="tip">{tip}</p>}
+      {running ? (
+        <>
+          <div className="drill-stats two">
+            <div><b>{made}</b><span>changes</span></div>
+            <div><b>{timeLeft}</b><span>seconds left</span></div>
+          </div>
+          <LevelMeter level={level} />
+          <button className="btn btn-wide" onClick={() => { setPhase('ready'); stop(); }}><Icon name="stop" /> Stop</button>
+        </>
+      ) : (
+        <>
+          <button className="btn btn-primary btn-wide" disabled={phase === 'starting'} onClick={go}><Icon name="play" /> {phase === 'done' ? 'Go again' : 'Start'}</button>
+          {best > 0 && phase !== 'done' && <p className="muted center">Your best: {best} in a minute</p>}
+          {error && <p className="error" role="alert">{error}</p>}
+          <details className="card">
+            <summary>Choose other chords</summary>
+            <div className="pattern-picker">
+              {PAIRS.map(p => {
+                const n = bestFor(progress, p[0], p[1]);
+                return (
+                  <button key={p.join()} className={'chip-btn' + (p.join() === pair.join() ? ' on' : '')} onClick={() => choose(p)}>
+                    {p[0]} ↔ {p[1]}{n ? <small>best {n}</small> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </details>
+        </>
+      )}
     </>
   );
 }
 
-function FreeListen({ openSong }: { openSong?: (id: string) => void }) {
+export function FreeListen({ openSong }: { openSong?: (id: string) => void }) {
   const listener = useListener('chord');
   const top = listener.scores.slice(0, 3);
   const best = top[0];
@@ -134,7 +153,7 @@ function FreeListen({ openSong }: { openSong?: (id: string) => void }) {
         <div className="card center">
           <LevelMeter level={listener.level} />
           {chord ? <ChordDiagram chord={chord} width={200} /> : <div className="big-name">…</div>}
-          <p className="small muted">{top.map(s => `${s.name} ${Math.round(s.score * 100)}%`).join(' · ')}</p>
+          <p className="small muted">{chord ? `That's ${chord.fullName}.` : 'Strum and let it ring…'}</p>
           <NoteBars chroma={listener.chroma} target={chord?.name} />
         </div>
       )}
@@ -146,7 +165,7 @@ function FreeListen({ openSong }: { openSong?: (id: string) => void }) {
           {played.length < 2 ? <p className="muted small">Play a few more chords and I'll find songs you can already play!</p>
             : playable.length ? (
               <>
-                <p className="small"><b>🎉 Songs you can play with just these chords:</b></p>
+                <p className="small"><b>Songs you can play with just these chords:</b></p>
                 <div className="part-chips">
                   {playable.slice(0, 12).map(s => <button key={s.id} className="chip-btn" onClick={() => openSong?.(s.id)}>{s.title.replace(/\s*\(chord chart\)/i, '')}</button>)}
                 </div>

@@ -11,7 +11,7 @@ const stage = (p: Progress, ids: string[], min: number) => ids.some(id => (p.son
 const ids = (genre: string) => BUILTIN_SONGS.filter(s => s.genre === genre).map(s => s.id);
 
 export const STICKERS: Sticker[] = [
-  { id: 'first-chord', emoji: '✋', title: 'First Chord', how: 'Play any chord right 3 times in the Chord library', got: p => learnedCount(p) >= 1 },
+  { id: 'first-chord', emoji: '✋', title: 'First Chord', how: 'Play any chord right 3 times', got: p => learnedCount(p) >= 1 },
   { id: 'five-chords', emoji: '🖐️', title: 'Chord Collector', how: 'Learn 5 chords', got: p => learnedCount(p) >= 5 },
   { id: 'twelve-chords', emoji: '🧠', title: 'Chord Brain', how: 'Learn 12 chords', got: p => learnedCount(p) >= 12 },
   { id: 'first-song', emoji: '🎤', title: 'First Song', how: 'Play a whole song', got: p => Object.values(p.songsPlayed).some(n => n > 0) },
@@ -25,7 +25,7 @@ export const STICKERS: Sticker[] = [
   { id: 'streak100', emoji: '💯', title: 'Unstoppable', how: 'Hit a 100-note streak', got: p => (p.bestStreak ?? 0) >= 100 },
   { id: 'five-stars', emoji: '⭐', title: 'Five Stars', how: 'Get 5 stars in the game (95%+)', got: p => (p.fiveStars ?? 0) >= 1 },
   { id: 'ears', emoji: '🎧', title: 'Golden Ears', how: 'Get a streak of 10 in the ear trainer', got: p => (p.earBest ?? 0) >= 10 },
-  { id: 'jam', emoji: '🥁', title: 'Jam Session', how: 'Jam along (Practice tab) for 2 minutes', got: p => (p.jams ?? 0) >= 1 },
+  { id: 'jam', emoji: '🥁', title: 'Jam Session', how: 'Jam along for 2 minutes', got: p => (p.jams ?? 0) >= 1 },
   { id: 'notes', emoji: '🎼', title: 'Note Ninja', how: 'Get a streak of 10 in the fretboard notes trainer', got: p => (p.notesBest ?? 0) >= 10 },
   { id: 'studio', emoji: '🎙️', title: 'Studio Time', how: 'Record yourself playing', got: p => (p.takes ?? 0) >= 1 },
   { id: 'switch', emoji: '🔁', title: 'Quick Hands', how: '30 chord changes in one minute', got: p => Object.values(p.drillBest).some(n => n >= 30) },

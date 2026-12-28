@@ -14,10 +14,11 @@ let apiPromise: Promise<void> | null = null;
 function loadYouTubeApi(): Promise<void> {
   if (window.YT?.Player) return Promise.resolve();
   if (!apiPromise) {
-    apiPromise = new Promise(resolve => {
+    apiPromise = new Promise((resolve, reject) => {
       window.onYouTubeIframeAPIReady = () => resolve();
       const s = document.createElement('script');
       s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = () => { s.remove(); apiPromise = null; reject(new Error('YouTube unreachable')); }; // try again next time
       document.head.appendChild(s);
     });
   }
@@ -39,6 +40,7 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
   const [link, setLink] = useState('');
   const [rate, setRate] = useState(1);
   const [bad, setBad] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [open, setOpen] = useState(false);
   const holder = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
@@ -46,6 +48,7 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
   useEffect(() => {
     if (!open || !videoId || !holder.current) return;
     let cancelled = false;
+    setOffline(false);
     const el = document.createElement('div');
     holder.current.innerHTML = '';
     holder.current.appendChild(el);
@@ -59,7 +62,7 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
         playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
         events: { onError: () => setBad(true) },
       });
-    });
+    }, () => { if (!cancelled) setOffline(true); });
     return () => { cancelled = true; player.current?.destroy(); player.current = null; };
   }, [videoId, open]);
 
@@ -75,7 +78,7 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
 
   return (
     <details className="card recording" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary>🎧 Listen to the original recording</summary>
+      <summary>Listen to the original recording</summary>
       {videoId && (
         <>
           <div className="yt-frame" ref={holder} />
@@ -89,9 +92,10 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
           <p className="small muted">Using a microphone mode at the same time? Wear headphones, so the app hears your guitar and not the recording.</p>
         </>
       )}
+      {offline && <p className="error small">Couldn't reach YouTube. Are you offline? Close this box and open it again to retry.</p>}
       {bad && <p className="error small">That video couldn't be played here (some uploads block embedding) or the link wasn't recognised. Try another upload.</p>}
       <div className="yt-pick">
-        <a className="btn" href={search} target="_blank" rel="noreferrer">🔎 Find on YouTube</a>
+        <a className="btn" href={search} target="_blank" rel="noreferrer">Find it on YouTube</a>
         <input placeholder={videoId ? 'Paste a different YouTube link…' : 'Paste a YouTube link…'} value={link}
           onChange={e => setLink(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
         <button className="btn btn-primary" onClick={save} disabled={!link.trim()}>Use this video</button>

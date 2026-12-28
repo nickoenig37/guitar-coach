@@ -1,4 +1,5 @@
 // Ear trainer: the app strums a chord, you guess which one. No microphone needed.
+import { Icon } from '../components/Icon';
 import { useState } from 'react';
 import { strumChord, getCtx } from '../audio/engine';
 import { getChord } from '../music/chords';
@@ -6,7 +7,7 @@ import { updateProgress } from '../progress';
 
 interface Level { id: string; title: string; blurb: string; choices: string[]; answer?: (chord: string) => string }
 const LEVELS: Level[] = [
-  { id: 'mm', title: '😀 Happy or 😢 sad?', blurb: 'Major chords sound happy, minor chords sound sad. Which is it?',
+  { id: 'mm', title: 'Happy or sad?', blurb: 'Major chords sound happy, minor chords sound sad. Which is it?',
     choices: ['G', 'C', 'D', 'A', 'E', 'Em', 'Am', 'Dm'], answer: c => (c.endsWith('m') ? 'Minor (sad)' : 'Major (happy)') },
   { id: 'gcd', title: 'G, C or D', blurb: 'The three chords of a thousand country songs.', choices: ['G', 'C', 'D'] },
   { id: 'em-am', title: 'Em, Am, G or C', blurb: 'Mixing happy and sad chords.', choices: ['Em', 'Am', 'G', 'C'] },
@@ -68,16 +69,16 @@ export function EarTab() {
       <div className="card ear-card">
         <p className="muted">{lv.blurb}</p>
         <div className="ear-score">
-          <span>✅ {score.right}/{score.total}</span>
-          <span>🔥 Streak {score.streak}</span>
-          <span>🏆 Best {best[lv.id] ?? 0}</span>
+          <span>{score.right} of {score.total} right</span>
+          <span>Streak {score.streak}</span>
+          <span>Best {best[lv.id] ?? 0}</span>
         </div>
         {!chord ? (
-          <button className="btn btn-primary btn-big" onClick={next}>🎧 Play a mystery chord</button>
+          <button className="btn btn-primary btn-big" onClick={next}><Icon name="ear" /> Play a mystery chord</button>
         ) : (
           <>
             <div className="btn-row center-row">
-              <button className="btn" onClick={() => play(chord)}>🔁 Hear it again</button>
+              <button className="btn" onClick={() => play(chord)}><Icon name="refresh" /> Hear it again</button>
             </div>
             <div className="ear-options">
               {options.map(o => (
@@ -86,7 +87,7 @@ export function EarTab() {
             </div>
             {picked && (
               <div className="ear-result">
-                <p className="big">{picked === correct ? '🎉 Yes!' : `Not quite. It was ${chord}.`}</p>
+                <p className="big">{picked === correct ? 'Yes!' : `Not quite. It was ${chord}.`}</p>
                 {picked !== correct && !lv.answer && <button className="btn" onClick={() => play(picked)}>Hear {picked} to compare</button>}
                 {picked !== correct && lv.answer && <p className="muted small">That was {chord}: {correct}.</p>}
                 <button className="btn btn-primary" onClick={next}>Next ▶</button>
