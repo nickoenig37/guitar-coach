@@ -67,7 +67,7 @@ function noteActivity(was: Progress, now: Progress, today: string): Progress {
   let chordDays = now.chordDays;
   for (const [c, n] of Object.entries(now.learned)) {
     if (n <= (was.learned[c] ?? 0)) continue;
-    did.push('chord:' + c);
+    if (n >= LEARNED_AFTER) did.push('chord:' + c); // ("Learn G" is done after three clean strums, not one)
     const days = chordDays?.[c] ?? [];
     if (!days.includes(today)) chordDays = { ...chordDays, [c]: [...days, today].slice(-20) };
   }
