@@ -7,6 +7,7 @@ import { ChordDiagram, FingerLegend, FINGER_NAMES } from '../components/ChordDia
 import { getCtx, playNote } from '../audio/engine';
 import { LEARNED_AFTER, useProgress } from '../progress';
 import { StringCheck } from '../components/StringCheck';
+import type { StringState } from '../audio/chordCheck';
 
 const LEVEL_NAMES = { 1: 'Start here', 2: 'Next steps', 3: 'Challenge' } as const;
 
@@ -47,6 +48,7 @@ function ChordDetail({ chord: main }: { chord: Chord }) {
   const chord = main.name === 'G' && country ? COUNTRY_G : main;
   const [strings, setStrings] = useState(false);
   const [done, setDone] = useState(false);
+  const [heard, setHeard] = useState<StringState[]>();
   const arpeggio = () => {
     const t = getCtx().currentTime;
     chordMidiNotes(chord).forEach((m, i) => playNote(m, t + i * 0.35, 0.5));
@@ -67,7 +69,7 @@ function ChordDetail({ chord: main }: { chord: Chord }) {
       )}
       <div className="detail">
         <div className="detail-diagram">
-          <ChordDiagram chord={chord} width={240} title={false} />
+          <ChordDiagram chord={chord} width={240} title={false} heard={strings ? undefined : heard} />
           <FingerLegend />
         </div>
         <div className="detail-info">
@@ -84,7 +86,7 @@ function ChordDetail({ chord: main }: { chord: Chord }) {
             </li>
           </ol>
           <div className="card checker">
-            {strings ? <StringCheck chord={chord} /> : <ChordCoach chord={chord} onDone={() => setDone(true)} />}
+            {strings ? <StringCheck chord={chord} /> : <ChordCoach chord={chord} onDone={() => setDone(true)} onStrings={setHeard} onStringCheck={() => setStrings(true)} />}
             {done && !strings && <p className="verdict good">Learned! Play it again another day to make it stick.</p>}
             <div className="btn-row center-row">
               <button className="link-btn" onClick={() => setStrings(v => !v)}>{strings ? 'Check the whole chord' : 'Check it string by string'}</button>

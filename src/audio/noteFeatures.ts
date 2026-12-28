@@ -9,9 +9,9 @@ const PER = 3; // spectrum resolution: 3 steps per semitone
 const GRID_LO = 24, GRID_HI = 115; // MIDI range of that spectrum (33 Hz to 6.3 kHz)
 const GRID_N = (GRID_HI - GRID_LO) * PER + 1;
 
-// For each note we look at its own overtones (1, 2, 3...) and at places that tell us whether it's really just an
-// overtone of a lower string (1/3, 1/2, and the lower string's odd overtones at 3/2 and 5/2).
-const RATIOS = [1 / 3, 1 / 2, 1, 3 / 2, 2, 5 / 2, 3, 4, 5, 6, 8];
+// For each note we look at its own overtones (1, 2, 3...) and at the places that show whether it's really just an
+// overtone of some lower string (1/2, 1/3, 2/5, and that string's other overtones at 3/2, 4/3, 5/2...).
+const RATIOS = [1 / 4, 1 / 3, 2 / 5, 1 / 2, 3 / 5, 2 / 3, 3 / 4, 4 / 5, 1, 6 / 5, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2, 8 / 3, 3, 10 / 3, 7 / 2, 4, 5, 6, 7, 8];
 const RATIO_STEPS = RATIOS.map(r => Math.round(12 * Math.log2(r) * PER));
 const SPREAD = 2; // and two steps either side of each, to see whether it's a peak
 export const FEATURES = RATIOS.length * (2 * SPREAD + 1) * 2 + 1;
@@ -42,28 +42,66 @@ function fft(re: Float64Array, im: Float64Array) {
   }
 }
 
+/** Loudness of each frequency step of a real signal (length a power of two), using a complex FFT of half the size. */
+function magnitudes(x: Float64Array): Float32Array {
+  const n = x.length, h = n >> 1, re = new Float64Array(h), im = new Float64Array(h);
+  for (let i = 0; i < h; i++) { re[i] = x[2 * i]; im[i] = x[2 * i + 1]; }
+  fft(re, im);
+  const mag = new Float32Array(h), step = (2 * Math.PI) / n;
+  for (let k = 0; k < h; k++) {
+    const j = (h - k) % h, er = (re[k] + re[j]) / 2, ei = (im[k] - im[j]) / 2, or = (im[k] + im[j]) / 2, oi = (re[j] - re[k]) / 2;
+    const c = Math.cos(step * k), s = -Math.sin(step * k), a = er + or * c - oi * s, b = ei + or * s + oi * c;
+    mag[k] = Math.sqrt(a * a + b * b);
+  }
+  return mag;
+}
+
+const lowpass = new Map<number, Float32Array>();
+/** Keep every `by`-th sample, after removing the highs that would fold back: a third of the work for everything after. */
+function decimate(x: Float32Array, by: number): Float32Array {
+  if (by === 1) return x;
+  const half = 7 * by;
+  let h = lowpass.get(by);
+  if (!h) {
+    h = new Float32Array(2 * half + 1);
+    let sum = 0;
+    for (let i = -half; i <= half; i++) {
+      const t = (Math.PI * i * 0.98) / by;
+      sum += h[i + half] = (i ? Math.sin(t) / t : 1) * (0.54 + 0.46 * Math.cos((Math.PI * i) / half));
+    }
+    for (let i = 0; i < h.length; i++) h[i] /= sum;
+    lowpass.set(by, h);
+  }
+  const n = Math.floor(x.length / by), y = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const c = i * by;
+    let s = x[c] * h[half];
+    for (let k = 1; k <= half; k++) s += ((c >= k ? x[c - k] : 0) + (c + k < x.length ? x[c + k] : 0)) * h[half + k];
+    y[i] = s;
+  }
+  return y;
+}
+
 export interface Spectrum { raw: Float32Array; local: Float32Array; tuning: number; rms: number }
 
 /**
  * Spectrum on a musical (semitone) scale. `tuning` is how far the guitar is off concert pitch in semitones
  * (-0.5..0.5); it is measured from the sound and corrected for, so a slightly flat guitar still lines up.
  */
-export function noteSpectrum(x: Float32Array, sampleRate: number): Spectrum {
-  const len = x.length;
-  let n = 16384;
-  while (n < len || sampleRate / n > 1.6) n *= 2; // fine enough to place the low strings
-  const re = new Float64Array(n), im = new Float64Array(n);
+export function noteSpectrum(sound: Float32Array, soundRate: number): Spectrum {
+  const by = Math.max(1, Math.floor(soundRate / 14500)), x = decimate(sound, by), sampleRate = soundRate / by, len = x.length;
+  let n = 8192; // (steps of about 2 Hz, enough to place the low strings)
+  while (n < len) n *= 2;
+  const buf = new Float64Array(n);
   let mean = 0, power = 0;
   for (let i = 0; i < len; i++) mean += x[i];
   mean /= len || 1;
   for (let i = 0; i < len; i++) {
     const v = x[i] - mean;
     power += v * v;
-    re[i] = v * (0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / len));
+    buf[i] = v * (0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / len));
   }
-  fft(re, im);
-  const binHz = sampleRate / n, half = n >> 1, mag = new Float32Array(half);
-  for (let k = 0; k < half; k++) mag[k] = Math.hypot(re[k], im[k]);
+  const mag = magnitudes(buf), binHz = sampleRate / n, half = n >> 1;
 
   const tuning = estimateTuning(mag, binHz);
   const db = new Float32Array(GRID_N);

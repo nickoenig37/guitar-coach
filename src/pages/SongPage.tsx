@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RecordTake } from '../components/RecordTake';
 import { RecordingPlayer } from '../components/RecordingPlayer';
+import type { StringState } from '../audio/chordCheck';
 import { ChordCoach } from '../components/ChordCoach';
 import { ChordDiagram } from '../components/ChordDiagram';
 import { FavStar } from '../components/FavStar';
@@ -169,6 +170,7 @@ function ChordRound({ song, onDone }: { song: Song; onDone: () => void }) {
   const names = useMemo(() => [...new Set(song.chords.map(c => getChord(c)?.name).filter(c => !!c))] as string[], [song]);
   const [idx, setIdx] = useState(0);
   const [passed, setPassed] = useState<string[]>([]);
+  const [heard, setHeard] = useState<StringState[]>();
   const name = names[idx];
   const pass = useCallback(() => {
     const now = [...new Set([...passed, name])];
@@ -185,8 +187,8 @@ function ChordRound({ song, onDone }: { song: Song; onDone: () => void }) {
       </div>
       {passed.length === names.length ? <p className="verdict good" role="status">You can play every chord in this song!</p> : (
         <div className="round-split">
-          <div className="card center"><ChordDiagram chord={chord} width={200} /></div>
-          <ChordCoach chord={chord} times={1} onDone={pass} />
+          <div className="card center"><ChordDiagram chord={chord} width={200} heard={heard} /></div>
+          <ChordCoach chord={chord} times={1} onDone={pass} onStrings={setHeard} />
         </div>
       )}
     </>
@@ -247,10 +249,10 @@ function WaitRound({ song, onDone }: { song: Song; onDone: () => void }) {
   const [step, setStep] = useState(0);
   const [finished, setFinished] = useState(false);
   const listener = useListener('chord');
-  const { listening, start, stop, scores, notes, level, error } = listener;
+  const { listening, start, stop, scores, level, error } = listener;
   const target = song.steps[step]?.chord;
   const known = !!target && !!getChord(target);
-  const correct = listening && known && matchesTarget(scores, target, notes);
+  const correct = listening && known && matchesTarget(scores, target);
   const wrong = useHeld(listening && !!scores[0] && !correct, 1500);
   useEffect(() => {
     if (!listening || finished || (known && !correct)) return;

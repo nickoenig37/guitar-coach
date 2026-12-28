@@ -49,6 +49,8 @@ for (let k = 0; k < (split === 'train' ? 9000 : 1200) / of; k++) {
     if (frets[i] >= 0) { if (r() < 0.15) { if (r() < 0.5) frets[i] = -1; else thud.push(i); } else if (r() < 0.06) frets[i] = Math.max(0, frets[i] + (r() < 0.5 ? 1 : -1)); } else if (r() < 0.15) frets[i] = 0;
   }
   if (r() < 0.12) { const s = Math.floor(r() * 6); for (let i = 0; i < 6; i++) if (i !== s) frets[i] = -1; if (frets[s] < 0) frets[s] = Math.floor(r() * 6); } // one string only
+  if (r() < 0.05) frets.fill(0); // no fingers down: all the open strings
+  if (r() < 0.05) { thud.length = 0; thud.push(0, 1, 2, 3, 4, 5); } // hand lying on the strings: only a click
   const banks = BANKS[split], mix = mixStrum({ frets: frets.map(f => (f < 0 ? f : f + capo)), bank: banks[Math.floor(r() * banks.length)], seed: seed++, thud, up: r() < 0.3 });
   if (!mix) continue;
   const { x, stretch } = applyCondition(mix.x, 44100, conds[Math.floor(r() * 5)], seed++, mix.onset * 44100, (mix.onset + 0.4) * 44100);

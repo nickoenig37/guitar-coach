@@ -1,3 +1,4 @@
+import type { StringState } from '../audio/chordCheck';
 import { STRING_NAMES, type Chord } from '../music/chords';
 
 export const FINGER_COLORS = ['#888', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7'];
@@ -8,13 +9,21 @@ interface Props {
   width?: number;
   showStringNames?: boolean;
   title?: boolean;
+  heard?: StringState[]; // what each string did in the last strum: colours the strings
 }
+
+// (a mark as well as a colour, for people who can't tell the colours apart)
+const HEARD: Partial<Record<StringState, { color: string; mark: string; say: string }>> = {
+  ok: { color: 'var(--good)', mark: '✓', say: 'rang' },
+  missing: { color: 'var(--bad)', mark: '✕', say: 'did not ring' },
+  wrong: { color: 'var(--accent)', mark: '!', say: 'played a different note' },
+};
 
 /**
  * A chord box as if you hold the guitar upright facing you:
  * thickest string (low E) on the left, the nut at the top.
  */
-export function ChordDiagram({ chord, width = 160, showStringNames = true, title = true }: Props) {
+export function ChordDiagram({ chord, width = 160, showStringNames = true, title = true, heard }: Props) {
   const fretted = chord.frets.filter(f => f > 0);
   const maxFret = fretted.length ? Math.max(...fretted) : 0;
   const baseFret = maxFret > 5 ? Math.min(...fretted) : 1;
@@ -26,8 +35,10 @@ export function ChordDiagram({ chord, width = 160, showStringNames = true, title
   const xOf = (s: number) => left + s * sx;
   const yOf = (f: number) => top + (f - baseFret + 0.5) * fy;
 
+  const told = heard && STRING_NAMES.flatMap((n, i) => (HEARD[heard[i]] ? [`${n} ${HEARD[heard[i]]!.say}`] : [])).join(', ');
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={width} role="img" aria-label={`${chord.fullName} chord diagram`} className="chord-diagram">
+    <svg viewBox={`0 0 ${W} ${H}`} width={width} role="img" aria-label={`${chord.fullName} chord diagram${told ? `. Last strum: ${told}` : ''}`} className="chord-diagram">
       {title && <text x={W / 2} y={24} textAnchor="middle" className="cd-title">{chord.name}</text>}
       {/* frets */}
       {Array.from({ length: numFrets + 1 }, (_, i) => (
@@ -37,7 +48,8 @@ export function ChordDiagram({ chord, width = 160, showStringNames = true, title
       {baseFret > 1 && <text x={left + gridW + 8} y={top + fy * 0.65} className="cd-small">{baseFret}fr</text>}
       {/* strings (thicker for the bass strings) */}
       {STRING_NAMES.map((_, s) => (
-        <line key={'s' + s} x1={xOf(s)} x2={xOf(s)} y1={top} y2={top + gridH} stroke="currentColor" strokeWidth={2.4 - s * 0.3} />
+        <line key={'s' + s} x1={xOf(s)} x2={xOf(s)} y1={top} y2={top + gridH} stroke={(heard && HEARD[heard[s]]?.color) || 'currentColor'}
+          strokeWidth={heard && HEARD[heard[s]] ? 4 : 2.4 - s * 0.3} strokeDasharray={heard?.[s] === 'missing' ? '5 6' : undefined} />
       ))}
       {/* open / muted markers */}
       {chord.frets.map((f, s) => f === 0
@@ -65,7 +77,8 @@ export function ChordDiagram({ chord, width = 160, showStringNames = true, title
         );
       })}
       {showStringNames && STRING_NAMES.map((n, s) => (
-        <text key={'n' + s} x={xOf(s)} y={top + gridH + 18} textAnchor="middle" className="cd-small">{n}</text>
+        <text key={'n' + s} x={xOf(s)} y={top + gridH + 18} textAnchor="middle" className="cd-small"
+          style={heard && HEARD[heard[s]] && { fill: HEARD[heard[s]]!.color }}>{(heard && HEARD[heard[s]]?.mark) ?? ''}{n}</text>
       ))}
     </svg>
   );

@@ -119,13 +119,13 @@ export function pluck(bankName: string, midi: number, r: () => number): Float32A
   return null;
 }
 
-export interface MixOptions { frets: number[]; bank: string; seed: number; thud?: number[]; up?: boolean }
+export interface MixOptions { frets: number[]; bank: string; seed: number; thud?: number[]; up?: boolean; slow?: number }
 /** One strum from recorded notes. frets as in Chord; strings listed in `thud` are touched, so they only click. */
 export function mixStrum(o: MixOptions): { x: Float32Array; onset: number; notes: number[] } | null {
   const r = rng(o.seed), x = new Float32Array(Math.floor(SR * 2.4)), onset = 0.5, notes: number[] = [];
   let order = o.frets.map((f, i) => [f, i]).filter(([f]) => f >= 0);
   if (o.up) order = order.reverse();
-  const gap = 0.006 + r() * 0.016;
+  const gap = (o.slow ?? 0) + 0.006 + r() * 0.016;
   for (let k = 0; k < order.length; k++) {
     const [f, i] = order[k], midi = OPEN_MIDI[i] + f, thud = o.thud?.includes(i);
     const p = pluck(o.bank, midi, r);

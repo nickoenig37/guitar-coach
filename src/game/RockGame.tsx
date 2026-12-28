@@ -9,7 +9,7 @@ import { BeatClock, cheer, drumStep, getCapo, getCtx, getLatency, playNote, play
 import { bandFinale, bandStep, countInStick, loadBand, probeHit, setBandVolume, type BandCtx } from '../audio/band';
 import { notePower, useListener } from '../audio/useListener';
 import { dayKey, updateProgress } from '../progress';
-import { matchesTarget, type ChordScore } from '../audio/detect';
+import { LOOKS, rankChords, strumMatches } from '../audio/chordCheck';
 import { LevelMeter } from '../components/Listening';
 import { STRING_LABEL } from '../music/riffs';
 import { hearsBand, PROBE_LEAD, PROBE_TIMES } from './bleed';
@@ -22,6 +22,8 @@ interface GNote extends ChartNote {
   state: 'pending' | 'hit' | 'miss';
   offset?: number;
   ok?: boolean;
+  at?: number; // when this strum started, on the audio clock
+  looks?: number; // how many times its sound has been checked
   votes?: { yes: number; no: number; heard: Record<string, number> };
   pre?: [number, number, number]; // how loud this note (and the notes a half step either side) were just before the pick
   jump?: number;
@@ -145,8 +147,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
     sparks: { x: number; y: number; vx: number; vy: number; color: string; at: number }[];
     flash: { lane: number; at: number }[];
   }>({ feedback: null, popup: null, sparks: [], flash: [] });
-  const scoresRef = useRef<ChordScore[]>([]);
-  const notesHeardRef = useRef<number[]>([]);
+  const strumTimes = useRef<number[]>([]); // the last few strums heard, on the audio clock
   const pitchRef = useRef<number | null>(null);
   const latencyRef = useRef(getLatency());
   const micOnRef = useRef(useMic);
@@ -180,6 +181,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
 
   const onOnset = useCallback((t: number) => {
     if (!t0Ref.current) return;
+    strumTimes.current = [...strumTimes.current.slice(-7), t];
     if (bleedCheck.current) countInOnsets.current.push(t);
     if (import.meta.env.DEV) ((window as unknown as { __onsets?: number[] }).__onsets ??= []).push(t);
     const adj = t - latencyRef.current;
@@ -197,6 +199,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
       best.pre = [notePower(sp, m), notePower(sp, m - 1), notePower(sp, m + 1)].map(x => Math.max(x, 1e-7)) as [number, number, number];
     }
     best.state = 'hit';
+    best.at = t;
     best.offset = adj - best.abs;
     const a = Math.abs(best.offset);
     fx.current.feedback = {
@@ -219,8 +222,6 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
     el?.addEventListener('pointerdown', onDown);
     return () => { window.removeEventListener('keydown', onKey); el?.removeEventListener('pointerdown', onDown); };
   }, [phase, onOnset]);
-  scoresRef.current = listener.scores;
-  notesHeardRef.current = listener.notes;
   pitchRef.current = listener.pitch;
 
   const stopAll = useCallback(() => {
@@ -310,19 +311,25 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
         const n = notes[i];
         if (n.final) continue;
         if (n.abs - adjNow > 0.3) break;
-        if (n.state === 'hit' && n.check.kind !== 'timing') {
+        if (n.state === 'hit' && n.check.kind === 'chord' && !tapRef.current && getChord(n.check.chord)) {
+          // Chords: listen to this strum up to the next one. A quick look first; if that isn't a clear yes, a longer one.
+          const at = n.at ?? 0, cut = strumTimes.current.find(o => o > at + 0.17) ?? Infinity;
+          const done = n.looks ?? 0, due = Math.min(at + (LOOKS[done]?.[1] ?? Infinity), cut);
+          if (!n.ok && LOOKS[done] && ac.currentTime >= due + 0.01) {
+            const heard = listenerRef.current?.readStrum(at, cut);
+            n.looks = cut <= due ? LOOKS.length : done + 1;
+            n.ok = !!heard && strumMatches(heard, n.check.chord);
+            const last = heard?.looks[heard.looks.length - 1], top = last && rankChords(last)[0];
+            n.heard = !n.ok && top && top.score >= 0.5 ? top.name : undefined;
+          }
+        } else if (n.state === 'hit' && n.check.kind === 'pitch') {
           const onset = n.abs + (n.offset ?? 0);
           const next = notes[i + 1];
-          // chords: skip the first 0.1 s (the previous chord is still fading); single notes can be fast, so start sooner
-          const from = onset + (n.check.kind === 'chord' ? 0.1 : 0.06);
-          const end = Math.min(onset + (n.check.kind === 'chord' ? 0.42 : 0.32), next ? next.abs + 0.03 : Infinity);
+          // single notes can be fast, so start soon after the pick
+          const from = onset + 0.06, end = Math.min(onset + 0.32, next ? next.abs + 0.03 : Infinity);
           if (adjNow >= from && adjNow <= end) {
             const v = (n.votes ??= { yes: 0, no: 0, heard: {} });
-            if (n.check.kind === 'chord') {
-              const sc = scoresRef.current;
-              if (matchesTarget(sc, n.check.chord, notesHeardRef.current)) v.yes++;
-              else { v.no++; if (sc[0]) v.heard[sc[0].name] = (v.heard[sc[0].name] ?? 0) + 1; }
-            } else {
+            {
               const hz = pitchRef.current;
               // The target's own frequencies jumped up after the pick: it was played, even if a
               // louder ringing string hides it from the pitch detector.
@@ -358,10 +365,10 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
           n.final = true;
           s.judged++;
           if (n.check.kind === 'timing' || tapRef.current || (n.check.kind === 'chord' && !getChord(n.check.chord))) n.ok = true;
+          else if (n.check.kind === 'chord') n.ok = !!n.ok; // (decided above, from the sound of the strum)
           else {
             const v = n.votes ?? { yes: 0, no: 0, heard: {} };
-            // chords: heard clearly in at least two looks, and in most of them
-            n.ok = n.check.kind === 'chord' ? v.yes >= 2 && v.yes >= v.no : v.yes > 0 && v.yes * 2 >= v.no;
+            n.ok = v.yes > 0 && v.yes * 2 >= v.no;
             n.heard = Object.entries(v.heard).sort((a, b) => b[1] - a[1])[0]?.[0];
           }
           const a = Math.abs(n.offset ?? 0);

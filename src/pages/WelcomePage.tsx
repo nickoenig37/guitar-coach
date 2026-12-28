@@ -8,17 +8,21 @@ import { Icon } from '../components/Icon';
 import { Mascot } from '../components/Mascot';
 import { findSong, saveDay, saveProfile, songTitle, type Profile } from '../coach';
 import { CHORDS, getChord } from '../music/chords';
+import type { StringState } from '../audio/chordCheck';
 import { navReplace } from '../nav';
 import { LEARNED_AFTER, markDone, updateProgress } from '../progress';
 
 type Screen = 'hello' | 'level' | 'known' | 'goal' | 'tune' | 'chord' | 'done';
 const COMMON = ['Em', 'Em7', 'G', 'C', 'Cadd9', 'D', 'Am', 'A', 'E', 'Dm', 'Fmaj7', 'F', 'Bm'];
 
+const EM = getChord('Em')!;
+
 export function WelcomePage() {
   const [screen, setScreen] = useState<Screen>('hello');
   const [profile, setProfile] = useState<Profile>({ level: 'new', goal: 'whiskey-glasses' });
   const [known, setKnown] = useState<string[]>([]);
   const [won, setWon] = useState(false);
+  const [heard, setHeard] = useState<StringState[]>();
   const goal = findSong(profile.goal)!;
 
   const order: Screen[] = profile.level === 'new' ? ['hello', 'level', 'goal', 'tune', 'chord', 'done'] : ['hello', 'level', 'known', 'goal', 'tune', 'done'];
@@ -89,9 +93,9 @@ export function WelcomePage() {
       {screen === 'chord' && (
         <div className="welcome-body center">
           <h1>Your first chord: Em</h1>
-          <ChordDiagram chord={getChord('Em')!} width={200} />
+          <ChordDiagram chord={EM} width={200} heard={heard} />
           <p>Middle and ring finger on the 2nd fret, on the 2nd and 3rd thickest strings. Then strum all six.</p>
-          <ChordCoach chord={getChord('Em')!} times={1} onDone={() => setWon(true)} />
+          <ChordCoach chord={EM} times={1} onDone={() => setWon(true)} onStrings={setHeard} />
           {won
             ? <button className="btn btn-primary btn-wide" onClick={next}>Keep going</button>
             : <button className="link-btn" onClick={next}>Come back to this later</button>}

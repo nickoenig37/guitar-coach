@@ -42,12 +42,12 @@ function SwitchDrill({ initial }: { initial?: string[] }) {
   const [count, setCount] = useState(0);
   const before = useRef(0); // the best before this go
   const listener = useListener('chord');
-  const { listening, start, stop, scores, notes, level, error } = listener;
+  const { listening, start, stop, scores, level, error } = listener;
   const running = phase === 'running';
   const key = pair.join('-');
   const best = bestFor(progress, pair[0], pair[1]);
   const target = pair[count % 2];
-  const held = useHeld(running && matchesTarget(scores, target, notes), 250);
+  const held = useHeld(running && matchesTarget(scores, target), 250);
 
   useEffect(() => { if (held && running) setCount(c => c + 1); }, [held, running]);
   useEffect(() => {
