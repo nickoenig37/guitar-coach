@@ -32,8 +32,8 @@ test('first visit: welcome, first chord, then the first thing to practise', asyn
   expect(await liveMics(page)).toBe(0);
   await expect(page.locator('.plan li').filter({ hasText: 'Learn E minor' })).not.toHaveClass(/done/); // one strum isn't learned yet
   await page.getByRole('button', { name: 'Start practice' }).click();
-  await expect(page).toHaveURL(/#\/lesson\/hold$/);
-  await expect(page.locator('.session-bar')).toContainText('Hold the guitar and pick');
+  await expect(page).toHaveURL(/#\/lesson\/parts$/);
+  await expect(page.locator('.session-bar')).toContainText('Meet your guitar');
 });
 
 test("the browser's Back button steps back through the app", async ({ page }) => {

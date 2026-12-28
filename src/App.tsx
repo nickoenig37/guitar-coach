@@ -11,13 +11,13 @@ import { SongsPage } from './pages/SongsPage';
 import { TunerPage } from './pages/TunerPage';
 import { ChangesPage, FreeListen } from './pages/PracticePage';
 import { TodayPage, SessionBar, SessionDone } from './pages/TodayPage';
-import { LearnPage } from './pages/LearnPage';
 import { WarmupPage } from './pages/WarmupPage';
 
 // The first screen loads fast; the rest arrives when it's opened (and is saved for offline use in the background)
 const SongPage = lazy(() => import('./pages/SongPage').then(m => ({ default: m.SongPage })));
 const StrumPage = lazy(() => import('./pages/StrumPage').then(m => ({ default: m.StrumPage })));
 const StrumList = lazy(() => import('./pages/StrumPage').then(m => ({ default: m.StrumList })));
+const LearnPage = lazy(() => import('./pages/LearnPage').then(m => ({ default: m.LearnPage })));
 const LessonPage = lazy(() => import('./pages/LessonPage').then(m => ({ default: m.LessonPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const WelcomePage = lazy(() => import('./pages/WelcomePage').then(m => ({ default: m.WelcomePage })));
