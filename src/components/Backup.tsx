@@ -25,10 +25,16 @@ export function Backup() {
   const restore = async (f: File) => {
     try {
       const j = JSON.parse(await f.text());
-      if (j?.app !== 'guitar-coach' || typeof j.data !== 'object') throw new Error('not a Guitar Coach backup');
+      if (j?.app !== 'guitar-coach' || !j.data || typeof j.data !== 'object') throw new Error('not a Guitar Coach backup');
       const entries = Object.entries(j.data as Record<string, unknown>).filter(([k, v]) => k.startsWith('gc.') && typeof v === 'string');
       if (!confirm(`Restore ${entries.length} saved items from ${String(j.saved ?? '').slice(0, 10)}? This replaces your current progress.`)) return;
-      entries.forEach(([k, v]) => localStorage.setItem(k, v as string));
+      // replace everything: what isn't in the backup goes too (put it all back if the browser runs out of room)
+      const before = Object.entries({ ...localStorage }).filter(([k]) => k.startsWith('gc.'));
+      const replace = (items: [string, unknown][]) => {
+        Object.keys({ ...localStorage }).forEach(k => { if (k.startsWith('gc.')) localStorage.removeItem(k); });
+        items.forEach(([k, v]) => localStorage.setItem(k, v as string));
+      };
+      try { replace(entries); } catch (e) { replace(before); throw e; }
       location.reload();
     } catch (e) {
       setMsg(`❌ Couldn't restore: ${(e as Error).message}`);
