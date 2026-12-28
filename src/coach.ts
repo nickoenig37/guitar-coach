@@ -78,10 +78,11 @@ export type Kind = 'tune' | 'lesson' | 'chords' | 'strum' | 'changes' | 'song';
 export interface Step { id: string; kind: Kind; title: string; body: string; route: string[]; done: (p: Progress) => boolean; goalSong?: boolean }
 export interface Unit { title: string; blurb: string; steps: Step[] }
 
+const BASICS = new Set(['parts', 'hold', 'diagram', 'clean', 'press']); // skipped once you know four chords
 const chord = (c: string, body: string): Step =>
   ({ id: 'chord:' + c, kind: 'chords', title: `Learn ${getChord(c)?.fullName ?? c}`, body, route: ['chord', c], done: p => knows(p, c) });
 const lesson = (id: string, title: string, body: string): Step =>
-  ({ id: 'lesson:' + id, kind: 'lesson', title, body, route: ['lesson', id], done: p => !!p.doneOn?.['lesson:' + id] });
+  ({ id: 'lesson:' + id, kind: 'lesson', title, body, route: ['lesson', id], done: p => !!p.doneOn?.['lesson:' + id] || (BASICS.has(id) && Object.values(p.learned).filter(n => n >= LEARNED_AFTER).length >= 4) });
 const strum = (id: string, title: string, body: string): Step =>
   ({ id: 'strum:' + id, kind: 'strum', title, body, route: ['strum', id], done: p => !!p.doneOn?.['strum:' + id] });
 const changes = (a: string, b: string, goal: number, body: string): Step =>
@@ -97,6 +98,7 @@ export function pathFor(goalId?: string): Unit[] {
   return [
     { title: 'Get set up', blurb: 'Five minutes, once.', steps: [
       { id: 'tune', kind: 'tune', title: 'Tune your guitar', body: 'One string at a time. I listen and tell you which way to turn.', route: ['tuner'], done: p => !!p.doneOn?.tune },
+      lesson('parts', 'Meet your guitar', 'What the parts are called, and what "fret 2" means.'),
       lesson('hold', 'Hold the guitar and pick', 'Sit comfortably and hold the pick so it stays put.'),
       lesson('diagram', 'Read a chord picture', 'What the dots, numbers, O and ✕ mean.'),
     ] },
@@ -104,6 +106,7 @@ export function pathFor(goalId?: string): Unit[] {
       chord('Em', 'The easiest full chord there is. I check every strum.'),
       strum('down4', 'Strum four to the bar', 'One down strum on each beat, with the click.'),
       lesson('clean', 'Make it ring', 'Buzzing or dead strings? Small fixes that work straight away.'),
+      lesson('press', 'How hard to press', 'Less than you think. Save your hand.'),
     ] },
     { title: 'Two fingers that never move', blurb: 'The trick behind most modern country songs.', steps: [
       chord('Em7', 'Em plus two fingers parked on fret 3. They stay there for the next chords too.'),
@@ -179,7 +182,7 @@ export function planToday(p: Progress, profile: Profile | null, favs: string[], 
   const items: Item[] = p.doneOn?.tune === today ? [] : [tuneItem];
 
   // Brand new: just walk the first steps of the path
-  if (known.length < 2) return [...items, ...todo.slice(0, 3).map(stepItem)];
+  if (known.length < 2) return [...items, ...todo.slice(0, 4).map(stepItem)];
 
   const warm = dueChords(p, today).slice(0, 3);
   if (warm.length) items.push({ key: 'warmup', kind: 'chords', title: `Warm up: ${warm.join(', ')}`, sub: 'Quick check on chords you know', mins: 1, route: ['warmup', warm.join(',')], keys: warm.map(c => 'chord:' + c) });
