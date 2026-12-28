@@ -128,7 +128,7 @@ const RAW: Record<string, string> = {
 {level: 1}
 {strum: down4}
 {note: Keep your ring finger and pinky parked on fret 3 the whole time. Only the other two fingers move.}
-{comment: Two bars each. Strum once per beat.}
+{comment: Two bars each}
 [Em7*2]  [G*2]
 [Em7*2]  [G*2]
 {comment: One bar each}

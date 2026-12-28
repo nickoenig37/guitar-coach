@@ -8,6 +8,7 @@ import { useProgress } from './progress';
 import { STICKERS, markSeen, seenStickers, type Sticker } from './stickers';
 import { ChordsPage } from './pages/ChordsPage';
 import { SongsPage } from './pages/SongsPage';
+import { SongPage } from './pages/SongPage';
 import { StrumPage } from './pages/StrumPage';
 import { TunerPage } from './pages/TunerPage';
 import { ChangesPage, FreeListen } from './pages/PracticePage';
@@ -83,7 +84,7 @@ export default function App() {
       </div>
     ); break;
     case 'songs': screen = <SongsPage />; break;
-    case 'song': screen = <SongsPage initial={arg} />; break;
+    case 'song': screen = <SongPage key={arg} id={arg ?? ''} sub={route[2]} />; break;
     case 'tuner': screen = <TunerPage />; break;
     case 'progress': screen = <ProgressPage />; break;
     case 'settings': screen = <SettingsPage profile={profile} />; break;
