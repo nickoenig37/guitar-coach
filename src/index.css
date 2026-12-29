@@ -554,7 +554,8 @@ details .row-list { border: 0; background: none; border-radius: 0; }
 .link-btn.inline { min-height: 0; padding: 0; display: inline; }
 .round-split { display: grid; gap: 4px; }
 .stage { padding-right: 2px; }
-@media (min-width: 760px) { .round-split { grid-template-columns: 300px 1fr; align-items: center; gap: 24px; } .free-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } }
+@media (min-width: 760px) { .round-split { grid-template-columns: 300px 1fr; align-items: center; gap: 24px; } .free-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .free-opts.one { grid-template-columns: 1fr; max-width: 560px; } }
+.rec-pick ul { margin: 14px 0 0; padding-left: 20px; display: grid; gap: 6px; }
 
 /* ---- the game ---- */
 .play-round h1 { font-size: 1.625rem; margin: 0; } .play-round > h1 + p { margin: 4px 0 10px; }

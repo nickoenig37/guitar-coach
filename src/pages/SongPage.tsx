@@ -22,7 +22,9 @@ import { matchesTarget } from '../audio/detect';
 import { back, nav, navReplace, useImmersive } from '../nav';
 import { useProgress } from '../progress';
 import { useWakeLock } from '../useWakeLock';
-import { DENSITY_LABEL, RhythmGame, type Density } from './RhythmGame';
+import { DensityPick } from '../components/DensityPick';
+import { PlayRecording } from './PlayRecording';
+import { RhythmGame, type Density } from './RhythmGame';
 import { RiffPlayer } from './RiffPlayer';
 import { SongEditor, TEMPLATE } from './SongEditor';
 
@@ -58,6 +60,7 @@ function WithSetup({ song: original, sub }: { song: Song; sub?: string }) {
   const round = sub && /^[1-6]$/.test(sub) ? +sub - 1 : -1;
   if (round >= 0) return <PlayRound song={song} i={round} />;
   if (sub === 'sheet') return <SheetPage song={song} />;
+  if (sub === 'recording') return <PlayRecording song={song} capo={capo} />;
   if (sub === 'play') return <FreePlay song={song} />;
   return <Overview song={song} original={original} capo={capo} setCapo={changeCapo} easy={swapped ? { on: easy, set: setEasy } : undefined} />;
 }
@@ -105,6 +108,7 @@ function Overview({ song, original, capo, setCapo: changeCapo, easy }: { song: S
 
       <div className="row-list">
         <button className="row" onClick={() => nav('song', song.id, 'sheet')}><Icon name="book" /><span><b>Chord sheet</b><small>Play along, or just read it</small></span><Icon name="next" size={20} /></button>
+        <button className="row" onClick={() => nav('song', song.id, 'recording')}><Icon name="speaker" /><span><b>Play with the real recording</b><small>Use your own music file</small></span><Icon name="next" size={20} /></button>
         <button className="row" onClick={() => nav('song', song.id, 'play')}><Icon name="target" /><span><b>Free play</b><small>Pick the speed and the strum</small></span><Icon name="next" size={20} /></button>
         <button className="row" onClick={() => nav('song', song.id, 'edit')}><Icon name="plus" /><span><b>{song.id.startsWith('user-') ? 'Edit this song' : 'Add the words'}</b><small>{song.id.startsWith('user-') ? 'Chords, words and speed' : 'Makes your own copy to edit'}</small></span><Icon name="next" size={20} /></button>
       </div>
@@ -287,10 +291,8 @@ function FreePlay({ song }: { song: Song }) {
     <div className="page play-round">
       <button className="back" onClick={() => back('song', song.id)}><Icon name="back" /> {songTitle(song)}</button>
       <h1>Free play</h1>
-      <div className="free-opts">
-        <div className="tabs" role="group" aria-label="Strumming">
-          {(Object.keys(DENSITY_LABEL) as Density[]).map(d => <button key={d} className={d === density ? 'on' : ''} aria-pressed={d === density} onClick={() => setDensity(d)}>{d === 'bar' ? '1 per bar' : d === 'beat' ? 'Every beat' : 'Real strum'}</button>)}
-        </div>
+      <div className="free-opts one">
+        <DensityPick value={density} onChange={setDensity} />
       </div>
       <RhythmGame key={density} song={song} density={density} speed={(p.songStages[song.id] ?? 0) >= 5 ? 1 : 0.8} />
     </div>

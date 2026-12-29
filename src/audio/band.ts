@@ -90,6 +90,8 @@ function loadPart(name: string): Promise<boolean> {
 export async function loadBand(style: BandStyle = 'pop'): Promise<boolean> {
   return (await Promise.all(['drums', ...LINEUP[style]].map(loadPart))).every(Boolean);
 }
+/** Just the drummer, to count in. */
+export const loadDrums = () => loadPart('drums');
 const bandLoaded = () => !!buffers.drums && !!buffers.bass;
 
 // ---------------- mixing desk: band bus → compressor → master, with a little room reverb ----------------
@@ -211,7 +213,7 @@ export function probeHit(when: number) { busses(); hit('kick', when, 1); hit('sn
 
 // ---------------- the arrangement ----------------
 const ROOT: Record<string, number> = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
-function chordInfo(name: string) {
+export function chordInfo(name: string) {
   const m = name.match(/^([A-G][#b]?)(m(?!aj))?([05]$)?/);
   const root = m ? ROOT[m[1]] : 0, minor = !!(m && m[2]);
   if (m?.[3]) return { root, minor, pcs: m[3] === '0' ? [root] : [root, (root + 7) % 12] }; // just the root, or a power chord

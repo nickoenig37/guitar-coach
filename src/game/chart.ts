@@ -2,6 +2,7 @@
 import type { Song } from '../music/songs';
 import { STRUM_MAP, STRUMS, swingOf } from '../music/strums';
 import { riffChords, STRING_COLORS, STRING_LABEL, type Riff } from '../music/riffs';
+import type { RecordingMap } from '../recording/analyse';
 import { bandStyle, type BandPart, type BandStyle } from '../audio/band';
 
 export type Density = 'bar' | 'beat' | 'pattern';
@@ -35,6 +36,7 @@ export interface Chart {
   notes: ChartNote[];
   sections: { beat: number; name: string }[];
   band?: BandPart; // what the backing band plays
+  music?: { beat: number; from: number }[]; // playing with a recording: from `beat` on you hear it from its beat `from`
 }
 
 /** Songs whose record has a different feel from what their strum pattern suggests. */
@@ -43,10 +45,46 @@ const FEEL: Record<string, BandStyle> = Object.fromEntries(([
   ['pop', 'hurricane whiskey-glasses chasin-you'],
 ] as [BandStyle, string][]).flatMap(([style, ids]) => ids.split(' ').map(id => [id, style])));
 
-export function chartFromSong(song: Song, density: Density, bpm: number): Chart {
+function strumming(song: Song, density: Density) {
   const p = STRUM_MAP[song.strum];
   const pattern = p && p.beatsPerBar === song.beatsPerBar ? p : (STRUMS.find(s => s.beatsPerBar === song.beatsPerBar) ?? STRUMS[0]);
   const swing = density === 'pattern' ? swingOf(pattern.id) : 0; // the "&"s swing together with the band
+  /** What to strum on this half beat of the bar. */
+  const charAt = (s: number): 'D' | 'U' | 'B' | '-' => {
+    const c = density === 'bar' ? (s === 0 ? 'D' : '-') : density === 'beat' ? (s % 2 === 0 ? 'D' : '-') : pattern.slots[s % pattern.slots.length];
+    return c === 'D' || c === 'U' || c === 'B' ? c : '-';
+  };
+  return { swing, charAt };
+}
+const strumNote = (beat: number, c: 'D' | 'U' | 'B', slot: number, chord: string): ChartNote => ({
+  beat, beats: 0.5, lane: -1, label: c === 'D' ? '↓' : c === 'U' ? '↑' : '●',
+  check: c === 'B' ? { kind: 'timing' } : { kind: 'chord', chord }, chord, play: { kind: 'strum', c, slot, chord },
+});
+/** Puts the notes in their lanes (only the lanes this strum uses). */
+function strumLanes(notes: ChartNote[], kinds: Set<string>): Lane[] {
+  const laneDefs: [string, Lane][] = [['B', { label: 'BASS', color: '#c084fc' }], ['D', { label: 'DOWN', color: '#ffb020' }], ['U', { label: 'UP', color: '#38bdf8' }]];
+  const used = laneDefs.filter(([k]) => kinds.has(k));
+  notes.forEach(n => { n.lane = used.findIndex(([k]) => k === (n.play as { c: string }).c); });
+  return used.map(u => u[1]);
+}
+
+/** The whole recording as a chart: the song's strum, with the chords we heard on each beat. */
+export function chartFromRecording(song: Song, map: RecordingMap, density: Density): Chart {
+  const { swing, charAt } = strumming(song, density), notes: ChartNote[] = [], kinds = new Set<string>(), bpb = song.beatsPerBar;
+  map.chords.forEach((chord, b) => {
+    if (!chord) return;
+    for (const h of [0, 1]) {
+      const slot = (b % bpb) * 2 + h, c = charAt(slot);
+      if (c !== '-') { kinds.add(c); notes.push(strumNote(b + h / 2 + (h ? swing : 0), c, slot, chord)); }
+    }
+  });
+  const part = bpb * 8, total = map.chords.length;
+  const sections = Array.from({ length: Math.max(1, Math.round(total / part)) }, (_, i) => ({ beat: i * part, name: `Part ${i + 1}` }));
+  return { mode: 'strum', title: song.title, bpm: map.bpm, beatsPerBar: bpb, totalBeats: total, lanes: strumLanes(notes, kinds), notes, sections, music: [{ beat: 0, from: 0 }] };
+}
+
+export function chartFromSong(song: Song, density: Density, bpm: number): Chart {
+  const { swing, charAt } = strumming(song, density);
   const notes: ChartNote[] = [];
   const sections: Chart['sections'] = [];
   let beat = 0;
@@ -58,28 +96,16 @@ export function chartFromSong(song: Song, density: Density, bpm: number): Chart 
     if (sec && step.seg === song.lines[step.line].segments.findIndex(s => s.chord)) sections.push({ beat, name: sec });
     for (let bar = 0; bar < step.bars; bar++) {
       for (let s = 0; s < song.beatsPerBar * 2; s++) {
-        let c = '-';
-        if (density === 'bar') c = s === 0 ? 'D' : '-';
-        else if (density === 'beat') c = s % 2 === 0 ? 'D' : '-';
-        else c = pattern.slots[s % pattern.slots.length];
-        if (c === 'D' || c === 'U' || c === 'B') {
-          kinds.add(c);
-          notes.push({
-            beat: beat + s / 2 + (s % 2 ? swing : 0), beats: 0.5, lane: -1, label: c === 'D' ? '↓' : c === 'U' ? '↑' : '●',
-            check: c === 'B' ? { kind: 'timing' } : { kind: 'chord', chord: step.chord },
-            chord: step.chord, play: { kind: 'strum', c, slot: s, chord: step.chord },
-          });
-        }
+        const c = charAt(s);
+        if (c !== '-') { kinds.add(c); notes.push(strumNote(beat + s / 2 + (s % 2 ? swing : 0), c, s, step.chord)); }
       }
       beat += song.beatsPerBar;
     }
   });
-  const laneDefs: [string, Lane][] = [['B', { label: 'BASS', color: '#c084fc' }], ['D', { label: 'DOWN', color: '#ffb020' }], ['U', { label: 'UP', color: '#38bdf8' }]];
-  const used = laneDefs.filter(([k]) => kinds.has(k));
-  notes.forEach(n => { n.lane = used.findIndex(([k]) => k === (n.play as { c: string }).c); });
+  const lanes = strumLanes(notes, kinds);
   if (!sections.length || sections[0].beat > 0) sections.unshift({ beat: 0, name: 'Intro' });
   return {
-    mode: 'strum', title: song.title, bpm, beatsPerBar: song.beatsPerBar, totalBeats: beat, lanes: used.map(u => u[1]), notes, sections,
+    mode: 'strum', title: song.title, bpm, beatsPerBar: song.beatsPerBar, totalBeats: beat, lanes, notes, sections,
     band: { style: FEEL[song.id] ?? bandStyle(song.strum, song.genre, song.bpm, song.beatsPerBar), chords, ...(song.bpm < 95 ? { double: true } : {}) }, // (the record's tempo, not the practice speed)
   };
 }
@@ -134,5 +160,6 @@ export function practiceChart(c: Chart, idx: number, loops: number): Chart {
     const line = band.riff?.filter(n => n.beat >= from && n.beat < to);
     band = { ...band, chords, ...(line ? { riff: Array.from({ length: loops }, (_, k) => line.map(n => ({ ...n, beat: at(n.beat, k) }))).flat() } : {}) };
   }
-  return { ...c, notes, sections, totalBeats: Math.ceil((lead + loops * every) / bar) * bar, band };
+  const music = c.music && Array.from({ length: loops }, (_, k) => ({ beat: at(from, k) - lead, from: from - lead }));
+  return { ...c, music, notes, sections, totalBeats: Math.ceil((lead + loops * every) / bar) * bar, band };
 }

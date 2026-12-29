@@ -68,6 +68,7 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
 
   const cleanTitle = song.title.replace(/\s*\(chord chart\)\s*/i, '');
   const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${song.artist} ${cleanTitle} official audio`)}`;
+  const noGuitar = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${song.artist} ${cleanTitle} backing track no guitar`)}`;
   const save = () => {
     const id = parseYouTubeId(link);
     if (!id) { setBad(true); return; }
@@ -78,7 +79,7 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
 
   return (
     <details className="card recording" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary>Listen to the original recording</summary>
+      <summary>Play along with YouTube</summary>
       {videoId && (
         <>
           <div className="yt-frame" ref={holder} />
@@ -95,7 +96,8 @@ export function RecordingPlayer({ song }: { song: Pick<Song, 'id' | 'title' | 'a
       {offline && <p className="error small">Couldn't reach YouTube. Are you offline? Close this box and open it again to retry.</p>}
       {bad && <p className="error small">That video couldn't be played here (some uploads block embedding) or the link wasn't recognised. Try another upload.</p>}
       <div className="yt-pick">
-        <a className="btn" href={search} target="_blank" rel="noreferrer">Find it on YouTube</a>
+        <a className="btn" href={search} target="_blank" rel="noreferrer">Find the song</a>
+        <a className="btn" href={noGuitar} target="_blank" rel="noreferrer">Find one without guitar</a>
         <input placeholder={videoId ? 'Paste a different YouTube link…' : 'Paste a YouTube link…'} value={link}
           onChange={e => setLink(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
         <button className="btn btn-primary" onClick={save} disabled={!link.trim()}>Use this video</button>

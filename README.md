@@ -36,6 +36,9 @@ It all runs on the device, offline. How often it's right, on what recordings, an
 ## Backing band
 `src/audio/band.ts` plays the song's chords with a groove picked from its strum pattern and tempo (country-pop, slow ballad, train beat, waltz, shuffle, rock, or stomp-and-clap folk), busier in choruses, with a crash at each new part, a drum fill before it, and a big last chord. While the microphone is scoring you it needs **headphones**: the drummer plays three quick, unevenly spaced hits before the count-in, and if they come back through the mic with one exact delay (`src/game/bleed.ts`), the band switches itself off so it can't be mistaken for your guitar.
 
+## Playing with your own recording
+On a song's page, "Play with the real recording" takes a music file from the player's device (`src/recording/`). `analyse.ts` finds the beats (attacks, then the steadiest line through them) and which of the song's chords is on each beat, by following our chart through the recording: it may repeat or skip parts, or leave the chart and pick any of the song's chords. It runs in a worker. `track.ts` plays the recording bent to the game's beat at any speed with the pitch kept (WSOLA), moved to the player's key. The file is kept in IndexedDB on the device and never uploaded.
+
 ## Offline and updates
 `scripts/service-worker.ts` (a small Vite plugin) writes `dist/sw.js` after each build, with the list of files and a version made from their contents. A new version is saved in full before it takes over, so a failed update always leaves the old one working. If you've just opened the app it switches by itself; if you're busy it shows "A new version is ready". Band samples are saved separately, the first time they're played.
 

@@ -9,7 +9,7 @@ test('every screen opens', async ({ page }) => {
   await openApp(page);
   for (const r of ['today', 'today/done', 'learn', 'songs', 'tuner', 'chords', 'chord/G', 'strum', 'strum/popular', 'changes', 'lesson/hold', 'warmup/G,D',
     'progress', 'settings', 'tools/free', 'tools/jam', 'tools/ear', 'tools/notes', 'tools/capo', 'song/whiskey-glasses', 'song/whiskey-glasses/1',
-    'song/whiskey-glasses/2', 'song/whiskey-glasses/3', 'song/whiskey-glasses/play', 'song/whiskey-glasses/sheet', 'song/whiskey-glasses/edit',
+    'song/whiskey-glasses/2', 'song/whiskey-glasses/3', 'song/whiskey-glasses/play', 'song/whiskey-glasses/recording', 'song/whiskey-glasses/sheet', 'song/whiskey-glasses/edit',
     'song/seven-nation', 'song/not-a-song', 'nowhere']) {
     await go(page, r);
     await expect(page.locator('main .page').first(), r).toBeVisible();
@@ -188,6 +188,52 @@ test('speed: slower before and during the song, and remembered', async ({ page }
   await page.waitForTimeout(4500);
   expect(await gaps() / before).toBeGreaterThan(1.5);
   expect(await gaps() / before).toBeLessThan(1.65);
+});
+
+/** A WAV file of a band playing these chords, one bar each. */
+function wav(chords: string[], bpm: number) {
+  const PCS: Record<string, number[]> = { Em: [4, 7, 11], Am: [9, 0, 4], D: [2, 6, 9] }, rate = 22050, beat = 60 / bpm;
+  const x = new Float32Array(Math.round((1 + chords.length * 4 * beat + 1) * rate));
+  chords.forEach((c, bar) => { for (let b = 0; b < 4; b++) {
+    const from = Math.round((1 + (bar * 4 + b) * beat) * rate);
+    for (let i = 0; i < beat * rate; i++) {
+      const t = i / rate, tone = (m: number) => Math.sin(2 * Math.PI * 440 * 2 ** ((m - 69) / 12) * t);
+      x[from + i] += Math.exp(-2 * t) * (PCS[c].reduce((s, p) => s + 0.06 * (tone(p + 60) + tone(p + 72) / 2), 0) + 0.1 * tone(PCS[c][0] + 36)) + (Math.random() - 0.5) * (b ? 0.2 : 0.5) * Math.exp(-60 * t);
+    }
+  } });
+  const out = Buffer.alloc(44 + x.length * 2);
+  out.write('RIFF', 0); out.writeUInt32LE(36 + x.length * 2, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22);
+  out.writeUInt32LE(rate, 24); out.writeUInt32LE(rate * 2, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(x.length * 2, 40);
+  x.forEach((v, i) => out.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32000), 44 + i * 2));
+  return out;
+}
+test('playing with your own recording: finds its beat, keeps the file, and plays it without gaps, also slower', async ({ page }) => {
+  await openApp(page, 'song/user-1/recording', { ...mySong('{tempo: 100}\n[Em]a [Am]b [D]c [Em]d'), 'gc.band': 'on' });
+  const file = page.getByLabel('Choose a music file');
+  await file.setInputFiles({ name: 'locked.m4p', mimeType: 'audio/mp4', buffer: Buffer.from('not music at all') });
+  await expect(page.getByRole('alert')).toContainText("I can't open that file");
+  await file.setInputFiles({ name: 'Zed.wav', mimeType: 'audio/wav', buffer: wav(['Em', 'Am', 'D', 'Em', 'Em', 'Am', 'D', 'Em', 'Am', 'D', 'Am', 'D', 'Em', 'Am', 'D', 'Em'], 103) });
+  await expect(startGame(page)).toBeVisible({ timeout: 20_000 });
+  await page.reload(); // still there
+  await expect(startGame(page)).toBeVisible({ timeout: 20_000 });
+  await page.getByText('Something off with the recording?').click();
+  await expect(page.getByText('Zed.wav · 103 beats a minute')).toBeVisible();
+  // the pieces of the recording: each one starts exactly where the one before ends
+  await page.evaluate(() => {
+    const w = window as unknown as { pieces: [number, number][] }, start = AudioBufferSourceNode.prototype.start;
+    w.pieces = [];
+    AudioBufferSourceNode.prototype.start = function (...a: [number?, number?]) { if (this.buffer && this.buffer.length % 1024 === 0) w.pieces.push([a[0] ?? 0, this.buffer.duration]); return start.apply(this, a); };
+  });
+  await startGame(page).click();
+  await expect(stopGame(page)).toBeVisible();
+  await page.waitForTimeout(6000);
+  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: 'Slower' }).click();
+  await page.waitForTimeout(2500);
+  const pieces = await page.evaluate(() => (window as unknown as { pieces: [number, number][] }).pieces);
+  expect(pieces.length).toBeGreaterThan(20);
+  for (let i = 1; i < pieces.length; i++) expect(Math.abs(pieces[i][0] - pieces[i - 1][0] - pieces[i - 1][1])).toBeLessThan(0.002);
+  await stopGame(page).click();
+  expect(await newSounds(page, 600)).toBe(0);
 });
 
 const BAND_OFF = /I could hear the band through your microphone/;
