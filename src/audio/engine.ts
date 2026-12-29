@@ -232,6 +232,12 @@ export class BeatClock {
   opts: ClockOptions;
   constructor(opts: ClockOptions) { this.opts = opts; }
 
+  /** Change the tempo from the next tick on. Returns that tick and its time (everything before it is already scheduled). */
+  retime(bpm: number): { tick: number; time: number } {
+    this.opts.bpm = bpm;
+    return { tick: this.tick, time: this.nextTime };
+  }
+
   start(startDelay = 0.1) {
     const ac = getCtx();
     this.stop();

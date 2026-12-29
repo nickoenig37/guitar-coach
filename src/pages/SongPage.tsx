@@ -1,4 +1,5 @@
 // One song: what to do next in one big button, the four steps, and everything else tucked away.
+import { SpeedControl } from '../components/SpeedControl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RecordTake } from '../components/RecordTake';
 import { RecordingPlayer } from '../components/RecordingPlayer';
@@ -279,30 +280,19 @@ function WaitRound({ song, onDone }: { song: Song; onDone: () => void }) {
   );
 }
 
-const SPEEDS = [{ v: 0.6, name: 'Slow' }, { v: 0.8, name: 'Medium' }, { v: 1, name: 'Full' }];
-function SpeedPick({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  return (
-    <div className="tabs" role="group" aria-label="Speed">
-      {SPEEDS.map(s => <button key={s.v} className={value === s.v ? 'on' : ''} aria-pressed={value === s.v} onClick={() => onChange(s.v)}>{s.name}</button>)}
-    </div>
-  );
-}
-
 function FreePlay({ song }: { song: Song }) {
   const [p] = useProgress();
-  const [speed, setSpeed] = useState((p.songStages[song.id] ?? 0) >= 5 ? 1 : 0.8);
   const [density, setDensity] = useState<Density>((p.songStages[song.id] ?? 0) >= 4 ? 'pattern' : 'beat');
   return (
     <div className="page play-round">
       <button className="back" onClick={() => back('song', song.id)}><Icon name="back" /> {songTitle(song)}</button>
       <h1>Free play</h1>
       <div className="free-opts">
-        <SpeedPick value={speed} onChange={setSpeed} />
         <div className="tabs" role="group" aria-label="Strumming">
           {(Object.keys(DENSITY_LABEL) as Density[]).map(d => <button key={d} className={d === density ? 'on' : ''} aria-pressed={d === density} onClick={() => setDensity(d)}>{d === 'bar' ? '1 per bar' : d === 'beat' ? 'Every beat' : 'Real strum'}</button>)}
         </div>
       </div>
-      <RhythmGame key={density + speed} song={song} density={density} speed={speed} />
+      <RhythmGame key={density} song={song} density={density} speed={(p.songStages[song.id] ?? 0) >= 5 ? 1 : 0.8} />
     </div>
   );
 }
@@ -365,7 +355,7 @@ function SheetPage({ song }: { song: Song }) {
         <div className="beats">{Array.from({ length: song.beatsPerBar }, (_, i) => <span key={i} className={i === beat ? 'on' : ''}>{i + 1}</span>)}</div>} />
       <button className={'btn btn-wide' + (playing ? '' : ' btn-primary')} onClick={playing ? stop : start}><Icon name={playing ? 'stop' : 'play'} /> {playing ? 'Stop' : step ? 'Carry on from here' : 'Play along'}</button>
       <Sheet song={song} step={step} onPick={s => { stop(); setStep(s); }} />
-      <SpeedPick value={speed} onChange={setSpeed} />
+      <SpeedControl value={speed} onChange={setSpeed} />
       <label className="check"><input type="checkbox" checked={backing} onChange={e => setBacking(e.target.checked)} /> A guitar plays along with me</label>
       <p className="muted small">Tap any chord to start from there.</p>
       <RecordTake name={songTitle(song)} />

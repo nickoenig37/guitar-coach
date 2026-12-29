@@ -1,7 +1,7 @@
 import { AM, COUNTRY_G, EM, expect, go, liveMics, mySong, newSounds, openApp, test } from './helpers';
 import type { Page } from '@playwright/test';
 
-const startGame = (p: Page) => p.locator('.game-start button');
+const startGame = (p: Page) => p.locator('.game-start .btn-big');
 const stopGame = (p: Page) => p.getByRole('button', { name: 'Stop', exact: true });
 const progress = (p: Page) => p.evaluate(() => JSON.parse(localStorage.getItem('gc.progress') ?? 'null'));
 
@@ -164,6 +164,30 @@ test('going to the background pauses the game without scoring it', async ({ page
   expect(await liveMics(page)).toBe(0);
   expect(await newSounds(page, 600)).toBe(0);
   expect(await progress(page)).toBeNull();
+});
+
+test('speed: slower before and during the song, and remembered', async ({ page }) => {
+  await openApp(page, 'song/user-1/3', mySong('[Em]a [Am]b'));
+  const speed = page.getByRole('group', { name: 'Speed' });
+  await expect(speed).toContainText('60%');
+  await speed.getByRole('button', { name: 'Slower' }).click();
+  await speed.getByRole('button', { name: 'Slower' }).click();
+  await expect(speed).toContainText('50%');
+  await expect(speed).toContainText('goal: 60%');
+  await page.reload();
+  await expect(speed).toContainText('50%');
+  await speed.getByRole('button', { name: 'Faster' }).click();
+  await startGame(page).click();
+  await expect(stopGame(page)).toBeVisible();
+  // the beat (one click each) really slows down
+  const gaps = () => page.evaluate(() => { const at = [...new Set(window.lab.sounds.map(s => s.at))]; return at.at(-1)! - at.at(-2)!; });
+  await page.waitForTimeout(2600);
+  const before = await gaps();
+  for (let i = 0; i < 4; i++) await speed.getByRole('button', { name: 'Slower' }).click();
+  await expect(speed).toContainText('35%');
+  await page.waitForTimeout(4500);
+  expect(await gaps() / before).toBeGreaterThan(1.5);
+  expect(await gaps() / before).toBeLessThan(1.65);
 });
 
 const BAND_OFF = /I could hear the band through your microphone/;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SpeedControl, savedSpeed, saveSpeed, stepSpeed } from '../components/SpeedControl';
 import { nav, useImmersive } from '../nav';
 import { Icon } from '../components/Icon';
 import { Results, type GameActions, type RunResult } from './Results';
@@ -54,7 +55,7 @@ function darken(hex: string, amt: number) {
 }
 const fmtTime = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 
-interface Props extends GameActions { chart: Chart; passMark?: number; onFinish?: (r: GameResult) => void; historyId?: string }
+interface Props extends GameActions { chart: Chart; speed?: number; passMark?: number; onFinish?: (r: GameResult) => void; historyId?: string }
 export type { GameActions } from './Results';
 
 /** Which chords (or notes) went wrong most often, and what they sounded like. */
@@ -86,22 +87,28 @@ function weakestSection(sections: Chart['sections'], notes: { beat: number; stat
   return worst && (worst as { acc: number }).acc < 90 ? worst : null;
 }
 
-export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId, ...actions }: Props) {
+/** The chart comes at the record's tempo; `speed` is how fast this step asks for (the player can change it). */
+export function RockGame({ chart: fullChart, speed: stepAt = 1, passMark = 70, onFinish, historyId, ...actions }: Props) {
   const [part, setPart] = useState<number | null>(null);
   const [loops, setLoops] = useState(3);
-  // Speed trainer (practice only): play the part slower, and step the speed up each time you nail it
-  const [tempo, setTempo] = useState(1);
+  // How fast: remembered for this step of this song. Practising one part has its own speed, which steps up
+  // each time you nail it.
+  const speedKey = `${historyId ?? fullChart.title}:${stepAt}`;
+  const [songSpeed, setSongSpeed] = useState(() => savedSpeed(speedKey, stepAt));
+  const [partSpeed, setPartSpeed] = useState(stepAt);
   const [autoUp, setAutoUp] = useState(true);
-  const chart = useMemo(() => {
-    if (part === null) return fullChart;
-    const c = practiceChart(fullChart, part, loops);
-    return tempo === 1 ? c : { ...c, bpm: Math.round(c.bpm * tempo) };
-  }, [fullChart, part, loops, tempo]);
   const practicing = part !== null;
-  const speedRef = useRef({ tempo, autoUp });
-  speedRef.current = { tempo, autoUp };
+  const speed = practicing ? partSpeed : songSpeed;
+  const bpmAt = (v: number) => Math.round(fullChart.bpm * v);
+  const played = useMemo(() => part === null ? fullChart : practiceChart(fullChart, part, loops), [fullChart, part, loops]);
+  const chart = useMemo(() => ({ ...played, bpm: Math.round(played.bpm * speed) }), [played, speed]);
+  const speedRef = useRef({ speed, autoUp });
+  speedRef.current = { speed, autoUp };
+  const slowestRef = useRef(speed); // the slowest this run has been: that's the speed that counts
   const [speedUp, setSpeedUp] = useState<null | { from: number; to: number }>(null);
   const beat = 60 / chart.bpm;
+  const beatRef = useRef(beat); // (the tempo can change while the song plays)
+  beatRef.current = beat;
   const pluck = chart.mode === 'pluck';
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready');
   useWakeLock(phase === 'playing');
@@ -271,12 +278,12 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
     };
     setResult(r);
     setPhase('done');
-    // Speed trainer: nailed it (90%+) below full speed, so the next practice run is 10% faster
-    const sp = speedRef.current;
-    if (judged && practicingRef.current && sp.autoUp && acc >= 90 && sp.tempo < 1) {
-      const to = Math.min(1, Math.round((sp.tempo + 0.1) * 10) / 10);
-      setSpeedUp({ from: sp.tempo, to });
-      setTempo(to);
+    // Below the speed this step asks for? Then a good run means: a little faster next time
+    const sp = speedRef.current, at = slowestRef.current, tooSlow = at < stepAt - 0.001;
+    if (judged && tooSlow && !tapRef.current && (practicingRef.current ? sp.autoUp && acc >= 90 : r.passed)) {
+      const to = Math.min(stepAt, stepSpeed(at, 0.1));
+      setSpeedUp({ from: at, to });
+      if (practicingRef.current) setPartSpeed(to); else { setSongSpeed(to); saveSpeed(speedKey, to); }
     } else setSpeedUp(null);
     if (r.passed && r.stars >= 3) cheer(0.35);
     if (judged) updateProgress(p => {
@@ -284,20 +291,20 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
       const next = { ...p, bestStreak: Math.max(p.bestStreak ?? 0, r.best) };
       if (practicingRef.current) return next;
       if (r.stars === 5) next.fiveStars = (p.fiveStars ?? 0) + 1;
-      if (!historyId) return next;
+      if (!historyId || tooSlow) return next;
       const runs = p.history?.[historyId] ?? [];
       setPrevRuns(runs);
       return { ...next, history: { ...p.history, [historyId]: [...runs, { d: dayKey(), a: r.accuracy }].slice(-30) } };
     });
     // Practising one part doesn't count towards passing the step
-    if (judged && !practicingRef.current && !tapRef.current) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
-  }, [stopAll, passMark, onFinish, pluck, historyId]);
+    if (judged && !practicingRef.current && !tapRef.current && !tooSlow) onFinish?.({ accuracy: r.accuracy, passed: r.passed });
+  }, [stopAll, passMark, onFinish, pluck, historyId, stepAt, speedKey]);
 
   // ---------------- the main loop: judge + draw ----------------
   const draw = useCallback(function frame() {
     const cv = canvasRef.current;
     if (!cv) { rafRef.current = requestAnimationFrame(frame); return; }
-    const ac = getCtx();
+    const ac = getCtx(), beat = beatRef.current;
     const now = ac.currentTime - (ac.outputLatency || 0);
     const adjNow = ac.currentTime - latencyRef.current;
     const notes = notesRef.current;
@@ -599,7 +606,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
     // the end: the last note has rung, and the song's last bar (with the band's big final chord) has played
     if (!last || now > Math.max(last.abs + Math.max(1.2, last.beats * beat), t0 + chart.totalBeats * beat + 1)) { finish(); return; }
     rafRef.current = requestAnimationFrame(frame);
-  }, [chart, beat, pluck, finish]);
+  }, [chart, pluck, finish]);
   // Before starting, show the highway with the first notes waiting at the top
   useEffect(() => {
     if (phase !== 'ready') return;
@@ -656,7 +663,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
     setResult(null);
     const playAlong = !useMic || demo || tap;
     let ptr = 0;
-    const sixteenth = beat / 4;
+    slowestRef.current = speed;
     const bandCtx: BandCtx | null = band && chart.band ? {
       beatsPerBar: chart.beatsPerBar, totalBeats: chart.totalBeats, beatSec: beat, sections: chart.sections, part: chart.band, guitarAlso: playAlong,
     } : null;
@@ -670,6 +677,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
         const countIn = chart.beatsPerBar * 4;
         const lastBeat = chart.totalBeats * 4 + countIn;
         if (k >= countIn) checkBleed();
+        if (bandCtx) bandCtx.beatSec = beatRef.current;
         const bandNow = bandCtx && !bandMutedRef.current;
         if (bandNow && k < countIn) { if (k % 4 === 0) countInStick(time); }
         else if (bandNow && k < lastBeat) bandStep(bandCtx, k - countIn, time);
@@ -678,7 +686,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
         else if (k % 4 === 0 && k < lastBeat) tick(time, ((k - countIn) / 4) % chart.beatsPerBar === 0, useMic ? 0.12 : 0.2);
         if (!playAlong) return;
         const ns = notesRef.current;
-        while (ptr < ns.length && ns[ptr].abs < time + sixteenth - 0.001) {
+        while (ptr < ns.length && ns[ptr].abs < time + beatRef.current / 4 - 0.001) {
           const note = ns[ptr++];
           if (note.abs < time - 0.05) continue;
           if (note.play.kind === 'note') playNote(note.play.midi, note.abs, 0.5);
@@ -696,6 +704,21 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
     rafRef.current = requestAnimationFrame(draw);
     window.setTimeout(() => gameRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
+
+  // Slower or faster, also in the middle of the song: everything not yet scheduled moves to the new tempo
+  const changeSpeed = (v: number) => {
+    if (practicing) setPartSpeed(v); else { setSongSpeed(v); saveSpeed(speedKey, v); }
+    const clock = clockRef.current;
+    if (phase !== 'playing' || !clock || !t0Ref.current) return;
+    slowestRef.current = Math.min(slowestRef.current, v);
+    const { tick: k, time } = clock.retime(bpmAt(v));
+    const nb = 60 / bpmAt(v), at = k / 4 - chart.beatsPerBar;
+    t0Ref.current = time - at * nb;
+    beatRef.current = nb;
+    for (const n of notesRef.current) if (n.beat >= at - 1e-6) n.abs = t0Ref.current + n.beat * nb;
+  };
+  const speedNote = !onFinish || Math.abs(speed - stepAt) < 0.001 ? 'speed' : speed < stepAt ? `goal: ${Math.round(stepAt * 100)}%` : 'speed';
+  const slower = speed > 0.45 ? () => { changeSpeed(stepSpeed(speed, -0.1)); setPhase('ready'); } : actions.onSlower;
 
   const curNote = chart.notes[hud.cur];
   const nextNote = chart.notes[hud.cur + 1];
@@ -727,7 +750,7 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
           <button className="icon-btn game-stop" aria-label="Stop" onClick={quit}><Icon name="close" /></button>
         </div>
       )}
-      {practicing && phase === 'ready' && <p className="tip">Practising "{partLabel(fullChart, part!)}", {loops} times at {Math.round(tempo * 100)}%. <button className="link-btn inline" onClick={() => setPart(null)}>Whole song instead</button></p>}
+      {practicing && phase === 'ready' && <p className="tip">Practising "{partLabel(fullChart, part!)}", {loops} {loops === 1 ? 'time' : 'times'}. <button className="link-btn inline" onClick={() => setPart(null)}>Whole song instead</button></p>}
       {phase !== 'done' && (
         <div className="game-main">
           <div className="game-hint">{hint}</div>
@@ -736,17 +759,23 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
             {phase === 'ready' && (
               <div className="game-start">
                 <button className="btn btn-primary btn-big" onClick={() => void start()} disabled={starting}><Icon name="play" /> {starting ? 'Getting ready…' : 'Start'}</button>
+                <SpeedControl value={speed} onChange={changeSpeed} note={speedNote} />
                 {bandOn && !!chart.band && useMic && !tap && <p>Headphones on? Then the band plays with you.</p>}
               </div>
             )}
           </div>
         </div>
       )}
-      {phase === 'playing' && micOnRef.current && !tapRef.current && (
-        <div className="small muted game-hearing">
-          <LevelMeter level={listener.level} />
-          {pluck ? (listener.pitch ? `Hearing ${noteName(69 + 12 * Math.log2(listener.pitch / 440))}` : 'Listening…')
-            : (listener.scores[0] ? `Hearing ${listener.scores[0].name}` : 'Listening…')}
+      {phase === 'playing' && (
+        <div className="small muted game-foot">
+          {micOnRef.current && !tapRef.current && (
+            <div className="game-hearing">
+              <LevelMeter level={listener.level} />
+              {pluck ? (listener.pitch ? `Hearing ${noteName(69 + 12 * Math.log2(listener.pitch / 440))}` : 'Listening…')
+                : (listener.scores[0] ? `Hearing ${listener.scores[0].name}` : 'Listening…')}
+            </div>
+          )}
+          <SpeedControl value={speed} onChange={changeSpeed} note={speedNote} />
         </div>
       )}
       {listener.error && phase !== 'playing' && <p className="error" role="alert">{listener.error}</p>}
@@ -755,13 +784,13 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
       {bandState === 'failed' && <p className="tip">The band couldn't load, so you've got plain drums. Are you offline?</p>}
 
       {phase === 'done' && result && (
-        <Results {...actions} r={result} pluck={pluck} tap={tapRef.current} judged={micOnRef.current} practising={practicing} passMark={passMark}
-          weakName={result.weak ? partLabel(fullChart, result.weak.idx) : undefined} sped={practicing ? speedUp : null} atFullSpeed={tempo === 1}
+        <Results {...actions} onSlower={slower} r={result} pluck={pluck} tap={tapRef.current} judged={micOnRef.current} practising={practicing} passMark={passMark}
+          weakName={result.weak ? partLabel(fullChart, result.weak.idx) : undefined} sped={speedUp} goal={stepAt}
           history={prevRuns && !practicing ? <RunHistory prev={prevRuns} now={result.accuracy} /> : null}
           capoHint={result.shift !== 0 ? <CapoHint shift={result.shift} /> : null}
           again={() => void start()} wholeSong={() => { setPart(null); setPhase('ready'); }} checkMic={() => nav('settings')}
           fixChord={name => nav('chord', getChord(name)?.name ?? name)}
-          practiseWeak={() => { setPart(result.weak!.idx); setLoops(3); setTempo(0.8); setAutoUp(true); setPhase('ready'); }} />
+          practiseWeak={() => { setPart(result.weak!.idx); setLoops(3); setPartSpeed(Math.min(stepAt, stepSpeed(speed * 0.8, 0))); setAutoUp(true); setPhase('ready'); }} />
       )}
 
       {phase === 'ready' && (
@@ -787,9 +816,6 @@ export function RockGame({ chart: fullChart, passMark = 70, onFinish, historyId,
                 {practicing && <>
                   <label className="slider">How many times
                     <select value={loops} onChange={e => setLoops(+e.target.value)}>{[1, 2, 3, 5, 10].map(n => <option key={n} value={n}>{n}</option>)}</select>
-                  </label>
-                  <label className="slider">Speed
-                    <select value={tempo} onChange={e => setTempo(+e.target.value)}>{[0.5, 0.6, 0.7, 0.8, 0.9, 1].map(t => <option key={t} value={t}>{Math.round(t * 100)}%</option>)}</select>
                   </label>
                   <label className="check"><input type="checkbox" checked={autoUp} onChange={e => setAutoUp(e.target.checked)} /> Speed up when I nail it</label>
                 </>}

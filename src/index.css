@@ -285,7 +285,13 @@ details.card summary { font-weight: 600; cursor: pointer; min-height: 32px; padd
   width: 100%; height: clamp(300px, calc(100dvh - 400px), 520px); display: block; border-radius: 22px;
   border: 4px solid var(--ink); box-shadow: 0 6px 0 var(--ink); touch-action: manipulation; background: #1b0f45;
 }
-.game-hearing { margin-top: 8px; }
+.game-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.game-foot .speed-ctl { margin-left: auto; }
+.speed-ctl { display: inline-flex; align-items: center; gap: 4px; background: var(--ink); border-radius: 16px; padding: 4px; color: #fff; }
+.speed-ctl button { width: 44px; height: 44px; border-radius: 12px; border: 0; background: #2b1a55; color: var(--accent); font: inherit; font-size: 1.6rem; font-weight: 700; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.speed-ctl button:disabled { opacity: 0.35; cursor: default; }
+.speed-ctl span { display: flex; flex-direction: column; align-items: center; min-width: 74px; line-height: 1.15; }
+.speed-ctl b { font-size: 1.2rem; font-variant-numeric: tabular-nums; } .speed-ctl small { font-size: 0.8125rem; opacity: 0.85; font-weight: 500; }
 .results { text-align: center; display: flex; flex-direction: column; align-items: center; background: linear-gradient(180deg, #4a2390, #2d1a66); }
 .results-title { font-size: 2rem; margin: 4px 0; color: var(--accent); text-shadow: 3px 3px 0 var(--ink); animation: pop-in 0.4s; }
 .big-score { font-size: 1.3rem; font-weight: 700; margin: 0 0 8px; }
@@ -557,7 +563,7 @@ details .row-list { border: 0; background: none; border-radius: 0; }
 .highway-box { position: relative; min-width: 0; flex: 1; }
 .game-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(22, 11, 51, 0.45); border-radius: 22px; text-align: center; padding: 16px; }
 .game-start p { margin: 6px 0 0; font-weight: 500; background: rgba(22, 11, 51, 0.8); padding: 6px 12px; border-radius: 10px; font-size: 0.9375rem; } .game-start .btn-big { min-width: 180px; min-height: 60px; }
-.immersive .highway { height: clamp(300px, calc(100dvh - 270px), 700px); }
+.immersive .highway { height: clamp(300px, calc(100dvh - 312px), 700px); }
 .game .hint-chord.next { flex: 0 0 auto; }
 .game .how { margin: 14px 0 4px; }
 .game-options .check { min-height: 44px; margin: 0; } .game-options .slider { margin: 8px 0; } .band-vol { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-left: 28px; } .band-vol input { flex: 1; max-width: 220px; accent-color: var(--accent); }
@@ -570,6 +576,8 @@ details .row-list { border: 0; background: none; border-radius: 0; }
 @media (orientation: landscape) and (max-height: 500px) {
   .game-main { display: flex; flex-direction: row-reverse; gap: 10px; } .game-main .game-hint { flex: 0 0 170px; flex-direction: column; }
   .immersive .highway { height: calc(100dvh - 110px); min-height: 200px; }
+  .game.playing { position: relative; } .game.playing .game-foot { position: absolute; top: 0; right: 56px; margin: 0; } .game.playing .game-hearing { display: none; }
+  .game-top .trackbar { margin-right: 186px; }
 }
 .mini-strum { letter-spacing: 3px; color: var(--accent) !important; }
 @media (max-width: 600px) { .strum-display { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; } .strum-slot { width: auto; } }

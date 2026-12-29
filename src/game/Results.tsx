@@ -18,7 +18,7 @@ export interface GameActions {
 
 interface Props extends GameActions {
   r: RunResult; pluck: boolean; tap: boolean; judged: boolean; practising: boolean; passMark: number;
-  weakName?: string; sped?: { from: number; to: number } | null; atFullSpeed: boolean;
+  weakName?: string; sped?: { from: number; to: number } | null; goal: number; // passed below the step's speed: what's next
   history: React.ReactNode; capoHint: React.ReactNode;
   again: () => void; practiseWeak: () => void; wholeSong: () => void; fixChord: (name: string) => void; checkMic: () => void;
 }
@@ -45,6 +45,11 @@ function advise(p: Props): Advice {
     if (p.sped) return { title: 'Nailed it!', body: `A little faster now: ${Math.round(p.sped.to * 100)}%.`, main: { label: 'Go', go: p.again }, second: { label: 'Back to the whole song', go: p.wholeSong } };
     if (r.accuracy >= 90) return { title: 'Nailed that part!', body: 'Now put it back into the song.', main: { label: 'Play the whole song', go: p.wholeSong }, second: again };
     return { title: `${r.accuracy}% on this part`, body: wrongFirst ? mixText! : 'Once more. It gets easier each time.', main: again, second: { label: 'Back to the whole song', go: p.wholeSong } };
+  }
+  if (p.sped) {
+    const pc = (v: number) => `${Math.round(v * 100)}%`;
+    return { title: 'Nailed it!', body: `That was at ${pc(p.sped.from)} speed. ${p.sped.to < p.goal - 0.001 ? `Now ${pc(p.sped.to)}. This step is done when you reach ${pc(p.goal)}.` : `Now ${pc(p.goal)}, which finishes this step.`}`,
+      main: { label: `Play it at ${pc(p.sped.to)}`, go: p.again } };
   }
   if (r.passed) {
     return { title: r.stars >= 5 ? 'Perfect!' : r.stars >= 4 ? 'You rock!' : 'Nice one!', body: wrongFirst ? mixText! : timing(r) ?? 'That sounded good.',
