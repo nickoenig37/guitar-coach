@@ -1,8 +1,8 @@
 // A "chart" is what the Rock Band-style game plays: lanes, timed notes, and song sections.
 import type { Song } from '../music/songs';
 import { STRUM_MAP, STRUMS, swingOf } from '../music/strums';
-import { STRING_COLORS, STRING_LABEL, type Riff } from '../music/riffs';
-import { bandStyle, type BandPart } from '../audio/band';
+import { riffChords, STRING_COLORS, STRING_LABEL, type Riff } from '../music/riffs';
+import { bandStyle, type BandPart, type BandStyle } from '../audio/band';
 
 export type Density = 'bar' | 'beat' | 'pattern';
 export const DENSITY_LABEL: Record<Density, string> = {
@@ -36,6 +36,12 @@ export interface Chart {
   sections: { beat: number; name: string }[];
   band?: BandPart; // what the backing band plays
 }
+
+/** Songs whose record has a different feel from what their strum pattern suggests. */
+const FEEL: Record<string, BandStyle> = Object.fromEntries(([
+  ['folk', 'wagon-wheel country-roads stick-season dial-drunk revival something-orange heading-south oklahoma-smokeshow burn-burn-burn pink-skies sun-to-me quittin-time tishomingo dawns coal beneath-oak-trees lone-ole-cowboy flip-a-coin to-be-free straight-narrow all-for-you bar-song all-yourn'],
+  ['pop', 'hurricane whiskey-glasses chasin-you'],
+] as [BandStyle, string][]).flatMap(([style, ids]) => ids.split(' ').map(id => [id, style])));
 
 export function chartFromSong(song: Song, density: Density, bpm: number): Chart {
   const p = STRUM_MAP[song.strum];
@@ -74,7 +80,7 @@ export function chartFromSong(song: Song, density: Density, bpm: number): Chart 
   if (!sections.length || sections[0].beat > 0) sections.unshift({ beat: 0, name: 'Intro' });
   return {
     mode: 'strum', title: song.title, bpm, beatsPerBar: song.beatsPerBar, totalBeats: beat, lanes: used.map(u => u[1]), notes, sections,
-    band: { style: bandStyle(song.strum, song.genre, song.bpm, song.beatsPerBar), chords }, // (the record's tempo, not the practice speed)
+    band: { style: FEEL[song.id] ?? bandStyle(song.strum, song.genre, song.bpm, song.beatsPerBar), chords, ...(song.bpm < 95 ? { double: true } : {}) }, // (the record's tempo, not the practice speed)
   };
 }
 
@@ -87,10 +93,11 @@ export function chartFromRiff(riff: Riff, bpm: number): Chart {
     totalBeats: Math.ceil(riff.totalBeats / riff.beatsPerBar) * riff.beatsPerBar,
     lanes,
     sections,
-    // the band follows the chord you hold (picking lessons); riffs without chords just get drums
+    // the band follows the chord you hold (picking lessons) or the melody's chords; in a rock riff the bass doubles you
     band: {
-      style: riff.beatsPerBar === 3 ? 'waltz' : riff.group === 'country' ? 'train' : 'pop',
-      chords: riff.notes.filter((n, i, a) => n.chord && n.chord !== a[i - 1]?.chord).map(n => ({ beat: n.beat, chord: n.chord! })),
+      style: riff.beatsPerBar === 3 ? 'waltz' : riff.band === 'rock' || riff.id === 'megalovania' ? 'rock' : riff.group === 'country' ? 'train' : 'pop',
+      chords: riff.band ? riffChords(riff) : riff.notes.filter((n, i, a) => n.chord && n.chord !== a[i - 1]?.chord).map(n => ({ beat: n.beat, chord: n.chord! })),
+      ...(riff.band === 'rock' ? { riff: riff.notes.map(n => ({ beat: n.beat, beats: n.beats, midi: n.midi })) } : {}),
     },
     notes: riff.notes.map(n => ({
       beat: n.beat, beats: n.beats, lane: 6 - n.string, label: String(n.fret),
@@ -124,7 +131,8 @@ export function practiceChart(c: Chart, idx: number, loops: number): Chart {
     const one = [...(start ? [{ beat: from, chord: start.chord }] : []), ...inside];
     const chords: BandPart['chords'] = [];
     for (let k = 0; k < loops; k++) for (const x of one) chords.push({ beat: at(x.beat, k), chord: x.chord });
-    band = { ...band, chords };
+    const line = band.riff?.filter(n => n.beat >= from && n.beat < to);
+    band = { ...band, chords, ...(line ? { riff: Array.from({ length: loops }, (_, k) => line.map(n => ({ ...n, beat: at(n.beat, k) }))).flat() } : {}) };
   }
   return { ...c, notes, sections, totalBeats: Math.ceil((lead + loops * every) / bar) * bar, band };
 }

@@ -134,7 +134,7 @@ export function RockGame({ chart: fullChart, speed: stepAt = 1, passMark = 70, o
   const countInOnsets = useRef<number[]>([]);
   const bleedCheck = useRef<null | { probes: number[]; sticks: number[] }>(null);
   // fetch the band's samples while the player reads the screen, so "Rock out!" starts straight away
-  useEffect(() => { if (bandOn && fullChart.band) void loadBand(); }, [bandOn, fullChart.band]);
+  useEffect(() => { if (bandOn && fullChart.band) void loadBand(fullChart.band.style); }, [bandOn, fullChart.band]);
   const [prevRuns, setPrevRuns] = useState<{ d: string; a: number }[] | null>(null); // runs before this one
   const [hud, setHud] = useState({ pos: 0, cur: 0 as number, countIn: 0 });
   const [result, setResult] = useState<RunResult | null>(null);
@@ -646,7 +646,7 @@ export function RockGame({ chart: fullChart, speed: stepAt = 1, passMark = 70, o
     if (band) {
       setBandState('loading');
       setBandVolume(bandVol);
-      band = await loadBand();
+      band = await loadBand(chart.band!.style);
       if (my !== runRef.current) return;
       setBandState(band ? 'idle' : 'failed');
     }

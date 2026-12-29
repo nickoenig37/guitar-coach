@@ -25,6 +25,7 @@ export interface Riff {
   note: string;
   youtube: string;
   group?: 'country'; // country picking lessons get their own list
+  band?: 'rock' | string; // 'rock': the bass plays the riff along. Otherwise the band's chords, one per bar ("C", or "C:2 G:2" in beats)
   sections: string[];
   sectionBeats: number[]; // where each section starts (it may begin with a rest)
   notes: RiffNote[];
@@ -37,6 +38,15 @@ export function noteToMidi(name: string): number {
   const m = name.match(/^([A-G])([#b]?)(-?\d)$/);
   if (!m) throw new Error('Bad note ' + name);
   return 12 * (parseInt(m[3], 10) + 1) + NOTE_INDEX[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+}
+
+/** The band's chords for a melody: "C | G:2 C:2" → which chord from which beat. */
+export function riffChords(r: Pick<Riff, 'band' | 'beatsPerBar'>): { beat: number; chord: string }[] {
+  if (!r.band || r.band === 'rock') return [];
+  return r.band.split('|').flatMap((bar, i) => {
+    let at = i * r.beatsPerBar;
+    return bar.trim().split(/\s+/).map(x => { const [chord, len] = x.split(':'), beat = at; at += +(len ?? r.beatsPerBar); return { beat, chord }; });
+  });
 }
 
 /** string number (1 = high e) → MIDI note of the open string */
@@ -85,7 +95,7 @@ const NOTE_COPY = 'Single notes: pick one string at a time. Tab shows the string
 
 export const RIFFS: Riff[] = [
   parseRiff({
-    id: 'seven-nation', title: 'Seven Nation Army', artist: 'The White Stripes', bpm: 112, beatsPerBar: 4, level: 1, youtube: '',
+    id: 'seven-nation', band: 'rock', title: 'Seven Nation Army', artist: 'The White Stripes', bpm: 112, beatsPerBar: 4, level: 1, youtube: '',
     note: 'The stadium chant! The whole riff is on one string, the A string (5th): frets 7-7-10-7-5-3-2.',
     parts: [
       ['Main riff', 'E3@5:1.5 E3@5:.5 G3@5:.75 E3@5:.75 D3@5:.5 C3@5:2 B2@5:2'],
@@ -95,7 +105,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'smoke-water', title: 'Smoke on the Water', artist: 'Deep Purple', bpm: 112, beatsPerBar: 4, level: 1, youtube: '',
+    id: 'smoke-water', band: 'rock', title: 'Smoke on the Water', artist: 'Deep Purple', bpm: 112, beatsPerBar: 4, level: 1, youtube: '',
     note: 'The most famous beginner riff ever. All on the G string (3rd): frets 0-3-5, 0-3-6-5, 0-3-5, 3-0.',
     parts: [
       ['Riff', 'G3@3:1 Bb3@3:1 C4@3:2 G3@3:1 Bb3@3:1 Db4@3:.5 C4@3:1.5 G3@3:1 Bb3@3:1 C4@3:2 Bb3@3:1 G3@3:3'],
@@ -103,7 +113,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'ode-joy', title: 'Ode to Joy', artist: 'Beethoven', bpm: 100, beatsPerBar: 4, level: 1, youtube: '',
+    id: 'ode-joy', band: 'C | G | C | G | C | G | C | G:2 C:2', title: 'Ode to Joy', artist: 'Beethoven', bpm: 100, beatsPerBar: 4, level: 1, youtube: '',
     note: 'A perfect first melody: steady quarter notes on the B and high e strings. ' + NOTE_COPY,
     parts: [
       ['Phrase 1', 'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:.5 D4:2'],
@@ -111,7 +121,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'happy-birthday', title: 'Happy Birthday', artist: 'Traditional', bpm: 100, beatsPerBar: 3, level: 1, youtube: '',
+    id: 'happy-birthday', band: 'C | C | G | G | C | C | F | C:2 G:1 | C', title: 'Happy Birthday', artist: 'Traditional', bpm: 100, beatsPerBar: 3, level: 1, youtube: '',
     note: 'Learn this one and you can play it at every party. ' + NOTE_COPY,
     parts: [
       ['Happy birthday to you ×2', 'r:2 G3:.75 G3:.25 A3:1 G3:1 C4:1 B3:2 G3:.75 G3:.25 A3:1 G3:1 D4:1 C4:2'],
@@ -127,7 +137,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'tetris', title: 'Tetris Theme (Korobeiniki)', artist: 'Traditional Russian folk song', bpm: 110, beatsPerBar: 4, level: 2, youtube: '',
+    id: 'tetris', band: 'E | Am | E | Am | Dm | C | E | Am', title: 'Tetris Theme (Korobeiniki)', artist: 'Traditional Russian folk song', bpm: 110, beatsPerBar: 4, level: 2, youtube: '',
     note: 'The Tetris music! Mostly on the B and high e strings. ' + NOTE_COPY,
     parts: [
       ['Part A', 'E4:1 B3:.5 C4:.5 D4:1 C4:.5 B3:.5 A3:1 A3:.5 C4:.5 E4:1 D4:.5 C4:.5 B3:1.5 C4:.5 D4:1 E4:1 C4:1 A3:1 A3:2'],
@@ -135,7 +145,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'got', title: 'Game of Thrones Theme', artist: 'Ramin Djawadi', bpm: 150, beatsPerBar: 3, level: 2, youtube: '',
+    id: 'got', band: 'Cm | Cm | C | C | Cm | Cm | C | C', title: 'Game of Thrones Theme', artist: 'Ramin Djawadi', bpm: 150, beatsPerBar: 3, level: 2, youtube: '',
     note: 'The famous opening pattern, in a waltz-like 3 beats per bar. Watch for the change from E♭ (D string fret 1) to E (D string fret 2). ' + NOTE_COPY,
     parts: [
       ['Minor', 'G3:1 C3:1 Eb3:.5 F3:.5 G3:1 C3:1 Eb3:.5 F3:.5'],
@@ -145,7 +155,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'fur-elise', title: 'Für Elise', artist: 'Beethoven', bpm: 90, beatsPerBar: 3, level: 2, youtube: '',
+    id: 'fur-elise', band: 'Am | Am | Am | E | Am | Am | Am | E | Am', title: 'Für Elise', artist: 'Beethoven', bpm: 90, beatsPerBar: 3, level: 2, youtube: '',
     note: 'The classic piano tune works great on guitar. The tricky bit is going back and forth between E and D♯. ' + NOTE_COPY,
     parts: [
       ['Opening', 'r:2 E4:.5 D#4:.5 E4:.5 D#4:.5 E4:.5 B3:.5 D4:.5 C4:.5 A3:1 r:.5 C3:.5 E3:.5 A3:.5 B3:1 r:.5 E3:.5 G#3:.5 B3:.5 C4:1 r:.5 E3:.5 E4:.5 D#4:.5'],
@@ -153,7 +163,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'megalovania', title: 'Megalovania', artist: 'Toby Fox (Undertale)', bpm: 120, beatsPerBar: 4, level: 3, youtube: '',
+    id: 'megalovania', band: 'D0 | C0 | B0 | Bb0', title: 'Megalovania', artist: 'Toby Fox (Undertale)', bpm: 120, beatsPerBar: 4, level: 3, youtube: '',
     note: 'A fast challenge: the same run four times, each starting on a lower note (D, C, B, B♭). Start at 50% speed. ' + NOTE_COPY,
     parts: [
       ['Run on D', 'D3:.25 D3:.25 D4:.5 A3:.75 G#3:.5 G3:.5 F3:.5 D3:.25 F3:.25 G3:.25'],
@@ -163,7 +173,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'iron-man', title: 'Iron Man', artist: 'Black Sabbath', bpm: 76, beatsPerBar: 4, level: 1, youtube: '',
+    id: 'iron-man', band: 'rock', title: 'Iron Man', artist: 'Black Sabbath', bpm: 76, beatsPerBar: 4, level: 1, youtube: '',
     note: 'The heaviest riff ever, and it all lives on the A string: frets 2, 5, 7, 10 and 9. Slow and stompy. Transcribed from memory, so compare it with the recording. ' + NOTE_COPY,
     parts: [
       ['Riff', 'B2@5:2 D3@5:2 D3@5:1 E3@5:1 E3@5:2 G3@5:.5 F#3@5:.5 G3@5:.5 F#3@5:.5 G3@5:.5 F#3@5:.5 D3@5:1 D3@5:1 E3@5:1 E3@5:2'],
@@ -171,7 +181,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'come-as-you-are', title: 'Come As You Are', artist: 'Nirvana', bpm: 120, beatsPerBar: 4, level: 1, youtube: '',
+    id: 'come-as-you-are', band: 'rock', title: 'Come As You Are', artist: 'Nirvana', bpm: 120, beatsPerBar: 4, level: 1, youtube: '',
     note: 'The murky grunge riff on the two thickest strings, mostly open and frets 1 and 2. (Kurt tuned down, so the record sounds lower.) Transcribed from memory, so compare it with the recording. ' + NOTE_COPY,
     parts: [
       ['Riff, part 1', 'E2@6:.5 E2@6:.5 F2@6:.5 F#2@6:.5 A2@5:.5 F#2@6:.5 A2@5:.5 F#2@6:.5'],
@@ -180,7 +190,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'star-wars', title: 'Star Wars (Main Theme)', artist: 'John Williams', bpm: 100, beatsPerBar: 4, level: 2, youtube: '',
+    id: 'star-wars', band: 'G | G | G | G | D', title: 'Star Wars (Main Theme)', artist: 'John Williams', bpm: 100, beatsPerBar: 4, level: 2, youtube: '',
     note: 'The fanfare! The quick three-note pickups are triplets: three notes squeezed into one beat. ' + NOTE_COPY,
     parts: [
       ['Fanfare', 'r:3 D3:.34 D3:.33 D3:.33 G3:2 D4:2'],
@@ -189,7 +199,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'pirates', title: "He's a Pirate (Pirates of the Caribbean)", artist: 'Klaus Badelt & Hans Zimmer', bpm: 130, beatsPerBar: 3, level: 2, youtube: '',
+    id: 'pirates', band: 'Dm | Dm | F | C | Dm | Dm | F | C | Dm', title: "He's a Pirate (Pirates of the Caribbean)", artist: 'Klaus Badelt & Hans Zimmer', bpm: 130, beatsPerBar: 3, level: 2, youtube: '',
     note: 'The swashbuckling theme, mostly on the B and high e strings. Feel it in a rolling "ONE two three" pulse. Transcribed from memory, so compare it with the recording. ' + NOTE_COPY,
     parts: [
       ['Phrase 1', 'r:2 A3:.5 C4:.5 D4:1 D4:1 D4:.5 E4:.5 F4:1 F4:1 F4:.5 G4:.5 E4:1 E4:1 D4:.5 C4:.5 C4:.5 D4:1.5'],
@@ -197,7 +207,7 @@ export const RIFFS: Riff[] = [
     ],
   }),
   parseRiff({
-    id: 'jingle-bells', title: 'Jingle Bells', artist: 'James Lord Pierpont (1857)', bpm: 120, beatsPerBar: 4, level: 1, youtube: '',
+    id: 'jingle-bells', band: 'C | C | C | C | F | C | G | G | C | C | C | C | F | C | G | C', title: 'Jingle Bells', artist: 'James Lord Pierpont (1857)', bpm: 120, beatsPerBar: 4, level: 1, youtube: '',
     note: 'Perfect for December! The chorus, all on the two thinnest strings. ' + NOTE_COPY,
     parts: [
       ['Jingle bells', 'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4'],

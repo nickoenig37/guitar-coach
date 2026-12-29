@@ -6,7 +6,7 @@ A beginner guitar trainer that runs in your browser, on a computer, iPhone or iP
 - **Learn**: a path of small steps towards a song you pick, with 11 picture lessons.
 - **Chords**: 26 chords as diagrams with coloured fingers. Strum one and the app says if it's right, shows which string didn't ring and which finger to check. Includes a **capo helper** (type a chart's chords, get the easiest capo and shapes).
 - **Songs**: 70+ songs: country classics, modern country hits, cowboy and folk songs (lyrics for public-domain songs, chord charts for the rest), famous riffs and 5 country picking lessons. Each song has:
-  - a **step-by-step** path, a **Rock Band-style rhythm game** that listens to you play (with a **backing band**: drums, bass, piano, strings and steel guitar in a groove that suits the song), **Play along** and **Wait for me** modes;
+  - a **step-by-step** path, a **Rock Band-style rhythm game** that listens to you play (with a **backing band**: real recorded drums, bass, guitars, piano, organ, strings, banjo and fiddle in a groove that suits the song), **Play along** and **Wait for me** modes;
   - practice mode for one section, with a **speed trainer** that speeds up as you nail it;
   - a capo setting, an **easy chords** switch (Fmaj7 for F, Bm7 for Bm), favourites, bigger sheet text, and **record yourself**.
 - **Strumming**: animated strum patterns with a metronome, and a strumming test game.
@@ -48,4 +48,6 @@ npm run build && npm run e2e            # the built app in a real browser, with 
 GitHub runs lint, both test suites and the build on every pull request and every push to `main`, and only publishes if they pass.
 
 ## Credits
-The band's bass, piano, strings and clean-guitar samples are from the **FluidR3 GM** soundfont by Frank Wen, released under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/), via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (pre-rendered by Benjamin Gleitzman). The drums are synthesised in the app.
+The band's bass, piano, strings, organ, banjo, fiddle and electric-guitar samples are from the **FluidR3 GM** soundfont by Frank Wen, released under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/), via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (pre-rendered by Benjamin Gleitzman). The drums are synthesised in the app.
+
+The drums are mixed from **Virtuosity Drums** by Versilian Studios and Karoryfer Samples ([source](https://github.com/sfzinstruments/virtuosity_drums)), released into the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
