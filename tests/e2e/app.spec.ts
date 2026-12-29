@@ -208,6 +208,19 @@ test('the song waits for each chord, walks past ones it has no shape for, and ac
   }
 });
 
+test('holding a wrong chord and letting it fade does not break the page', async ({ page }) => {
+  await openApp(page, 'song/straight-narrow/2');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  for (let i = 0; i < 2; i++) {
+    await page.waitForTimeout(400);
+    await page.evaluate(n => window.lab.strum(n, 4), AM); // it wants Em
+    await expect(page.getByText(/I hear .*Looking for Em/)).toBeVisible();
+    await expect(page.getByText('Strum Em', { exact: true })).toBeVisible({ timeout: 8000 }); // faded: back to asking
+  }
+  await page.evaluate(n => window.lab.strum(n), EM);
+  await expect(page.locator('.seg.current .seg-chord')).toHaveText('C');
+});
+
 test('easy chords also work on a pasted song', async ({ page }) => {
   await openApp(page, 'song/user-1', mySong('G    F\nhello there\nC    Bm\nbye now'));
   await page.getByText(/Capo and easier chords/).click();

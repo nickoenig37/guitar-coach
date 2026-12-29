@@ -200,5 +200,5 @@ export function useHeld(cond: boolean, ms: number): boolean {
     const id = window.setTimeout(() => setHeld(true), remaining);
     return () => window.clearTimeout(id);
   }, [cond, ms]);
-  return held;
+  return cond && held; // (held is one render behind: never say yes once cond is over)
 }
