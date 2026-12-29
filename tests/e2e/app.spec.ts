@@ -88,6 +88,28 @@ test('tuner: an old reading is cleared, and leaving or double-tapping never leav
   expect(await liveMics(page)).toBe(0);
 });
 
+test('tuner: a flat G says tighten, a sharp one loosen, a wavering one keeps its advice, a right one is ticked off', async ({ page }) => {
+  await openApp(page, 'tuner');
+  await page.getByRole('button', { name: /Start tuning/ }).click();
+  await page.getByRole('button', { name: /3rd thinnest string, G/ }).click();
+  const advice = page.locator('.tuner-advice'), pluck = (m: number, s: number) => page.evaluate(([m, s]) => window.lab.strum([m], s), [m, s]);
+  await pluck(54.7, 1.5);
+  await expect(advice).toHaveText('Too low: tighten it');
+  await page.waitForTimeout(1500);
+  await pluck(55.3, 1.5);
+  await expect(advice).toHaveText('Too high: loosen it');
+  await page.waitForTimeout(3300);
+  await expect(advice).toHaveText('Pluck the 3rd thinnest string');
+  // slightly flat, with short slips to the other side
+  await page.evaluate(() => { const w = window as unknown as { said: string[] }; w.said = []; const el = document.querySelector('.tuner-advice')!; new MutationObserver(() => w.said.push(el.textContent!)).observe(el, { childList: true, characterData: true, subtree: true }); });
+  for (let i = 0; i < 4; i++) { await pluck(54.85, 0.5); await page.waitForTimeout(450); await pluck(55.15, 0.12); await page.waitForTimeout(120); }
+  expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).not.toContain('Too high: loosen it');
+  await page.waitForTimeout(2200);
+  await pluck(55, 1.5);
+  await expect(page.getByRole('button', { name: /3rd thinnest string, G, in tune/ })).toBeVisible();
+  await expect(advice).toHaveText('Pluck the 2nd thinnest string');
+});
+
 test('chord checks start listening by themselves, but never leave the mic on', async ({ page }) => {
   await openApp(page, 'chord/Em');
   await page.getByRole('button', { name: /Turn on microphone/ }).click();

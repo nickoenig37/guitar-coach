@@ -9,19 +9,24 @@ import { Icon } from './Icon';
 const WHICH = ['thickest string', '2nd thickest string', '3rd thickest string', '3rd thinnest string', '2nd thinnest string', 'thinnest string'];
 const FLATS: Record<string, string> = { 'C#': 'Db', 'D#': 'Eb', 'F#': 'Gb', 'G#': 'Ab', 'A#': 'Bb' };
 const IN_TUNE = 7; // cents: closer than most ears can tell
+const LEAVES = 12; // once in tune, it takes this much to say it isn't: a ringing string always wavers a little
+const LOOK_BACK = 330; // ms of readings the needle is based on
+const TURN_AFTER = 400; // ms the string has to be on the other side before the advice changes direction
+type Side = 'low' | 'ok' | 'high';
 
 export function GuidedTuner({ shift = [0, 0, 0, 0, 0, 0], onDone }: { shift?: number[]; onDone?: () => void }) {
-  const listener = useListener('pitch');
-  const { listening, start, stop, pitch, level, error } = listener;
   const [at, setAt] = useState(0);
+  const target = OPEN_MIDI[at] + shift[at];
+  const listener = useListener('pitch', undefined, undefined, 440 * 2 ** ((target - 69) / 12));
+  const { listening, start, stop, pitch, level, error } = listener;
   const [ok, setOk] = useState<boolean[]>(() => new Array(6).fill(false));
   const [cents, setCents] = useState<number | null>(null);
   const [other, setOther] = useState<number | null>(null); // they plucked a different string
-  const recent = useRef<number[]>([]);
-  const good = useRef(0);
+  const [side, setSide] = useState<Side | null>(null); // what the advice says
+  const turning = useRef<{ to: Side; since: number } | null>(null);
+  const recent = useRef<{ t: number; midi: number }[]>([]);
   const quietTimer = useRef<number | null>(null);
   const deafUntil = useRef(0);
-  const target = OPEN_MIDI[at] + shift[at];
   const all = ok.every(Boolean);
   const label = (i: number) => {
     if (!shift[i]) return STRING_NAMES[i].toUpperCase();
@@ -29,24 +34,32 @@ export function GuidedTuner({ shift = [0, 0, 0, 0, 0, 0], onDone }: { shift?: nu
     return FLATS[n] ?? n;
   };
 
-  const go = (i: number) => { setAt(i); setCents(null); setOther(null); recent.current = []; good.current = 0; };
+  const forget = () => { setCents(null); setOther(null); setSide(null); recent.current = []; turning.current = null; };
+  const go = (i: number) => { setAt(i); forget(); };
 
   useEffect(() => {
-    if (!pitch || performance.now() < deafUntil.current) return;
+    const now = performance.now();
+    if (!pitch || now < deafUntil.current) return;
     if (quietTimer.current) window.clearTimeout(quietTimer.current);
-    quietTimer.current = window.setTimeout(() => { setCents(null); setOther(null); recent.current = []; }, 1500);
-    const midi = 69 + 12 * Math.log2(pitch / 440);
-    recent.current = [...recent.current.slice(-4), midi];
-    const sorted = [...recent.current].sort((a, b) => a - b);
+    quietTimer.current = window.setTimeout(forget, 1500);
+    recent.current = [...recent.current.filter(r => now - r.t < LOOK_BACK), { t: now, midi: 69 + 12 * Math.log2(pitch / 440) }];
+    const sorted = recent.current.map(r => r.midi).sort((x, y) => x - y);
+    if (sorted.length < 3) return; // one odd reading says nothing
     const m = sorted[Math.floor(sorted.length / 2)];
     const c = Math.round((m - target) * 100);
     // Far from this string but right on another one: they picked the wrong string
     const near = OPEN_MIDI.findIndex((o, i) => i !== at && Math.abs(m - o - shift[i]) < 0.6);
-    if (Math.abs(c) > 250 && near >= 0) { setOther(near); setCents(null); good.current = 0; return; }
+    if (Math.abs(c) > 250 && near >= 0) { setOther(near); setCents(null); setSide(null); return; }
     setOther(null);
     setCents(c);
-    good.current = Math.abs(c) <= IN_TUNE ? good.current + 1 : 0;
-    if (good.current >= 8 && !ok[at]) {
+    const seen: Side = Math.abs(c) <= (side === 'ok' ? LEAVES : IN_TUNE) ? 'ok' : c < 0 ? 'low' : 'high';
+    if (seen === side) turning.current = null;
+    else if (side === null || seen === 'ok') { turning.current = null; setSide(seen); }
+    else if (turning.current?.to !== seen) turning.current = { to: seen, since: now };
+    else if (now - turning.current.since > TURN_AFTER) { turning.current = null; setSide(seen); }
+    // Ticked off when nearly all of the last third of a second was right
+    const right = recent.current.filter(r => Math.abs(r.midi - target) * 100 <= IN_TUNE + 1).length;
+    if (now - recent.current[0].t > 220 && right >= 4 && right >= 0.8 * recent.current.length && !ok[at]) {
       const next = ok.map((v, i) => v || i === at);
       setOk(next);
       const rest = next.findIndex(v => !v);
@@ -57,15 +70,15 @@ export function GuidedTuner({ shift = [0, 0, 0, 0, 0, 0], onDone }: { shift?: nu
   }, [pitch, listener.chroma, level]);
   useEffect(() => () => { if (quietTimer.current) window.clearTimeout(quietTimer.current); }, []);
 
-  const hit = cents !== null && Math.abs(cents) <= IN_TUNE;
+  const hit = cents !== null && side === 'ok';
   const pos = cents === null ? 50 : 50 + Math.max(-46, Math.min(46, cents * 0.9));
   let title = `Pluck the ${WHICH[at]}`, hint = 'Let it ring.';
   if (ok[at] || hit) { title = 'In tune!'; hint = ok[at] ? '' : 'Hold it there…'; }
   else if (other !== null) { title = `That's the ${label(other)} string`; hint = `I'm waiting for the ${WHICH[at]}.`; }
-  else if (cents !== null) {
+  else if (cents !== null && side) {
     const far = Math.abs(cents) > 60 ? 'Quite a bit ' : Math.abs(cents) < 18 ? 'A tiny bit ' : '';
-    title = cents < 0 ? 'Too low: tighten it' : 'Too high: loosen it';
-    hint = `${far}${cents < 0 ? 'tighter' : 'looser'}. Turn the peg slowly while it rings.`.replace(/^./, c => c.toUpperCase());
+    title = side === 'low' ? 'Too low: tighten it' : 'Too high: loosen it';
+    hint = `${far}${side === 'low' ? 'tighter' : 'looser'}. Turn the peg slowly while it rings.`.replace(/^./, c => c.toUpperCase());
   }
 
   if (all) {

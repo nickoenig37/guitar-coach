@@ -46,7 +46,7 @@ function fft(re: Float64Array, im: Float64Array) {
 }
 
 /** Loudness of each frequency step of a real signal (length a power of two), using a complex FFT of half the size. */
-function magnitudes(x: Float64Array): Float32Array {
+export function magnitudes(x: Float64Array): Float32Array {
   const n = x.length, h = n >> 1, re = new Float64Array(h), im = new Float64Array(h);
   for (let i = 0; i < h; i++) { re[i] = x[2 * i]; im[i] = x[2 * i + 1]; }
   fft(re, im);

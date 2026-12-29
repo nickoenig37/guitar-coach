@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWakeLock } from '../useWakeLock';
 import { getCapo, getCtx, openMic, type MicHandle } from './engine';
 import { detectPitch } from './detect';
+import { stringPitch } from './tuner';
 import { LOOKS, rankChords, readChord, type ChordScore, type Strum } from './chordCheck';
 import { NOTE_LO } from './noteFeatures';
 import { readNotes } from './noteModel';
@@ -30,7 +31,7 @@ const LIVE_EVERY = 0.1; // seconds between looks at a ringing chord
  * Opens the microphone and listens. mode 'pitch' runs the tuner ~30 times a second. mode 'chord' finds each strum and
  * works out which notes it had: once properly per strum (`strum`), and about 10 times a second while it rings (`scores`).
  */
-export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOnset?: (time: number) => void) {
+export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOnset?: (time: number) => void, tuneTo?: number) {
   const [listening, setListening] = useState(false);
   useWakeLock(listening); // keep the screen on while the mic is listening
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +40,8 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
   const rafRef = useRef<number | null>(null);
   // Latest spectrum (dB per FFT bin), for checking whether a particular note just got louder
   const spectrum = useRef<{ db: Float32Array; sampleRate: number; fftSize: number } | null>(null);
+  const tuneRef = useRef(tuneTo); // (pitch mode) the string being tuned, in Hz: listen for that one
+  tuneRef.current = tuneTo;
   const candRef = useRef(candidates);
   candRef.current = candidates;
   const onsetRef = useRef(onOnset);
@@ -120,7 +123,7 @@ export function useListener(mode: 'chord' | 'pitch', candidates?: string[], onOn
         const rms = loudness(time.subarray(time.length - 2048)), level = Math.min(1, rms * 12);
         if (mode === 'pitch') {
           if (wantsOnsets) { an.getFloatFrequencyData(freq); spectrum.current = { db: freq, sampleRate: sr, fftSize: an.fftSize }; }
-          setPart({ level, pitch: detectPitch(time, sr) });
+          setPart({ level, pitch: tuneRef.current ? stringPitch(time, sr, tuneRef.current) : detectPitch(time, sr) });
           return;
         }
         const t = getCtx().currentTime;
