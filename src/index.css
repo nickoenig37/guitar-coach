@@ -659,3 +659,16 @@ details .row-list { border: 0; background: none; border-radius: 0; }
 .tools .jam-stage { justify-content: center; }
 .tools .controls { display: block; }
 .tools .center-row { justify-content: center; }
+/* Phone: what to fix sits right under the picture, so both are in view while you hold the guitar */
+@media (max-width: 700px) {
+  .detail { gap: 12px; }
+  .detail-info { display: flex; flex-direction: column; }
+  .detail-info .checker { order: -1; margin-top: 0; }
+  .detail-diagram svg { width: 200px; display: block; margin: 0 auto; }
+}
+@media (max-width: 700px) {
+  .detail-diagram .finger-legend { font-size: 0.8125rem; margin: 4px 0 0; }
+  .checker { padding-top: 12px; }
+  .checker .btn-row { gap: 4px 16px; margin: 4px 0; }
+}
+@media (max-width: 700px) and (max-height: 640px) { .detail-diagram svg { width: 160px; } }

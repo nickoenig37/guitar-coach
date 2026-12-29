@@ -60,6 +60,18 @@ function chordEvidence(r: ChordReading, { set, root, key }: Tones, fits: number[
 function chance(r: ChordReading, t: Tones, fits: number[]): number {
   return 1 / (1 + Math.exp(-chordEvidence(r, t, fits).reduce((s, v, i) => s + v * CHORD_COEF[i], CHORD_BIAS)));
 }
+/** Is it all one note and its overtones? A voice's overtones spell a major chord, but a strum always has a note in between them. */
+const OVERTONES = [0, 12, 19, 24];
+const MORE_OVERTONES = [...OVERTONES, 28, 31, 34, 36]; // (on their own these would also reject real strums in a noisy room)
+function oneVoice(r: ChordReading, overtones = OVERTONES): boolean {
+  let low = -1;
+  for (let i = 0; i < r.p.length; i++) {
+    if (r.p[i] < 0.12) continue;
+    if (low < 0) low = i;
+    else if (!overtones.includes(i - low)) return false;
+  }
+  return true;
+}
 const allFits = (r: ChordReading) => ALL_CHORDS.map(s => fit(r.pcs, s));
 
 const setOf = (frets: number[]) => bits(frets.flatMap((f, i) => (f < 0 ? [] : [OPEN_MIDI[i] + f])));
@@ -73,7 +85,7 @@ const LIBRARY = CHORDS.map(c => ({ name: c.name, frets: c.frets, tones: tonesOf(
 
 /** How likely each chord in the app is, best first. Empty when it doesn't sound like a chord at all. */
 export function rankChords(r: ChordReading, candidates?: string[]): ChordScore[] {
-  if (r.count < MIN_NOTES) return []; // one note or none: a voice, one string, a noise
+  if (r.count < MIN_NOTES || oneVoice(r)) return []; // one note or none: a voice, one string, a noise
   const fits = allFits(r);
   return LIBRARY.filter(c => !candidates || candidates.includes(c.name))
     .map(c => ({ name: c.name, score: capped(r, c.tones, c.frets, chance(r, c.tones, fits)), fit: fit(r.pcs, c.tones.set) }))
@@ -136,7 +148,7 @@ function capped(r: ChordReading, t: Tones, frets: number[], c: number): number {
 
 /** Is this the chord? Gives a chance from 0 to 1 (0.5 or more = yes). Any voicing of the chord counts. */
 export function chordChance(r: ChordReading, shape: Shape): number {
-  if (r.count < MIN_NOTES) return 0;
+  if (r.count < MIN_NOTES || oneVoice(r)) return 0;
   const t = tonesOf(shape.name, shape.frets);
   return capped(r, t, shape.frets, chance(r, t, allFits(r)));
 }
@@ -150,11 +162,15 @@ export interface Strum { looks: ChordReading[]; fade: number }
 const MUTED = 0.025; // strings lying under a hand are gone this fast; ringing ones never are
 const QUIET = 0.002;
 
+/** Strings start fading at once; a sung note holds or swells. (Exactly 1: too short to tell.) */
+const HELD = 0.9;
+const sung = (s: Strum, r: ChordReading) => s.fade > HELD && s.fade !== 1 && oneVoice(r, MORE_OVERTONES);
+
 /** Did this strum sound the target chord? What the game and "strum along" screens ask. Forgives an extra or lost colour note (Em for Em7). */
 export function strumMatches(s: Strum, name: string): boolean {
   if (s.fade < MUTED) return false;
   const shape = getChord(name);
-  return s.looks.some(r => r.rms >= QUIET && ((!!shape && chordChance(r, shape) >= 0.5) || matchesTarget(rankChords(r), name)));
+  return s.looks.some(r => r.rms >= QUIET && !sung(s, r) && ((!!shape && chordChance(r, shape) >= 0.5) || matchesTarget(rankChords(r), name)));
 }
 
 /** What one strum sounded like, measured against the shape the player was asked for (any fingering of it: only the frets matter). */
@@ -162,9 +178,9 @@ export function diagnose(s: Strum, shape: Shape): ChordDiagnosis {
   const blank = (st: StringState): StringState[] => shape.frets.map(f => (f < 0 ? 'skip' : st)), last = s.looks[s.looks.length - 1];
   if (!last || Math.max(...s.looks.map(r => r.rms)) < QUIET) return { heard: 'nothing', strings: blank('unsure') };
   if (s.fade < MUTED) return { heard: 'muffled', strings: blank('unsure') };
-  const right = s.looks.find(r => chordChance(r, shape) >= 0.5);
+  const right = s.looks.find(r => !sung(s, r) && chordChance(r, shape) >= 0.5);
   if (right) return { heard: 'right', strings: checkStrings(right, shape.frets).map(x => (x === 'missing' || x === 'wrong' ? 'unsure' : x)) };
-  if (last.count < MIN_NOTES) return { heard: 'unclear', strings: blank('unsure') };
+  if (last.count < MIN_NOTES || sung(s, last)) return { heard: 'unclear', strings: blank('unsure') };
 
   // Both looks have to agree before a string is called missing or wrong
   const all = s.looks.map(r => checkStrings(r, shape.frets));

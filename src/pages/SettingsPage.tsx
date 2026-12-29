@@ -40,7 +40,8 @@ export function SettingsPage({ profile }: { profile: Profile | null }) {
       <Backup />
       <details className="card"><summary>About</summary>
         <p>Guitar Coach listens to your guitar on this device. The sound isn't recorded or sent anywhere, unless you use "Record myself", which stays on this device too. Your progress is saved in this browser.</p>
-        <p className="muted small">Band sounds: FluidR3 GM by Frank Wen, licensed CC BY 3.0. Font: Fredoka.</p>
+        <p className="muted small">Band sounds: FluidR3 GM by Frank Wen, CC BY 3.0. Font: Fredoka.</p>
+        <p className="muted small">The chord listener learned from: GuitarSet by Q. Xi, R. Bittner, J. Pauwels, X. Ye and J. P. Bello; NSynth by J. Engel and others, and Speech Commands by P. Warden (Google), both CC BY 4.0; and tonejs-instruments by N. Brosowsky, CC BY 3.0.</p>
         <button className="link-btn" onClick={() => nav('welcome')}>See the welcome again</button>
       </details>
     </div>

@@ -2,15 +2,17 @@
 
 A beginner guitar trainer that runs in your browser, on a computer, iPhone or iPad (it also works offline once loaded).
 
-- **Chords**: 26 chords as diagrams with coloured fingers, step-by-step instructions, hear the chord, and **Check me**: the microphone tells you when you're playing it right. Includes a **capo calculator** (type a chart's chords, get the easiest capo + shapes).
+- **Today**: a short practice plan that changes every day: tune, warm up, one new thing, then a song you have the chords for.
+- **Learn**: a path of small steps towards a song you pick, with 11 picture lessons.
+- **Chords**: 26 chords as diagrams with coloured fingers. Strum one and the app says if it's right, shows which string didn't ring and which finger to check. Includes a **capo helper** (type a chart's chords, get the easiest capo and shapes).
 - **Songs**: 70+ songs: country classics, modern country hits, cowboy and folk songs (lyrics for public-domain songs, chord charts for the rest), famous riffs and 5 country picking lessons. Each song has:
   - a **step-by-step** path, a **Rock Band-style rhythm game** that listens to you play (with a **backing band**: drums, bass, piano, strings and steel guitar in a groove that suits the song), **Play along** and **Wait for me** modes;
   - practice mode for one section, with a **speed trainer** that speeds up as you nail it;
   - a capo setting, an **easy chords** switch (Fmaj7 for F, Bm7 for Bm), favourites, bigger sheet text, and **record yourself**.
 - **Strumming**: animated strum patterns with a metronome, and a strumming test game.
-- **Practice**: chord-change drill, "What chord am I playing?", **Jam along** (drums + bass backing for any chord loop, with a song-idea generator), **Ear trainer**, and a **fretboard notes** trainer.
-- **Tuner**: standard, half step down and drop D.
-- **Home**: a daily 10-minute workout, a learning path, practice calendar, streaks and a sticker book. Progress is saved in your browser.
+- **More tools**: chord-change drill, "What chord is this?", **Jam along** (drums and bass for any chord loop), **Ear trainer**, and **Notes on the neck**.
+- **Tuner**: one string at a time; standard, half step down and drop D.
+- **Progress**: practice calendar, streaks and a sticker book, saved in your browser, with a backup file.
 
 ## Run it on your computer
 ```

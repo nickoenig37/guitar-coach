@@ -13,7 +13,7 @@ test('every screen opens', async ({ page }) => {
     'song/seven-nation', 'song/not-a-song', 'nowhere']) {
     await go(page, r);
     await expect(page.locator('main .page').first(), r).toBeVisible();
-    await expect(page.getByText('tripped over a cable'), r).toHaveCount(0);
+    await expect(page.getByText('Something went wrong on this page'), r).toHaveCount(0);
   }
 });
 

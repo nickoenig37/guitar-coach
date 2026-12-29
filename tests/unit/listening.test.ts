@@ -100,3 +100,30 @@ describe('what to fix', () => {
     expect(a.text).toMatch(/one at a time/);
   });
 });
+
+describe('a voice whose overtones spell a major chord', () => {
+  // Buzz (vocal cords) through the resonances of a hum or an "oo", with vibrato: these notes used to pass as A or D
+  const sing = (f0: number, formants: number[]) => {
+    const x = new Float32Array(RATE * 0.8), mem = formants.map(() => [0, 0]);
+    let phase = 0;
+    for (let i = 0; i < x.length; i++) {
+      phase += (f0 * (1 + 0.012 * Math.sin(2 * Math.PI * 5.5 * i / RATE))) / RATE;
+      let buzz = 0;
+      if (phase >= 1) { phase -= 1; buzz = 1; }
+      formants.forEach((f, k) => {
+        const r = Math.exp(-Math.PI * (70 + 40 * k) / RATE), v = buzz * (1 - r) + 2 * r * Math.cos(2 * Math.PI * f / RATE) * mem[k][0] - r * r * mem[k][1];
+        mem[k][1] = mem[k][0]; mem[k][0] = v; x[i] += v / (k + 1);
+      });
+    }
+    const top = x.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
+    return x.map(v => (v / top) * 0.3);
+  };
+  it('hardly ever passes, at any pitch', () => {
+    let passed = 0, asked = 0;
+    for (const formants of [[250, 1100, 2100], [300, 870, 2240], [730, 1090, 2440]]) for (let midi = 40; midi <= 67; midi++) {
+      const s = hear(sing(440 * 2 ** ((midi - 69) / 12), formants));
+      for (const n of ['G', 'C', 'D', 'Em', 'Am', 'E', 'A']) { asked++; if (strumMatches(s, n)) passed++; }
+    }
+    expect(passed / asked).toBeLessThan(0.01);
+  });
+});
